@@ -12,6 +12,7 @@ import { MISSION_XP } from "./xp";
  *   puzzles;
  * - month: two assigned unsolved GIANT puzzles, one of them a nonogram (a BIG
  *   one when no GIANT nonogram is left).
+ * A period's assigned puzzles are always of different types, swaps included.
  * A mission is left out when the player hasn't enough unsolved live puzzles
  * for it, and a count is capped at what's left. Puzzles under editorial
  * concern (validation_status none / multiple / unknown: no solution, several,
@@ -158,6 +159,27 @@ function sample<T>(rng: () => number, xs: T[], k: number): T[] {
   return a.slice(0, k);
 }
 
+/**
+ * Up to k random puzzles of pool, each of a different type and none of a type
+ * in `exclude`.
+ */
+function sampleDistinctTypes<T extends { typeId: number }>(
+  rng: () => number,
+  pool: T[],
+  k: number,
+  exclude: Iterable<number> = []
+): T[] {
+  const seen = new Set(exclude);
+  const out: T[] = [];
+  for (const p of sample(rng, pool, pool.length)) {
+    if (out.length >= k) break;
+    if (seen.has(p.typeId)) continue;
+    seen.add(p.typeId);
+    out.push(p);
+  }
+  return out;
+}
+
 /** The period's missions, in slot order; empty when nothing is left to solve. */
 export function generateMissions(
   period: Period,
@@ -182,7 +204,7 @@ export function generateMissions(
     if (hardOpen > 0) {
       out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: Math.min(WEEKLY_HARD, hardOpen) });
     }
-    sample(rng, open.filter((p) => p.size === "BIG"), WEEKLY_BIG).forEach(assign);
+    sampleDistinctTypes(rng, open.filter((p) => p.size === "BIG"), WEEKLY_BIG).forEach(assign);
   } else {
     const giants = open.filter((p) => p.size === "GIANT");
     // The nonogram slot takes the biggest nonogram left: GIANT, else BIG.
@@ -192,9 +214,9 @@ export function generateMissions(
       : open.filter((p) => p.typeId === NONOGRAM && p.size === "BIG");
     const others = giants.filter((p) => p.typeId !== NONOGRAM);
     const picks = [...sample(rng, nonograms, 1), ...sample(rng, others, 1)];
-    // Short of one kind, the other fills both slots.
+    // Short of one kind, another GIANT of a different type fills the slot.
     if (picks.length < 2) {
-      picks.push(...sample(rng, giants.filter((p) => !picks.includes(p)), 2 - picks.length));
+      picks.push(...sampleDistinctTypes(rng, giants, 2 - picks.length, picks.map((p) => p.typeId)));
     }
     picks.forEach(assign);
   }
@@ -210,13 +232,14 @@ export const REFRESHABLE_KINDS: MissionKind[] = ["solve_type", "solve_assigned"]
  * not one of the period's other type missions nor one already solved in the
  * window. An assigned puzzle takes another open puzzle of the same size, a
  * nonogram for a nonogram when one is left, never one already assigned this
- * period.
+ * period nor one of the same type as the period's other assigned puzzles
+ * (`siblingTypeIds`).
  */
 export function rerollMission(
   mission: { kind: MissionKind; params: MissionParams },
   siblings: { kind: MissionKind; params: MissionParams }[],
   open: OpenPuzzle[],
-  opts: { currentTypeId?: number; solvedTypeIds?: Set<number> } = {},
+  opts: { currentTypeId?: number; solvedTypeIds?: Set<number>; siblingTypeIds?: Set<number> } = {},
   rng: () => number = Math.random
 ): MissionParams | null {
   if (mission.kind === "solve_type") {
@@ -230,7 +253,9 @@ export function rerollMission(
   if (mission.kind === "solve_assigned") {
     const taken = new Set(siblings.map((m) => m.params.questionId));
     taken.add(mission.params.questionId);
-    const pool = open.filter((p) => p.size === mission.params.size && !taken.has(p.id));
+    const pool = open.filter(
+      (p) => p.size === mission.params.size && !taken.has(p.id) && !opts.siblingTypeIds?.has(p.typeId)
+    );
     const wantNonogram = opts.currentTypeId === NONOGRAM;
     const preferred = pool.filter((p) => (p.typeId === NONOGRAM) === wantNonogram);
     const [pick] = sample(rng, preferred.length > 0 ? preferred : pool, 1);
@@ -599,16 +624,24 @@ export async function refreshMission(
     throw new MissionRefreshError(409, "This mission is already completed");
   }
 
+  // Types of the period's assigned puzzles: the swap keeps them all different.
   let currentTypeId: number | undefined;
+  const siblingTypeIds = new Set<number>();
+  const assignedIds = [mission, ...siblings].map((r) => r.params.questionId).filter((id): id is string => !!id);
   if (mission.params.questionId) {
-    const q = await executeStatement(`SELECT puzzle_type FROM puzzle_questions WHERE id = :id`, [
-      strParam("id", mission.params.questionId),
-    ]);
-    currentTypeId = q.records[0]?.puzzle_type as number | undefined;
+    const q = await executeStatement(
+      `SELECT id, puzzle_type FROM puzzle_questions WHERE id IN (${assignedIds.map((_, i) => `:q${i}`).join(", ")})`,
+      assignedIds.map((id, i) => strParam(`q${i}`, id))
+    );
+    for (const r of q.records) {
+      if (r.id === mission.params.questionId) currentTypeId = r.puzzle_type as number;
+      else siblingTypeIds.add(r.puzzle_type as number);
+    }
   }
   const params = rerollMission(mission, siblings, await loadOpenPuzzles(playerId), {
     currentTypeId,
     solvedTypeIds: new Set(solves.map((s) => s.typeId)),
+    siblingTypeIds,
   });
   if (!params) throw new MissionRefreshError(409, "Nothing left to swap this mission for");
 

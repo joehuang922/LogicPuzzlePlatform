@@ -85,10 +85,23 @@ describe("generateMissions", () => {
     expect(generateMissions("month", o).map((m) => [m.params.questionId, m.params.size])).toEqual([[o[0].id, "BIG"], [o[1].id, "GIANT"]]);
   });
 
-  it("month: two GIANT nonograms when nothing else is GIANT", () => {
+  it("month: never two puzzles of one type", () => {
     const o = [P(6, 3, "GIANT"), P(6, 3, "GIANT")];
-    expect(generateMissions("month", o).map((m) => m.params.questionId).sort()).toEqual([o[0].id, o[1].id].sort());
+    expect(generateMissions("month", o)).toHaveLength(1);
+    const g = [P(11, 3, "GIANT"), P(11, 3, "GIANT"), P(12, 3, "GIANT")];
+    repeat(() => {
+      const types = generateMissions("month", g).map((m) => g.find((p) => p.id === m.params.questionId)!.typeId);
+      expect(types.sort()).toEqual([11, 12]);
+    });
   });
+
+  it("week: the three BIG puzzles are of three types", () => repeat(() => {
+    const o = [P(7, 2, "BIG"), P(7, 2, "BIG"), P(7, 2, "BIG"), P(8, 2, "BIG"), P(8, 2, "BIG"), P(9, 2, "BIG")];
+    const types = generateMissions("week", o)
+      .filter((m) => m.kind === "solve_assigned")
+      .map((m) => o.find((p) => p.id === m.params.questionId)!.typeId);
+    expect(types.sort()).toEqual([7, 8, 9]);
+  }));
 
   it("nothing open, no missions", () => {
     expect(generateMissions("week", [])).toEqual([]);
@@ -153,6 +166,15 @@ describe("rerollMission", () => {
     const siblings = [{ kind: "solve_assigned" as const, params: { questionId: "g1", size: "GIANT" as const } }];
     const p = rerollMission({ kind: "solve_assigned", params: { questionId: "cur", size: "GIANT" } }, siblings, open, { currentTypeId: NONOGRAM });
     expect(p).toEqual({ questionId: "g2", size: "GIANT", refreshed: true });
+  }));
+
+  it("never swaps in a type another assigned puzzle of the period has", () => repeat(() => {
+    const open = [P("cur", 7, "BIG"), P("x", 8, "BIG"), P("y", 9, "BIG")];
+    const p = rerollMission({ kind: "solve_assigned", params: { questionId: "cur", size: "BIG" } }, [], open, {
+      currentTypeId: 7,
+      siblingTypeIds: new Set([8]),
+    });
+    expect(p).toEqual({ questionId: "y", size: "BIG", refreshed: true });
   }));
 
   it("returns null when nothing is left, and for counted missions", () => {
