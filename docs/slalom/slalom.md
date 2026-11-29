@@ -126,6 +126,17 @@ The trail forms a valid closed loop through the start cell AND crosses every gat
 - Read numbers and arrows in cells adjacent to gates to determine gate ordering.
 - Challenging: distinguishing dashed gate lines from grid lines; reading arrow directions; handling gates that span multiple cells.
 
+## Solver
+
+`player/solver/src/plugins/slalom/` (type 10, gate only, no hints yet). Variables are the loop's edges between cell centres. Propagation: walls take no lines; a gate cell takes no line along its gate (the loop goes straight across it); every cell has 0 or 2 lines, the start 2; each gate has exactly one cell on the loop; inside/outside colouring, single-loop and connectivity (shared with Masyu and Yajilin); edges the start can't reach are off. Two Slalom-specific rules carry the order:
+
+- **Zone parity.** Off the gate cells the board splits into gate-free zones; the loop enters and leaves each zone by crossings in pairs, so each zone touches an even number of chosen crossing cells.
+- **Crossing order.** Walking out of the start along both arms gives the gates crossed so far from either end, which must fit the numbers in one of the two directions. Between the arms' ends the numbered gates still ahead are chained in order: between consecutive anchors at positions p < q the loop crosses q-p-1 other gates, so each crossing (cell and entry side) must be within that many crossings (a 0-1 BFS lower bound) of the anchor before and after. A free gate's two sides must fit in the stretch's remaining count. Cells no surviving direction allows are forced off.
+
+Failed-literal probing runs at construction (capped: 1M probes x cells or 3s, since the gate's budget covers only the search) and on the edges at the start's path ends at every search node, which chases forced stretches of loop. Branching only on edges counts a loop and its reverse once. `solution_repr` is `{ trail: { h, v } }`, which drives the on-track check on web and Android.
+
+The samples are fixtures (`fixtures.json`; walls and gates from the parser's pixel pass, start and numbers read off the photos). The three 10x10 and the 17x17 prove unique in milliseconds. The 45x31 (47 gates) is unique too but takes about 2.5 minutes of search, so the gate reports `unknown`; the **Solver rerun** workflow with a longer per-puzzle budget settles it. A test cross-checks verdicts against brute-force loop enumeration on random small boards (gates wall to wall, sometimes the start on a gate).
+
 # Misc
 
 ## Coordinate convention

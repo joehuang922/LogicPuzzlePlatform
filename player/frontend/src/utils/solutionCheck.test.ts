@@ -122,6 +122,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(7, { cells: [[0, 0], [0, 0]] }, { edges }), {})).toBeNull();
   });
 
+  it("slalom: every drawn line must be on the stored trail", () => {
+    // 3x3 ring around the centre wall.
+    const trail = { h: [[1, 1], [0, 0], [1, 1]], v: [[1, 0, 1], [1, 0, 1]] };
+    const canon = { cells: [[0, 0, 0], [0, 1, 0], [0, 0, 0]], start: { row: 0, col: 0 }, gateCount: 1, gates: [] };
+    const p = puzzle(10, canon, { trail });
+    expect(matchesSolution(p, { "h:0,1": 1, "v:1,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:1,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(10, canon, { edges: trail }), {})).toBeNull();
+  });
+
   it("yajilin: shading, marks and lines against the stored answer", () => {
     // 3x4, clue at (0,1); the corner (0,0) is shaded and the loop fills the rest.
     const solution = {

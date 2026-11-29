@@ -143,6 +143,21 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const checkV = onOff(v, "v:", 1, 0, true);
     return (key, value) => (key.startsWith("h:") ? checkH(key, value) : checkV(key, value));
   },
+  // Slalom: { trail: { h: rows x (cols-1), v: (rows-1) x cols } } between cell centres;
+  // "h:row,col" / "v:row,col" -> 1 line, as Masyu.
+  10: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    const trail = s.trail as Json | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0]) || !trail) return null;
+    const rows = cells.length;
+    const cols = cells[0].length;
+    const h = grid(trail.h, rows, cols - 1);
+    const v = grid(trail.v, rows - 1, cols);
+    if (!h || !v) return null;
+    const checkH = onOff(h, "h:", 1, 0, true);
+    const checkV = onOff(v, "v:", 1, 0, true);
+    return (key, value) => (key.startsWith("h:") ? checkH(key, value) : checkV(key, value));
+  },
   // Norinori: { states: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   // Sized from the walls (rows = h.length + 1, cols = v[0].length + 1), as LITS.
   23: (canon, s) => {

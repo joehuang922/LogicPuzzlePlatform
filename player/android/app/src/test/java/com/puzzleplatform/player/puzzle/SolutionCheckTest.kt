@@ -98,6 +98,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `slalom lines must be on the stored trail`() {
+        val trail = """{"trail":{"h":[[1,1],[0,0],[1,1]],"v":[[1,0,1],[1,0,1]]}}"""
+        val canon = """{"cells":[[0,0,0],[0,1,0],[0,0,0]],"start":{"row":0,"col":0},"gateCount":1,"gates":[]}"""
+        val p = puzzle(10, canon, trail)
+        assertEquals(true, SlalomEngine.matchesSolution(p, mapOf("h:0,1" to 1, "v:1,2" to 1)))
+        assertEquals(false, SlalomEngine.matchesSolution(p, mapOf("h:1,0" to 1)))
+        assertNull(SlalomEngine.matchesSolution(puzzle(10, canon, """{"edges":{"h":[],"v":[]}}"""), emptyMap()))
+    }
+
+    @Test
     fun `yajilin shading, marks and lines against the stored answer`() {
         val solution = """{"blacks":[[1,0,0,0],[0,0,0,0],[0,0,0,0]],""" +
             """"edges":{"h":[[0,0,1],[1,1,0],[1,1,1]],"v":[[0,0,1,1],[1,0,0,1]]}}"""

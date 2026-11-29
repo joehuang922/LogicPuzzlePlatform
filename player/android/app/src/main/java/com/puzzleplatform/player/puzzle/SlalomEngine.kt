@@ -205,6 +205,19 @@ object SlalomEngine : PuzzleEngine {
         return if (path.size == loopCells) path else null
     }
 
+    /** On-track check against the stored trail (auto-solve `solution_repr`), as Masyu. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val canon = parse(puzzle)
+        val trail = puzzle.solutionRepr?.get("trail") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(trail["h"], canon.rows, canon.cols - 1) ?: return null
+        val v = SolutionCheck.grid(trail["v"], canon.rows - 1, canon.cols) ?: return null
+        val checkH = SolutionCheck.onOff(h, "h:", 1, 0, rowFirst = true)
+        val checkV = SolutionCheck.onOff(v, "v:", 1, 0, rowFirst = true)
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (key.startsWith("h:")) checkH.check(key, value) else checkV.check(key, value)
+        }
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val canon = parse(puzzle)
         if (canon.rows == 0 || canon.cols == 0) return false
