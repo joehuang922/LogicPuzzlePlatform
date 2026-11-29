@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -68,6 +69,9 @@ fun HomeScreen(
     onOpenAttempt: (puzzleId: String, attemptId: String) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
+    /** A type to open in the type view (from a Profile mission), or null. */
+    openTypeId: Int? = null,
+    onOpenTypeHandled: () -> Unit = {},
     vm: HomeViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -78,6 +82,29 @@ fun HomeScreen(
     // stay stale until a pull-to-refresh. ON_RESUME also fires on first composition,
     // which the VM's own in-flight-load guard makes a no-op.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshLocalProgress() }
+
+    // A mission's type link: Profile hands the type id back to Home.
+    LaunchedEffect(openTypeId) {
+        openTypeId?.let {
+            vm.openType(it)
+            onOpenTypeHandled()
+        }
+    }
+    val listState = rememberLazyListState()
+    val browseTypes = state.puzzleTypes
+        .filter { (it.puzzleCount ?: 1) > 0 }
+        .inTypeOrder()
+    // Bring the linked type's row to the top once Home has its lists.
+    LaunchedEffect(state.scrollToTypeId, state.loading, browseTypes.size) {
+        val typeId = state.scrollToTypeId ?: return@LaunchedEffect
+        if (state.loading || browseTypes.isEmpty()) return@LaunchedEffect
+        val i = browseTypes.indexOfFirst { it.id == typeId }
+        if (i >= 0) {
+            val latest = if (state.puzzles.isNotEmpty()) 1 + state.puzzles.size else 0
+            listState.animateScrollToItem(latest + 1 + i)
+        }
+        vm.typeScrolled()
+    }
 
     Scaffold(
         topBar = {
@@ -124,6 +151,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -139,9 +167,6 @@ fun HomeScreen(
 
                     // Below Latest: collections first (each opening onto its puzzles by
                     // type) or types first (each opening onto its puzzles by collection).
-                    val browseTypes = state.puzzleTypes
-                        .filter { (it.puzzleCount ?: 1) > 0 }
-                        .inTypeOrder()
                     if (state.collections.isNotEmpty() || browseTypes.isNotEmpty()) {
                         item(key = "browse-header") {
                             BrowseHeader(state.browseMode, onModeChange = vm::setBrowseMode)

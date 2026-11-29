@@ -436,7 +436,17 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
                         padding: "0.05rem 0.35rem",
                       }}>{m.size}</span>
                     )}
-                    <span>{m.description}</span>
+                    {m.kind === "solve_type" && m.typeId != null ? (
+                      <a
+                        href={`/?type=${m.typeId}`}
+                        title="Browse this type's puzzles"
+                        onClick={(e) => { e.preventDefault(); navigate(`/?type=${m.typeId}`); }}
+                      >
+                        {m.description}
+                      </a>
+                    ) : (
+                      <span>{m.description}</span>
+                    )}
                     <span style={{
                       marginLeft: "auto",
                       fontSize: "0.8rem",

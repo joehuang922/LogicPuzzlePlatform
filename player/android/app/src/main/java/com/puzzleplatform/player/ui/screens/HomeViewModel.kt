@@ -58,6 +58,8 @@ data class HomeUiState(
     val browseMode: HomeBrowseMode = HomeBrowseMode.COLLECTION,
     // Expanded type state (type-first view; one type open at a time)
     val expandedTypeId: Int? = null,
+    /** One-shot: scroll the type view to this type's row (opened from a mission). */
+    val scrollToTypeId: Int? = null,
     val typeGroups: List<TypeCollectionGroup> = emptyList(),
     val loadingTypePuzzles: Boolean = false,
     val typeSolvedIds: Set<String> = emptySet(),
@@ -308,6 +310,17 @@ class HomeViewModel(
     fun setBrowseMode(mode: HomeBrowseMode) {
         _state.update { it.copy(browseMode = mode) }
     }
+
+    /**
+     * Open the type view on [typeId] and scroll to it (a "solve a <type>" mission
+     * on the Profile links here).
+     */
+    fun openType(typeId: Int) {
+        _state.update { it.copy(browseMode = HomeBrowseMode.TYPE, scrollToTypeId = typeId) }
+        if (_state.value.expandedTypeId != typeId) toggleType(typeId)
+    }
+
+    fun typeScrolled() = _state.update { it.copy(scrollToTypeId = null) }
 
     /** Expand one type (collapsing any other), or collapse it if already open. */
     fun toggleType(typeId: Int) {

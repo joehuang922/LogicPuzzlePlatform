@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAttempts, getSolvedQuestions, getCollectionProgress, createAttempt, sortCollections, getAttemptSnapshot, Collection, CollectionProgress, Attempt, PuzzleType, Puzzle } from "../api/client";
 import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
@@ -310,6 +310,30 @@ export default function Home() {
   const [typeSolvedIds, setTypeSolvedIds] = useState<Set<string>>(new Set());
   const [typeAttemptedIds, setTypeAttemptedIds] = useState<Set<string>>(new Set());
 
+  // ?type={id} (a mission's "solve a <type>" link): open the type view on that type.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const typeId = Number(searchParams.get("type"));
+    if (!Number.isInteger(typeId) || typeId <= 0) return;
+    setBrowseMode("type");
+    handleExpandType(typeId, true);
+    setSearchParams({}, { replace: true });
+    // Run once per link; handleExpandType reads only its argument here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  // Scroll a freshly opened type row into view (it may sit far down the list).
+  const scrollToType = useRef<number | null>(null);
+  useEffect(() => {
+    const id = scrollToType.current;
+    if (id == null) return;
+    const row = document.getElementById(`type-row-${id}`);
+    if (row) {
+      row.scrollIntoView({ block: "start", behavior: "smooth" });
+      scrollToType.current = null;
+    }
+  });
+
   function setBrowseMode(mode: BrowseMode) {
     setBrowseModeState(mode);
     writeBrowseMode(mode);
@@ -378,8 +402,9 @@ export default function Home() {
   }
 
   // Type-first view: one type open at a time.
-  async function handleExpandType(typeId: number) {
-    if (expandedTypeId === typeId) {
+  async function handleExpandType(typeId: number, fromLink = false) {
+    if (fromLink) scrollToType.current = typeId;
+    else if (expandedTypeId === typeId) {
       setExpandedTypeId(null);
       return;
     }
@@ -520,6 +545,7 @@ export default function Home() {
               return (
                 <Fragment key={t.id}>
                   <tr
+                    id={`type-row-${t.id}`}
                     onClick={() => handleExpandType(t.id)}
                     style={{ cursor: "pointer", borderBottom: "1px solid #eee", background: expandedTypeId === t.id ? "#f0f7ff" : undefined }}
                   >

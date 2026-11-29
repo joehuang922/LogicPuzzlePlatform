@@ -1,6 +1,8 @@
 package com.puzzleplatform.player.ui
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -33,13 +35,21 @@ object Routes {
     fun adminPuzzle(puzzleId: String) = "admin/puzzle/$puzzleId"
 }
 
+/** Home's saved-state key for a type to open (set by a Profile mission link). */
+private const val OPEN_TYPE_KEY = "openTypeId"
+
 @Composable
 fun PuzzleApp() {
     val navController = rememberNavController()
 
     NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) {
+        composable(Routes.HOME) { entry ->
+            val openTypeId by entry.savedStateHandle
+                .getStateFlow<Int?>(OPEN_TYPE_KEY, null)
+                .collectAsStateWithLifecycle()
             HomeScreen(
+                openTypeId = openTypeId,
+                onOpenTypeHandled = { entry.savedStateHandle[OPEN_TYPE_KEY] = null },
                 onOpenAttempt = { puzzleId, attemptId ->
                     navController.navigate(Routes.play(puzzleId, attemptId))
                 },
@@ -72,6 +82,11 @@ fun PuzzleApp() {
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
+                onOpenType = { typeId ->
+                    // Profile is always opened from Home: hand Home the type and go back.
+                    navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_TYPE_KEY, typeId)
+                    navController.popBackStack()
+                },
                 onOpenAttempt = { puzzleId, attemptId ->
                     navController.navigate(Routes.play(puzzleId, attemptId))
                 },

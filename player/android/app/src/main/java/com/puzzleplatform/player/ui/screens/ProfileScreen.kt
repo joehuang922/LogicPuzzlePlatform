@@ -1,6 +1,7 @@
 package com.puzzleplatform.player.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,8 @@ import com.puzzleplatform.player.data.model.TypeMastery
 fun ProfileScreen(
     onBack: () -> Unit,
     onOpenAttempt: (puzzleId: String, attemptId: String) -> Unit,
+    /** A "solve a <type>" mission was tapped: browse that type on Home. */
+    onOpenType: (typeId: Int) -> Unit = {},
     vm: ProfileViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -165,6 +168,7 @@ fun ProfileScreen(
                                             refreshing = state.refreshingMissionId == m.id,
                                             onPlay = { qid -> vm.openMissionPuzzle(qid, onOpenAttempt) },
                                             onRefresh = { confirmRefresh = m },
+                                            onOpenType = onOpenType,
                                         )
                                     }
                                 }
@@ -406,8 +410,15 @@ private fun MissionCard(
     refreshing: Boolean,
     onPlay: (questionId: String) -> Unit,
     onRefresh: () -> Unit,
+    onOpenType: (typeId: Int) -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    // A type mission opens that type's puzzles on Home.
+    val typeId = m.typeId.takeIf { m.kind == "solve_type" }
+    Card(
+        Modifier.fillMaxWidth().then(
+            if (typeId != null) Modifier.clickable { onOpenType(typeId) } else Modifier
+        )
+    ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
