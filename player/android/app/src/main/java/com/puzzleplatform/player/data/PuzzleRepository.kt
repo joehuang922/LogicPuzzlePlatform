@@ -34,6 +34,7 @@ import com.puzzleplatform.player.puzzle.PuzzleEngines
 import com.puzzleplatform.player.puzzle.PuzzleThumbnail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.util.UUID
@@ -312,13 +313,44 @@ class PuzzleRepository(
             }
         }
 
-    suspend fun getProfile(): ProfileResponse = api.getProfile(PLAYER_ID)
+    // --- Profile (server-computed; the last answer is cached so the screen paints at once) ---
+
+    private val profileCache by lazy { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+
+    private fun <T> cachePut(key: String, serializer: KSerializer<T>, value: T) {
+        profileCache.edit().putString(key, json.encodeToString(serializer, value)).apply()
+    }
+
+    private fun <T> cacheGet(key: String, serializer: KSerializer<T>): T? {
+        val raw = profileCache.getString(key, null) ?: return null
+        return runCatching { json.decodeFromString(serializer, raw) }.getOrNull()
+    }
+
+    /** Fetch the profile from the server, caching it for [getCachedProfile]. */
+    suspend fun getProfile(): ProfileResponse =
+        api.getProfile(PLAYER_ID).also { cachePut(KEY_PROFILE, ProfileResponse.serializer(), it) }
+
+    /** The last fetched profile, local-only; null before the first fetch. */
+    suspend fun getCachedProfile(): ProfileResponse? = withContext(Dispatchers.IO) {
+        cacheGet(KEY_PROFILE, ProfileResponse.serializer())
+    }
 
     suspend fun getHistory(from: String, to: String, tz: String): HistoryResponse =
-        api.getHistory(PLAYER_ID, from, to, tz)
+        api.getHistory(PLAYER_ID, from, to, tz).also { cachePut(KEY_HISTORY, HistoryResponse.serializer(), it) }
 
-    /** Total XP, overall level and per-type mastery (online only; counted by the server). */
-    suspend fun getXp(): PlayerXp = api.getXp(PLAYER_ID)
+    /** The last fetched activity history, local-only (its range may end before today). */
+    suspend fun getCachedHistory(): HistoryResponse? = withContext(Dispatchers.IO) {
+        cacheGet(KEY_HISTORY, HistoryResponse.serializer())
+    }
+
+    /** Total XP, overall level and per-type mastery (counted by the server), cached for [getCachedXp]. */
+    suspend fun getXp(): PlayerXp =
+        api.getXp(PLAYER_ID).also { cachePut(KEY_XP, PlayerXp.serializer(), it) }
+
+    /** The last fetched XP, local-only; null before the first fetch. */
+    suspend fun getCachedXp(): PlayerXp? = withContext(Dispatchers.IO) {
+        cacheGet(KEY_XP, PlayerXp.serializer())
+    }
 
     private val missionCache by lazy { context.getSharedPreferences("missions", Context.MODE_PRIVATE) }
 
@@ -335,6 +367,16 @@ class PuzzleRepository(
             cachedMissions() ?: throw e
         }
         return withLocalProgress(missions)
+    }
+
+    /**
+     * The last fetched missions whose period hasn't ended, with local solves merged in;
+     * local-only, null before the first fetch. The Profile paints these before [getMissions]
+     * answers.
+     */
+    suspend fun getCachedMissions(): List<Mission>? {
+        val cached = withContext(Dispatchers.IO) { cachedMissions() } ?: return null
+        return withLocalProgress(cached)
     }
 
     /** Swap one mission for another (once per period, server-side); answers with the current missions. */
@@ -455,5 +497,9 @@ class PuzzleRepository(
     companion object {
         // No auth on the backend; the web client hardcodes player id = 1, so we match it.
         const val PLAYER_ID = 1
+
+        private const val KEY_PROFILE = "profile"
+        private const val KEY_XP = "xp"
+        private const val KEY_HISTORY = "history"
     }
 }

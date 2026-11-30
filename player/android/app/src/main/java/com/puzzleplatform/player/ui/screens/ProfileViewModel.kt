@@ -9,6 +9,7 @@ import com.puzzleplatform.player.data.model.PlayerXp
 import com.puzzleplatform.player.data.model.ProfileAchievement
 import com.puzzleplatform.player.data.model.ProfileCollectionRow
 import com.puzzleplatform.player.data.model.ProfileQuestionStat
+import com.puzzleplatform.player.data.model.ProfileResponse
 import com.puzzleplatform.player.data.sync.SyncManager
 import com.puzzleplatform.player.data.sync.SyncState
 import com.puzzleplatform.player.puzzle.PuzzleEngines
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -56,6 +58,10 @@ data class ProfileUiState(
     val historyDays: Map<LocalDate, Map<Int, Int>>? = null,
     val historyError: String? = null,
     val today: LocalDate = LocalDate.now(),
+    /** A server refresh is in flight over what's shown (cached or earlier data). */
+    val refreshing: Boolean = false,
+    /** Some refresh failed while cached data stayed on screen (offline or a server error). */
+    val refreshFailed: Boolean = false,
 )
 
 class ProfileViewModel(
@@ -81,32 +87,78 @@ class ProfileViewModel(
 
     fun selectTab(tab: ProfileTab) = _state.update { it.copy(tab = tab) }
 
+    /**
+     * Local-first: paint the last fetched profile, XP, missions and activity from the
+     * device at once, then refresh each from the server. A cold backend (~20s) or no
+     * network then only delays the update, not the screen; an error shows only for a
+     * part that has nothing cached.
+     */
     fun load() {
-        _state.update { it.copy(loading = true, error = null, missions = null, missionsError = null, xpError = null) }
-        loadHistory()
-        viewModelScope.launch {
-            try {
-                val missions = repo.getMissions()
-                _state.update { it.copy(missions = missions) }
-            } catch (e: Exception) {
-                _state.update { it.copy(missionsError = e.message ?: "Failed to load missions") }
-            }
-            loadXp()
+        _state.update {
+            it.copy(error = null, missionsError = null, xpError = null, historyError = null, refreshFailed = false)
         }
         viewModelScope.launch {
-            try {
-                val profile = repo.getProfile()
-                _state.update {
-                    it.copy(
-                        loading = false,
-                        playerName = profile.player.name,
-                        questionStats = profile.questionStats,
-                        collectionGroups = groupCollectionStats(profile.collectionStats),
-                        achievements = profile.achievements,
-                    )
-                }
-            } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Failed to load profile") }
+            // Cache first, then the network, so a slow cache read never overwrites fresh data.
+            showCached()
+            _state.update { it.copy(refreshing = true) }
+            val profile = launch { refreshProfile() }
+            val history = launch { refreshHistory() }
+            val missionsAndXp = launch {
+                // Missions first: loading them settles completions that XP then counts.
+                refreshMissions()
+                loadXp(keepOnError = true)
+            }
+            joinAll(profile, history, missionsAndXp)
+            _state.update { it.copy(refreshing = false) }
+        }
+    }
+
+    private suspend fun showCached() {
+        val profile = runCatching { repo.getCachedProfile() }.getOrNull()
+        val xp = runCatching { repo.getCachedXp() }.getOrNull()
+        val missions = runCatching { repo.getCachedMissions() }.getOrNull()
+        val history = runCatching { repo.getCachedHistory() }.getOrNull()
+        val today = LocalDate.now(ZoneId.systemDefault())
+        _state.update { s ->
+            var next = s.copy(today = today)
+            if (profile != null) next = next.withProfile(profile)
+            if (xp != null) next = next.copy(xp = xp)
+            if (missions != null) next = next.copy(missions = missions)
+            if (history != null) next = next.copy(historyDays = ActivityCalendar.parseDays(history.days))
+            next
+        }
+    }
+
+    private fun ProfileUiState.withProfile(profile: ProfileResponse) = copy(
+        loading = false,
+        error = null,
+        playerName = profile.player.name,
+        questionStats = profile.questionStats,
+        collectionGroups = groupCollectionStats(profile.collectionStats),
+        achievements = profile.achievements,
+    )
+
+    private suspend fun refreshProfile() {
+        try {
+            val profile = repo.getProfile()
+            _state.update { it.withProfile(profile) }
+        } catch (e: Exception) {
+            _state.update {
+                // Keep the cached profile on screen; only a first-ever load shows the error.
+                if (!it.loading) it.copy(refreshFailed = true)
+                else it.copy(loading = false, error = e.message ?: "Failed to load profile")
+            }
+        }
+    }
+
+    private suspend fun refreshMissions() {
+        try {
+            val missions = repo.getMissions()
+            _state.update { it.copy(missions = missions, missionsError = null) }
+        } catch (e: Exception) {
+            _state.update {
+                if (it.missions != null) it.copy(refreshFailed = true)
+                else it.copy(missionsError = e.message ?: "Failed to load missions")
             }
         }
     }
@@ -132,7 +184,7 @@ class ProfileViewModel(
             _state.update { it.copy(xp = xp, xpError = null) }
         } catch (e: Exception) {
             _state.update {
-                if (keepOnError && it.xp != null) it else it.copy(xpError = e.message ?: "Failed to load XP")
+                if (keepOnError && it.xp != null) it.copy(refreshFailed = true) else it.copy(xpError = e.message ?: "Failed to load XP")
             }
         }
     }
@@ -153,18 +205,18 @@ class ProfileViewModel(
         }
     }
 
-    /** The heat map's year of solves, fetched alongside the profile, in the device's time zone. */
-    private fun loadHistory() {
+    /** The heat map's year of solves, in the device's time zone; a cached map stays on failure. */
+    private suspend fun refreshHistory() {
         val tz = ZoneId.systemDefault()
         val today = LocalDate.now(tz)
-        _state.update { it.copy(today = today, historyError = null) }
-        viewModelScope.launch {
-            try {
-                val from = ActivityCalendar.rangeStart(today)
-                val res = repo.getHistory(from.toString(), today.toString(), tz.id)
-                _state.update { it.copy(historyDays = ActivityCalendar.parseDays(res.days)) }
-            } catch (e: Exception) {
-                _state.update { it.copy(historyError = e.message ?: "Failed to load activity") }
+        try {
+            val from = ActivityCalendar.rangeStart(today)
+            val res = repo.getHistory(from.toString(), today.toString(), tz.id)
+            _state.update { it.copy(today = today, historyDays = ActivityCalendar.parseDays(res.days), historyError = null) }
+        } catch (e: Exception) {
+            _state.update {
+                if (it.historyDays != null) it.copy(refreshFailed = true)
+                else it.copy(historyError = e.message ?: "Failed to load activity")
             }
         }
     }

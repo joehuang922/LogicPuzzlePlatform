@@ -104,6 +104,17 @@ fun ProfileScreen(
             else -> Column(Modifier.fillMaxSize().padding(padding)) {
                 val unlocked = state.achievements.count { it.unlocked }
                 val tabs = listOf("Missions", "Player", "Achievements ($unlocked / ${state.achievements.size})")
+                // Cached data is on screen; show that a server refresh is under way, or failed.
+                if (state.refreshing) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                } else if (state.refreshFailed) {
+                    Text(
+                        "Couldn't reach the server — showing the last saved profile.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
                 Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                     val xp = state.xp
                     when {
