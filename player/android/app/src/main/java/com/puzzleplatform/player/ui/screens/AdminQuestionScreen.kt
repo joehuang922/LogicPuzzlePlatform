@@ -333,6 +333,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "clues or phantom lines, and set its title. A red tile has clues " +
                                         "that can't be right."
+                                AuthoringType.CHAIN_BLOCK ->
+                                    "Tap a tile to review its photo and clues side by side, fix mis-read " +
+                                        "numbers or ? clues and phantom lines, and set its title. A red tile has " +
+                                        "no clues, clues side by side or a number bigger than the board."
                                 AuthoringType.SINKAMINO ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "black cells, squares or arrows, and set its title. A red tile has " +
@@ -674,6 +678,9 @@ private fun ReviewScreen(
                     AuthoringType.CORNER_CHAIN ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix " +
                             "its island clue, delete a phantom line, or add a missed one."
+                    AuthoringType.CHAIN_BLOCK ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
+                            "block size or set it to ?, delete a phantom line, or add a missed one."
                     AuthoringType.SINKAMINO ->
                         "Compare the photo with the grid — pinch to zoom the photo. In Cells, tap a cell to " +
                             "cycle white, black and given square; in Arrows, drag from tail to head to draw an " +

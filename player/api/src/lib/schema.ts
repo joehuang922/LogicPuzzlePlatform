@@ -49,6 +49,7 @@ import majorityYajilixSchema from "../../../../schemas/canon/majority-yajilix.js
 import halfFullPaintSchema from "../../../../schemas/canon/half-full-paint.json";
 import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
+import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 
 const ajv = new Ajv();
 
@@ -103,6 +104,7 @@ const validators: Record<number, ValidateFunction> = {
   48: ajv.compile(halfFullPaintSchema),
   49: ajv.compile(melonPieSchema),
   50: ajv.compile(tetroChainKSchema),
+  51: ajv.compile(chainBlockSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -416,6 +418,14 @@ const semanticChecks: Record<number, (data: any) => void> = {
         if (prev) throw new Error(`Invalid country road: two numbers in one room (${prev} and R${r + 1}C${c + 1})`);
         numbered.set(room[r][c], `R${r + 1}C${c + 1}`);
       }
+    }
+  },
+  // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
+  // frontend/src/components/chainBlockRules.ts.
+  51: (data: { cells: number[][] }) => {
+    const cols = data.cells[0].length;
+    if (data.cells.some((row) => row.length !== cols)) {
+      throw new Error("Invalid chain block: cells must be rectangular");
     }
   },
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in

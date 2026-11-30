@@ -487,6 +487,9 @@ function QuestionForm({
       } else if (typeId === 2 && canon.subboards) {
         w = Math.max(...canon.subboards.map((b: { x: number }) => b.x)) + 9;
         h = Math.max(...canon.subboards.map((b: { y: number }) => b.y)) + 9;
+      } else if (typeId === 51 && canon.cells) {
+        h = canon.cells.length;
+        w = canon.cells[0].length;
       } else if (typeId === 3 && canon.cells) {
         h = canon.cells.length;
         w = canon.cells[0].length;

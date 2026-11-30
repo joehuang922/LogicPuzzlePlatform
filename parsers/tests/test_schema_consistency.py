@@ -30,6 +30,7 @@ from puzzle_parsers.majority_yajilix.models import MajorityYajilixBoard
 from puzzle_parsers.half_full_paint.models import HalfFullPaintBoard
 from puzzle_parsers.melon_pie.models import MelonPieBoard
 from puzzle_parsers.tetro_chain_k.models import TetroChainKBoard
+from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.perfect_l_ring.models import PerfectLRingBoard
 from puzzle_parsers.mannequin_gate_2.models import MannequinGate2Board
 from puzzle_parsers.hashi.models import HashiBoard
@@ -70,6 +71,7 @@ MODELS = {
     "half-full-paint": HalfFullPaintBoard,
     "melon-pie": MelonPieBoard,
     "tetro-chain-k": TetroChainKBoard,
+    "chain-block": ChainBlockBoard,
     "perfect-l-ring": PerfectLRingBoard,
     "mannequin-gate-2": MannequinGate2Board,
     "hashi": HashiBoard,

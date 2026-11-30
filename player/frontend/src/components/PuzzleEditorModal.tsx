@@ -52,6 +52,7 @@ import MajorityYajilixEditor from "./MajorityYajilixEditor";
 import HalfFullPaintEditor from "./HalfFullPaintEditor";
 import MelonPieEditor from "./MelonPieEditor";
 import TetroChainKEditor from "./TetroChainKEditor";
+import ChainBlockEditor from "./ChainBlockEditor";
 
 // Puzzle types that have a visual board editor.
 export const EDITOR_TYPE_NAMES = [
@@ -61,7 +62,7 @@ export const EDITOR_TYPE_NAMES = [
   "tentaishow", "heyawake", "shikaku", "norinori", "nurikabe", "ripple-effect",
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
-  "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k",
+  "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -132,6 +133,7 @@ function CanonEditor({
     case "half-full-paint": return <HalfFullPaintEditor initialJson={canonRepr} onChange={onChange} />;
     case "melon-pie": return <MelonPieEditor initialJson={canonRepr} onChange={onChange} />;
     case "tetro-chain-k": return <TetroChainKEditor initialJson={canonRepr} onChange={onChange} />;
+    case "chain-block": return <ChainBlockEditor initialJson={canonRepr} onChange={onChange} />;
     default: return null;
   }
 }

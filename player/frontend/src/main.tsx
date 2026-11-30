@@ -53,6 +53,7 @@ import { majorityYajilixRenderer } from "./renderers/majorityYajilix";
 import { halfFullPaintRenderer } from "./renderers/halfFullPaint";
 import { melonPieRenderer } from "./renderers/melonPie";
 import { tetroChainKRenderer } from "./renderers/tetroChainK";
+import { chainBlockRenderer } from "./renderers/chainBlock";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -104,6 +105,7 @@ registerRenderer(majorityYajilixRenderer);
 registerRenderer(halfFullPaintRenderer);
 registerRenderer(melonPieRenderer);
 registerRenderer(tetroChainKRenderer);
+registerRenderer(chainBlockRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

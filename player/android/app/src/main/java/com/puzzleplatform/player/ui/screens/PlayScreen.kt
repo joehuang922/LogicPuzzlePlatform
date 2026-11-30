@@ -112,6 +112,7 @@ import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
 import com.puzzleplatform.player.ui.board.MelonPieBoard
 import com.puzzleplatform.player.ui.board.TetroChainKBoard
+import com.puzzleplatform.player.ui.board.ChainBlockBoard
 import com.puzzleplatform.player.ui.board.TilePaintBoard
 import com.puzzleplatform.player.ui.board.ZebraRopeBoard
 import com.puzzleplatform.player.ui.board.PicturesqueMazeBoard
@@ -781,6 +782,14 @@ fun PlayScreen(
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
                                     onApplyChanges = vm::putUserValues,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Chain Block: a tap cycles unset -> shaded -> dot (shared cycle);
+                                // clue cells take no input.
+                                51 -> ChainBlockBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Tetro Chain K: a tap cycles unset -> shaded -> dot (shared cycle).

@@ -1,0 +1,19 @@
+{
+  "title": "Chain Block Canonical Representation",
+  "description": "Rectangular grid where some cells are black clue cells holding a positive number or a question mark. The solver shades cells into blocks (orthogonally connected shaded cells): every block holds exactly one clue, a number gives its size, every block touches another at a corner, and no two blocks linked through corners into one chain have the same shape.",
+  "type": "object",
+  "required": ["cells"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid of integers. 0 = empty white cell, n > 0 = black clue cell with number n (the size of its block), -1 = black clue cell with '?' (block of unknown size).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": -1 },
+        "minItems": 1
+      },
+      "minItems": 1
+    }
+  }
+}

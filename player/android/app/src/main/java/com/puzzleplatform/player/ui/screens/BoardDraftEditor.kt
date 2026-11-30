@@ -47,6 +47,7 @@ import com.puzzleplatform.player.ui.board.ZebraRopeMiniBoard
 import com.puzzleplatform.player.ui.board.MasyuMiniBoard
 import com.puzzleplatform.player.ui.board.NonogramMiniBoard
 import com.puzzleplatform.player.ui.board.NurikabeMiniBoard
+import com.puzzleplatform.player.ui.board.ChainBlockMiniBoard
 import com.puzzleplatform.player.ui.board.SinkaminoMiniBoard
 import com.puzzleplatform.player.ui.board.BalanceLinkMiniBoard
 import com.puzzleplatform.player.ui.board.LRingMiniBoard
@@ -413,6 +414,12 @@ fun BoardDraftEditor(
             draft = board.tetroChainK,
             onChange = { t -> onChange { it.copy(tetroChainK = t(it.tetroChainK)) } },
         )
+        AuthoringType.CHAIN_BLOCK -> ChainBlockEditor(
+            draft = board.chainBlock,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(chainBlock = t(it.chainBlock)) } },
+        )
         AuthoringType.MELON_PIE -> MelonPieEditor(
             draft = board.melonPie,
             onChange = { t -> onChange { it.copy(melonPie = t(it.melonPie)) } },
@@ -499,6 +506,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
             SlitherlinkMiniBoard(draft = board.slitherlink, hasProblems = hasProblems, size = size)
         AuthoringType.NURIKABE -> NurikabeMiniBoard(draft = board.nurikabe, hasProblems = hasProblems, size = size)
         AuthoringType.CORNER_CHAIN -> NurikabeMiniBoard(draft = board.cornerChain, hasProblems = hasProblems, size = size)
+        AuthoringType.CHAIN_BLOCK -> ChainBlockMiniBoard(draft = board.chainBlock, hasProblems = hasProblems, size = size)
         AuthoringType.SINKAMINO -> SinkaminoMiniBoard(draft = board.sinkamino, hasProblems = hasProblems, size = size)
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)

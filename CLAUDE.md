@@ -38,7 +38,8 @@ This is a solo project. Do not create pull requests or feature branches.
   the puzzle's clue rules: `allow_multi_digits` (`False` only where clues are
   single digits by rule: combo_sudoku, unequal_sudoku, akari, shakashaka,
   slitherlink, hashi, minus_room; plain sudoku only on a 9x9, multi-digit on 16x16 to 30x30),
-  `allow_zero` (0 is a clue) and `max_value`. Tune OCR in `cell_ocr.py` /
+  `allow_zero` (0 is a clue), `max_value` and `allow_question` (a `?` is a clue,
+  told by its shape; chain_block). Tune OCR in `cell_ocr.py` /
   `EasyOcrBackend` for everyone, not per parser. A parser whose digits are not dark
   on light (white on black, on a disc) converts its crop to dark-on-light first.
 - Gemini stays only for cells EasyOCR can't represent: arrows, symbols, two

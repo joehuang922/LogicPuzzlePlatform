@@ -49,6 +49,7 @@ import { computeMajorityYajilixProgress } from "./majorityYajilix";
 import { computeHalfFullPaintProgress } from "./halfFullPaint";
 import { computeMelonPieProgress } from "./melonPie";
 import { computeTetroChainKProgress } from "./tetroChainK";
+import { computeChainBlockProgress } from "./chainBlock";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -111,6 +112,7 @@ register(computeMajorityYajilixProgress);
 register(computeHalfFullPaintProgress);
 register(computeMelonPieProgress);
 register(computeTetroChainKProgress);
+register(computeChainBlockProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

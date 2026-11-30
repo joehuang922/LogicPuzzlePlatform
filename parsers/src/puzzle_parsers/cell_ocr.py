@@ -10,6 +10,10 @@ puzzle's clue rules, never OCR tuning:
   cells then read ``-1``; otherwise empty is ``0``.
 - ``max_value``: the largest single-digit clue (akari 4, slitherlink 3).
   Narrowing the allowlist stops look-alikes outside the range (``1`` -> ``7``).
+- ``allow_question``: a ``?`` is a clue (chain block). It reads as
+  ``QUESTION_MARK``: the backend tells it by shape (a hook with a dot below;
+  EasyOCR itself reads the Nikoli ``?`` as ``2``), so the crop must keep the
+  dot (a smaller vertical ``crop_cell`` margin).
 
 The crop trims less horizontally than vertically: a two-digit clue such as
 ``10`` is printed nearly cell-wide, and a symmetric 20% trim cut its ``0`` off.
@@ -29,6 +33,9 @@ if TYPE_CHECKING:
 CELL_MARGIN_Y = 0.15
 CELL_MARGIN_X = 0.10
 MIN_CONFIDENCE = 0.2
+# What a cell holding a ``?`` reads as with ``allow_question`` (the backend's
+# sentinel; below every digit and the empty ``-1``).
+QUESTION_MARK = -2
 
 
 def crop_cell(
@@ -86,10 +93,12 @@ def read_cells(
     allow_multi_digits: bool,
     allow_zero: bool = False,
     max_value: int | None = None,
+    allow_question: bool = False,
 ) -> list[list[int]]:
     """Read one clue per crop (dark digits on a light ground).
 
-    Empty or unreadable cells are ``0``, or ``-1`` when ``allow_zero``.
+    Empty or unreadable cells are ``0``, or ``-1`` when ``allow_zero``; a ``?``
+    is ``QUESTION_MARK`` when ``allow_question``.
     """
     empty = -1 if allow_zero else 0
     if ocr is None:
@@ -100,6 +109,8 @@ def read_cells(
         allowlist = "0123456789"
     else:
         allowlist = "".join(str(d) for d in range(low, high + 1))
+    if allow_question:
+        allowlist += "?"
     raw = ocr.recognize_cells(
         cell_rois,
         multi_digit=allow_multi_digits,
@@ -108,6 +119,8 @@ def read_cells(
     )
 
     def clean(v: int) -> int:
+        if allow_question and v == QUESTION_MARK:
+            return v
         if v < low or (max_value is not None and v > max_value):
             return empty
         return v
@@ -124,10 +137,11 @@ def read_grid_clues(
     allow_multi_digits: bool,
     allow_zero: bool = False,
     max_value: int | None = None,
+    allow_question: bool = False,
 ) -> list[list[int]]:
     """Crop and read every cell of a grid in one batch."""
     rois = crop_grid_cells(image, h_lines, v_lines)
     return read_cells(
         ocr, rois, allow_multi_digits=allow_multi_digits,
-        allow_zero=allow_zero, max_value=max_value,
+        allow_zero=allow_zero, max_value=max_value, allow_question=allow_question,
     )

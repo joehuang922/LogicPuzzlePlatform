@@ -815,3 +815,15 @@ export interface TetroChainKAnswer {
   // height x width; 0 unset, 1 shaded, 2 dot (marked unshaded)
   states: number[][];
 }
+
+// Chain Block (type 51). Black clue cells hold a number (the size of their block) or a
+// question mark (-1, size unknown); the player shades blocks chained through corners.
+export interface ChainBlockCanon {
+  // rows x cols; 0 = empty, n > 0 = clue n, -1 = '?' clue. Clue cells are shaded.
+  cells: number[][];
+}
+
+export interface ChainBlockAnswer {
+  // rows x cols; 0 unset, 1 shaded, 2 dot (marked unshaded); clue cells are 1
+  states: number[][];
+}

@@ -138,6 +138,7 @@ enum class AuthoringType(
     PICTURESQUE_MAZE("Picturesque Maze", "浮き出しメイロ", PicturesqueMazeAuthoring.PUZZLE_TYPE),
     IRREGULAR_NONOGRAM("Irregular Nonogram", "変形ロジック", IrregularNonogramAuthoring.PUZZLE_TYPE),
     HALF_FULL_PAINT("Half-Full Paint", "半全ペイント", HalfFullPaintAuthoring.PUZZLE_TYPE),
+    CHAIN_BLOCK("Chain Block", "チェンブロ", ChainBlockAuthoring.PUZZLE_TYPE),
     WHIMSICAL_KNIGHT("Whimsical Knight", "気まぐれナイト", WhimsicalKnightAuthoring.PUZZLE_TYPE, incubating = true),
     OMINO_TREE("Omino Tree", "オミノツリー", OminoTreeAuthoring.PUZZLE_TYPE, incubating = true),
     MINUS_ROOM("Minus Room", "マイナルーム", MinusRoomAuthoring.PUZZLE_TYPE, incubating = true),

@@ -670,8 +670,9 @@ def _line_kernel(size: int) -> tuple[int, int]:
     return max(1, int(round(5 * k))), max(1, int(round(2 * k)))
 
 
-def _glyph_mask(gray: NDArray) -> NDArray:
-    """Ink of the clue glyph(s), without grid-line scraps along the crop edge."""
+def _glyph_mask(gray: NDArray, *, drop_strays: bool = True) -> NDArray:
+    """Ink of the clue glyph(s), without grid-line scraps along the crop edge.
+    ``drop_strays=False`` keeps short marks off the digits' box (a ``?``'s dot)."""
     import cv2
     import numpy as np
 
@@ -709,7 +710,32 @@ def _glyph_mask(gray: NDArray) -> NDArray:
         if touches and (line or nick or sliver):
             continue
         keep[labels == i] = 255
-    return _drop_stray_marks(keep)
+    return _drop_stray_marks(keep) if drop_strays else keep
+
+
+def _is_question_mark(gray: NDArray) -> bool:
+    """Whether the crop holds a ``?``: one tall hook and a small round dot
+    under it, centred within the hook's width. EasyOCR reads the Nikoli ``?``
+    as ``2`` even with ``?`` allowed, and no digit has a separate mark below
+    it, so the shape decides. The crop must reach far enough down to keep the
+    whole dot (an edge-touching scrap is dropped as a grid-line nick)."""
+    import cv2
+
+    mask = _glyph_mask(gray, drop_strays=False)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    if n != 3:
+        return False
+    hook, dot = sorted((stats[1], stats[2]), key=lambda s: -s[3])
+    hx, hy, hw, hh, _ = hook
+    dx, dy, dw, dh, _ = dot
+    return (
+        dh <= 0.35 * hh
+        and dw <= 0.6 * hw
+        and 0.5 <= dw / max(dh, 1) <= 2.0
+        and dy >= hy + hh
+        and dy + dh <= hy + 1.6 * hh
+        and hx <= dx + dw / 2 <= hx + hw
+    )
 
 
 # A clue's digits stand on one baseline at one height. A mark much shorter than
@@ -860,19 +886,22 @@ class EasyOcrBackend(OcrBackend):
         ``allowlist`` is the digits a clue may use (default ``1``-``9``, or
         ``0``-``9`` for multi-digit clues such as ``10``). A ``0`` comes back
         only when the allowlist has it; callers decide whether a lone ``0`` is
-        a clue. Without ``multi_digit`` a read of two-plus digits is empty.
+        a clue. Without ``multi_digit`` a read of two-plus digits is empty. With
+        ``?`` in the allowlist a lone ``?`` reads as ``-2`` (``cell_ocr.QUESTION_MARK``).
         """
         import cv2
 
         gray = cell if cell.ndim == 2 else cv2.cvtColor(cell, cv2.COLOR_BGR2GRAY)
         if gray.size == 0 or _is_blank(gray):
             return -1
+        if allowlist is None:
+            allowlist = "0123456789" if multi_digit else "123456789"
+        if "?" in allowlist and _is_question_mark(gray):
+            return -2
         rendered = _render_glyph(gray)
         if rendered is None:
             return -1
         line, box, groups = rendered
-        if allowlist is None:
-            allowlist = "0123456789" if multi_digit else "123456789"
 
         def read(line: NDArray, box: list[int]) -> str | None:
             results = self._reader.recognize(
@@ -883,7 +912,11 @@ class EasyOcrBackend(OcrBackend):
                 return None
             _, text, conf = results[0]
             text = text.strip()
-            if float(conf) < min_confidence or not text.isdigit():
+            if float(conf) < min_confidence:
+                return None
+            if text == "?" and "?" in allowlist:
+                return text
+            if not text.isdigit():
                 return None
             return text
 
@@ -895,6 +928,8 @@ class EasyOcrBackend(OcrBackend):
                 text = retry
         if text is None:
             return -1
+        if text == "?":
+            return -2
         if len(text) > 1 and not multi_digit:
             return -1
         return int(text)
