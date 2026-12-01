@@ -347,6 +347,10 @@ export interface AchievementUnlock {
   description: string;
   icon: string;
   category: string;
+  /** The series this level belongs to, e.g. "Puzzles solved"; tier is its 1-based level. */
+  seriesName?: string;
+  tier?: number;
+  tierCount?: number;
   unlockedAt: string;
 }
 
@@ -405,8 +409,21 @@ export interface ProfileAchievement {
   description: string;
   icon: string;
   category: string;
+  /** Series id; levels of one series fold into one row (utils/achievementFolding). */
+  series: string;
+  /** 1-based level within the series, unlocked once its progress reaches threshold. */
+  tier: number;
+  threshold: number;
   unlocked: boolean;
   unlockedAt: string | null;
+}
+
+export interface ProfileAchievementSeries {
+  id: string;
+  name: string;
+  category: string;
+  /** The series' measure today (puzzles solved, types tried, ...). */
+  progress: number;
 }
 
 export interface ProfileResponse {
@@ -414,6 +431,7 @@ export interface ProfileResponse {
   questionStats: ProfileQuestionStat[];
   collectionStats: ProfileCollectionRow[];
   achievements: ProfileAchievement[];
+  achievementSeries: ProfileAchievementSeries[];
 }
 
 export function getProfile(player: number) {

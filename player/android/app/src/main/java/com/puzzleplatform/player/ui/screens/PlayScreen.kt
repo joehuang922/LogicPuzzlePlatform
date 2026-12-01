@@ -954,7 +954,7 @@ fun PlayScreen(
                     if (state.newAchievements.isNotEmpty()) {
                         Text("Achievements Unlocked!", fontWeight = FontWeight.Bold)
                         for (a in state.newAchievements) {
-                            Text("${a.icon}  ${a.name} — ${a.description}", style = MaterialTheme.typography.bodySmall)
+                            Text("${a.icon}  ${AchievementFolding.unlockTitle(a.name, a.seriesName, a.tier, a.tierCount)} — ${a.description}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

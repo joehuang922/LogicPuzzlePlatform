@@ -66,6 +66,9 @@ fun ProfileScreen(
         onPauseOrDispose { }
     }
     var confirmRefresh by remember { mutableStateOf<Mission?>(null) }
+    // Achievements tab: sections toggled from their default (Per type starts closed), and the open series.
+    var openSections by remember { mutableStateOf(emptySet<String>()) }
+    var expandedSeries by remember { mutableStateOf<String?>(null) }
     confirmRefresh?.let { m ->
         AlertDialog(
             onDismissRequest = { confirmRefresh = null },
@@ -250,25 +253,49 @@ fun ProfileScreen(
                         }
                     }
                     if (state.tab == ProfileTab.ACHIEVEMENTS) {
-                        items(state.achievements, key = { it.id }) { a ->
-                            Card(Modifier.fillMaxWidth()) {
+                        for (section in state.achievementSections) {
+                            // Per type is long (8 levels for every puzzle type): closed until asked for.
+                            val open = section.category in openSections != (section.category == "type")
+                            item(key = "ach-section-${section.category}") {
                                 Row(
-                                    Modifier.padding(12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    Modifier.fillMaxWidth()
+                                        .clickable {
+                                            openSections = if (section.category in openSections) openSections - section.category
+                                            else openSections + section.category
+                                        }
+                                        .padding(top = 8.dp, bottom = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    Text(if (open) "▾" else "▸", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(section.label, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        a.icon,
-                                        modifier = Modifier.graphicsLayer { alpha = if (a.unlocked) 1f else 0.4f },
+                                        "${section.unlocked} / ${section.total}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    Column {
-                                        Text(a.name, fontWeight = FontWeight.Bold)
-                                        Text(a.description, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            if (open) {
+                                items(section.rows, key = { "ach-${it.id}" }) { row ->
+                                    AchievementSeriesCard(
+                                        row = row,
+                                        expanded = expandedSeries == row.id,
+                                        onToggle = { expandedSeries = if (expandedSeries == row.id) null else row.id },
+                                    )
+                                }
+                                if (section.notStarted.isNotEmpty()) {
+                                    item(key = "ach-not-started-${section.category}") {
+                                        val n = section.notStarted.size
+                                        Text(
+                                            "$n type${if (n > 1) "s" else ""} not started: ${section.notStarted.joinToString { it.name }}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
                                 }
                             }
                         }
-
                     }
                     item { Spacer(Modifier.height(12.dp)) }
                 }
@@ -515,4 +542,67 @@ private fun Header(text: String) {
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
     )
+}
+
+/**
+ * One achievement series folded into a card: the highest level reached and progress to
+ * the next; tapping lists every level. A one-level series shows as a plain achievement.
+ */
+@Composable
+private fun AchievementSeriesCard(row: AchievementFolding.SeriesRow, expanded: Boolean, onToggle: () -> Unit) {
+    val single = row.levels.size == 1
+    val shown = row.current ?: row.levels.first()
+    val lit = row.reached > 0
+    val target = row.next?.threshold
+    Card(Modifier.fillMaxWidth().then(if (single) Modifier else Modifier.clickable(onClick = onToggle))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(shown.icon, modifier = Modifier.graphicsLayer { alpha = if (lit) 1f else 0.4f })
+                Column(Modifier.weight(1f)) {
+                    Text(if (single) shown.name else row.name, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (single) shown.description
+                        else "Level ${row.reached} of ${row.levels.size}" + (row.current?.let { " · ${it.name}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (!(single && lit)) {
+                        Row(
+                            Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            LinearProgressIndicator(
+                                progress = { if (target == null) 1f else (row.progress.toFloat() / target).coerceIn(0f, 1f) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                if (target == null) "Complete" else "${row.progress} / $target",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+                if (!single) Text(if (expanded) "▾" else "▸", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (expanded) {
+                for (l in row.levels) {
+                    Row(
+                        Modifier.graphicsLayer { alpha = if (l.unlocked) 1f else 0.5f },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(l.icon)
+                        Column {
+                            Text("Level ${l.tier} · ${l.name}", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                l.description + (l.unlockedAt?.let { " · ${it.take(10)}" }
+                                    ?: " · ${minOf(row.progress, l.threshold)} / ${l.threshold}"),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

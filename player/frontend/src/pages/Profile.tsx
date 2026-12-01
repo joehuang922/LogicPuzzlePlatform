@@ -15,12 +15,14 @@ import {
   listAttempts,
   Mission,
   ProfileAchievement,
+  ProfileAchievementSeries,
   ProfileCollectionRow,
   ProfileQuestionStat,
 } from "../api/client";
 import { extractAnswer } from "../extractors";
 import { PuzzleDefinition } from "../types/puzzle";
 import ActivityHeatmap from "../components/ActivityHeatmap";
+import AchievementsPanel from "../components/AchievementsPanel";
 
 const HARDCODED_PLAYER_ID = 1;
 
@@ -66,6 +68,7 @@ export default function Profile() {
   const [questionStats, setQuestionStats] = useState<ProfileQuestionStat[]>([]);
   const [collectionGroups, setCollectionGroups] = useState<CollectionGroup[]>([]);
   const [achievements, setAchievements] = useState<ProfileAchievement[]>([]);
+  const [achievementSeries, setAchievementSeries] = useState<ProfileAchievementSeries[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [missions, setMissions] = useState<Mission[] | null>(null);
@@ -101,6 +104,7 @@ export default function Profile() {
         setQuestionStats(res.questionStats);
         setCollectionGroups(groupCollectionStats(res.collectionStats));
         setAchievements(res.achievements);
+        setAchievementSeries(res.achievementSeries ?? []);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -161,47 +165,9 @@ export default function Profile() {
       />
       </>)}
 
-      {tab === "achievements" && (<>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "0.75rem", marginBottom: "2rem" }}>
-        {achievements.map((a) => (
-          <div key={a.id} style={{
-            padding: "0.75rem",
-            border: "1px solid",
-            borderColor: a.unlocked ? (CATEGORY_COLORS[a.category] ?? "#a5d6a7") : "#ddd",
-            borderRadius: 8,
-            backgroundColor: a.unlocked ? "#fff" : "#fafafa",
-            opacity: a.unlocked ? 1 : 0.5,
-            display: "flex",
-            gap: "0.75rem",
-            alignItems: "center",
-          }}>
-            <div style={{
-              width: 48,
-              height: 48,
-              borderRadius: "50%",
-              border: `3px solid ${a.unlocked ? (CATEGORY_COLORS[a.category] ?? "#a5d6a7") : "#ccc"}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "1.5rem",
-              filter: a.unlocked ? "none" : "grayscale(1)",
-              flexShrink: 0,
-            }}>
-              {a.icon}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <strong>{a.name}</strong>
-              <div style={{ fontSize: "0.85rem", color: "#555" }}>{a.description}</div>
-              {a.unlockedAt && (
-                <div style={{ fontSize: "0.8rem", color: "#888", marginTop: "0.15rem" }}>
-                  Unlocked: {new Date(a.unlockedAt).toLocaleDateString()}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-      </>)}
+      {tab === "achievements" && (
+        <AchievementsPanel achievements={achievements} series={achievementSeries} />
+      )}
 
       {tab === "player" && (<>
       <h2>Question Stats</h2>
@@ -501,14 +467,6 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
     </>
   );
 }
-
-const CATEGORY_COLORS: Record<string, string> = {
-  total: "#ffc107",
-  diversity: "#2196f3",
-  type: "#4caf50",
-  difficulty: "#f44336",
-  collection: "#9c27b0",
-};
 
 const thStyle: React.CSSProperties = {
   textAlign: "left",

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef, useCallback, useImperativeHandle, forwardRef } from "react";
 import { useParams, useLocation, useSearchParams, Link } from "react-router-dom";
+import { unlockTitle } from "../utils/achievementFolding";
 import { getPuzzle, listPuzzleTypes, saveSnapshot, listSnapshots, getSnapshotById, SnapshotSummary, AchievementUnlock } from "../api/client";
 import { PuzzleDefinition } from "../types/puzzle";
 import PuzzleBoard from "../components/PuzzleBoard";
@@ -515,7 +516,7 @@ export default function Play() {
                   <div key={a.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.5rem", marginBottom: "0.5rem", backgroundColor: "#e8f5e9", border: "1px solid #a5d6a7", borderRadius: 6 }}>
                     <span style={{ fontSize: "1.5rem" }}>{a.icon}</span>
                     <div>
-                      <strong>{a.name}</strong>
+                      <strong>{unlockTitle(a)}</strong>
                       <div style={{ fontSize: "0.85rem", color: "#555" }}>{a.description}</div>
                     </div>
                   </div>

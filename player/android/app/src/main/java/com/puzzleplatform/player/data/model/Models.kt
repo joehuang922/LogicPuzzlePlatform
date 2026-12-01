@@ -351,6 +351,10 @@ data class AchievementUnlock(
     val description: String,
     val icon: String,
     val category: String,
+    /** The series this level belongs to ("Puzzles solved"); tier is its 1-based level. */
+    val seriesName: String? = null,
+    val tier: Int? = null,
+    val tierCount: Int? = null,
     val unlockedAt: String? = null,
 )
 
@@ -388,8 +392,22 @@ data class ProfileAchievement(
     val description: String,
     val icon: String,
     val category: String,
+    /** Series id; levels of one series fold into one row (AchievementFolding). */
+    val series: String = "",
+    /** 1-based level within the series, unlocked once its progress reaches threshold. */
+    val tier: Int = 1,
+    val threshold: Int = 1,
     val unlocked: Boolean = false,
     val unlockedAt: String? = null,
+)
+
+@Serializable
+data class ProfileAchievementSeries(
+    val id: String,
+    val name: String,
+    val category: String,
+    /** The series' measure today (puzzles solved, types tried, ...). */
+    val progress: Int = 0,
 )
 
 /** A periodic mission (GET /profile/missions); period is "day", "week" or "month". */
@@ -475,6 +493,7 @@ data class ProfileResponse(
     val questionStats: List<ProfileQuestionStat> = emptyList(),
     val collectionStats: List<ProfileCollectionRow> = emptyList(),
     val achievements: List<ProfileAchievement> = emptyList(),
+    val achievementSeries: List<ProfileAchievementSeries> = emptyList(),
 )
 
 /**

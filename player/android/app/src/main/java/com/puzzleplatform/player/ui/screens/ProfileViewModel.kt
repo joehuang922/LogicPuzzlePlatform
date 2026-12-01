@@ -42,6 +42,7 @@ data class ProfileUiState(
     val questionStats: List<ProfileQuestionStat> = emptyList(),
     val collectionGroups: List<CollectionGroup> = emptyList(),
     val achievements: List<ProfileAchievement> = emptyList(),
+    val achievementSections: List<AchievementFolding.Section> = emptyList(),
     /** null while loading; missions load on their own so a failure doesn't hide the profile. */
     val missions: List<Mission>? = null,
     val missionsError: String? = null,
@@ -134,6 +135,7 @@ class ProfileViewModel(
         questionStats = profile.questionStats,
         collectionGroups = groupCollectionStats(profile.collectionStats),
         achievements = profile.achievements,
+        achievementSections = AchievementFolding.fold(profile.achievements, profile.achievementSeries),
     )
 
     private suspend fun refreshProfile() {
