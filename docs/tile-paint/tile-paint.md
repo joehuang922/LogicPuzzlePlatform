@@ -203,6 +203,23 @@ mode.
 - `validate()` checks shape, walls that close off tiles, and every number within its
   run; a board with no numbers fails.
 
+## Solver
+
+`player/solver/src/plugins/tile-paint/` (type 40, gate only, no hints yet). One boolean
+per tile (shaded or not). Each clue is a weighted sum: the tiles its run crosses,
+weighted by their cells in the run, must total the number. Each run is kept exactly
+consistent by subset sums over its undecided tiles (prefix and suffix reachability):
+a tile goes on when the number can't be made without it, off when it can't be made
+with it. Failed-literal probing at construction and after each assignment; branching
+on the undecided tile in the most runs. A tile no run crosses is free, so such a board
+is reported `multiple`.
+
+`solution_repr` is `{ states }` (rows x cols, 1 shaded, 0 otherwise), which drives the
+on-track check on web and Android (a shaded cell must be 1, a marked cell 0). All four
+doc samples prove unique in a few ms and match their CP-SAT `*.solution.json`; so do
+both production boards. A test cross-checks verdicts against brute force over every
+tile subset on 400 random small boards.
+
 ## Android port
 
 - **Player:** `TilePaintEngine` (`ShadeMarkEngine`, tile `shadeGroup`, same

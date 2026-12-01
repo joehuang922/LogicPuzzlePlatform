@@ -242,6 +242,16 @@ object TilePaintEngine : ShadeMarkEngine {
         return out
     }
 
+    /**
+     * On-track check against the stored shading (auto-solve `solutionRepr.states`, rows x
+     * cols, 1 shaded): a shaded cell must be 1 there, a marked cell 0.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val solution = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), board.rows, board.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(solution, "", SHADED, MARKED, rowFirst = false))
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val board = parseBoard(puzzle)
         if (board.rows == 0 || board.cols == 0) return false

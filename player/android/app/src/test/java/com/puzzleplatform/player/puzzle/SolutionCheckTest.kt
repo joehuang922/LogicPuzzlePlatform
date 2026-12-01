@@ -98,6 +98,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `tile paint shaded cells on, marked cells off the stored shading`() {
+        val canon = """{"cells":[[null,{"right":null,"down":1}],[null,null]],"grids":{"h":[[0,1]],"v":[[1],[0]]}}"""
+        val p = puzzle(40, canon, """{"states":[[1,0],[1,1]]}""")
+        assertEquals(true, TilePaintEngine.matchesSolution(p, mapOf("0,1" to 1, "1,1" to 1, "0,0" to 0)))
+        assertEquals(false, TilePaintEngine.matchesSolution(p, mapOf("0,1" to 2)))
+        assertEquals(false, TilePaintEngine.matchesSolution(p, mapOf("1,0" to 1)))
+        assertNull(TilePaintEngine.matchesSolution(puzzle(40, canon, """{"shaded":[[1,0],[1,1]]}"""), emptyMap()))
+    }
+
+    @Test
     fun `picto link segments and singles must be in the stored answer`() {
         val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
         val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +

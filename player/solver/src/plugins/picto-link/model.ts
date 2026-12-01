@@ -289,6 +289,7 @@ export class PictoLinkModel implements ConstraintModel<PictoLinkSolution> {
    * until no probe removes anything.
    */
   private probe(): PictoLinkModel {
+    if (this.dead) return this;
     let m: PictoLinkModel = this;
     for (let changed = true; changed; ) {
       changed = false;

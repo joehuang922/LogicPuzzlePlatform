@@ -163,6 +163,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const checkV = onOff(v, "v:", 1, 0, true);
     return (key, value) => (key.startsWith("h:") ? checkH(key, value) : checkV(key, value));
   },
+  // Tile Paint: { states: rows x cols of 0/1 }; "col,row" -> 1 shaded, 2 marked unshaded.
+  40: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const sol = grid(s.states, cells.length, cells[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {

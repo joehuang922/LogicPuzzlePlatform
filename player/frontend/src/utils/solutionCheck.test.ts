@@ -140,6 +140,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(10, canon, { edges: trail }), {})).toBeNull();
   });
 
+  it("tile paint: shaded cells on, marked cells off the stored shading", () => {
+    const clue = { right: null, down: 1 };
+    const canon = { cells: [[null, clue], [null, null]], grids: { h: [[0, 1]], v: [[1], [0]] } };
+    const p = puzzle(40, canon, { states: [[1, 0], [1, 1]] });
+    expect(matchesSolution(p, { "0,1": 1, "1,1": 1, "0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+    expect(matchesSolution(p, { "1,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(40, canon, { shaded: [[1, 0], [1, 1]] }), {})).toBeNull();
+  });
+
   it("picto link: drawn segments and singles must be in the stored answer", () => {
     // The doc example: 2s down column 0, 4s along row 2, a 1 at (0,4).
     const cells = [[2, 0, 0, 0, 1], [2, 0, 0, 0, 0], [0, 4, 0, 0, 4], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];

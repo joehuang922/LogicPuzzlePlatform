@@ -161,6 +161,8 @@ describe("picto link gate", () => {
 
   it("an unpartnered clue or an odd value count has no solution", () => {
     expect(classify(PictoLinkModel.fromCanon({ cells: [[3, 0, 0, 0]] }))).toBe("none");
+    // Dead at construction stays dead (probing must not revive it).
+    expect(PictoLinkModel.fromCanon({ cells: [[3, 0, 0, 0]] }).isDead()).toBe(true);
     expect(classify(PictoLinkModel.fromCanon({ cells: [[2, 2, 2]] }))).toBe("none");
     expect(classify(PictoLinkModel.fromCanon({ cells: [[1, 0], [0, 1]] }))).toBe("unique");
   });

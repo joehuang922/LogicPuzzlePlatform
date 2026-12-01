@@ -51,3 +51,5 @@ export { unequalSudokuPlugin, UnequalSudokuModel, unequalGeometry } from "./plug
 export type { UnequalSudokuCanon } from "./plugins/unequal-sudoku";
 export { pictoLinkPlugin, PictoLinkModel } from "./plugins/picto-link";
 export type { PictoLinkCanon, PictoLinkSolution } from "./plugins/picto-link";
+export { tilePaintPlugin, TilePaintModel } from "./plugins/tile-paint";
+export type { TilePaintCanon, TilePaintSolution } from "./plugins/tile-paint";
