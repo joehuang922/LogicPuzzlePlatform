@@ -36,10 +36,9 @@ data class CollectionGroup(
 enum class ProfileTab { MISSIONS, PLAYER, ACHIEVEMENTS }
 
 data class ProfileUiState(
-    val tab: ProfileTab = ProfileTab.MISSIONS,
+    val tab: ProfileTab = ProfileTab.PLAYER,
     val loading: Boolean = true,
     val error: String? = null,
-    val playerName: String = "",
     val questionStats: List<ProfileQuestionStat> = emptyList(),
     val collectionGroups: List<CollectionGroup> = emptyList(),
     val achievements: List<ProfileAchievement> = emptyList(),
@@ -132,7 +131,6 @@ class ProfileViewModel(
     private fun ProfileUiState.withProfile(profile: ProfileResponse) = copy(
         loading = false,
         error = null,
-        playerName = profile.player.name,
         questionStats = profile.questionStats,
         collectionGroups = groupCollectionStats(profile.collectionStats),
         achievements = profile.achievements,
