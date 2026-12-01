@@ -100,6 +100,27 @@ class PuzzleRepository(
         db.puzzleDao().listByCollection(collectionId).map { it.toModel(json) }
 
     /**
+     * A list on screen brought up to date with Room, local-only: puzzles deleted or
+     * moved away locally (an admin edit) drop out, and [cached] puzzles not shown yet
+     * (one just created on this device) join. Shown puzzles Room doesn't hold stay,
+     * so a server listing longer than the cache isn't cut short.
+     */
+    suspend fun mergeWithCache(
+        shown: List<Puzzle>,
+        cached: List<Puzzle>,
+        belongs: (Puzzle) -> Boolean,
+    ): List<Puzzle> {
+        val rows = if (shown.isEmpty()) emptyMap() else
+            shown.map { it.id }.chunked(500).flatMap { db.puzzleDao().getByIds(it) }.associateBy { it.id }
+        val kept = shown.filter { p ->
+            val row = rows[p.id] ?: return@filter true
+            row.deletedAt == null && belongs(row.toModel(json))
+        }
+        val keptIds = kept.map { it.id }.toSet()
+        return kept + cached.filter { it.id !in keptIds }
+    }
+
+    /**
      * The puzzles of one type already in Room, local-only (no network). Home paints
      * these the moment a type is opened, then replaces them with [listPuzzlesByType]'s
      * answer; it may miss puzzles this device has never listed.

@@ -7,6 +7,7 @@ import com.puzzleplatform.player.data.ServiceLocator
 import com.puzzleplatform.player.data.model.Attempt
 import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CollectionProgress
+import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleType
 import com.puzzleplatform.player.data.model.defaultCollection
@@ -204,11 +205,12 @@ class HomeViewModel(
     }
 
     /**
-     * Re-read local progress — Latest, collection counts, and the open collection's
-     * solved/attempted marks — from Room only (no network). Called when Home returns
-     * to the foreground after finishing a puzzle on the Play screen: the HomeViewModel
-     * survives that round trip on the nav back stack, so without this a freshly-solved
-     * puzzle's thumbnail and bumped counts would appear only after a pull-to-refresh.
+     * Re-read Home from Room only (no network): Latest, the collections and their
+     * counts, the open collection's or type's questions and their solved/attempted
+     * marks. Called when Home returns to the foreground — after finishing a puzzle on
+     * the Play screen, or creating, editing or deleting questions in Admin (which write
+     * through to Room). The HomeViewModel survives that round trip on the nav back
+     * stack, so without this those changes would appear only after a pull-to-refresh.
      *
      * Flipping [solvedPuzzleIds] is what makes a solved row's thumbnail load: the row's
      * LaunchedEffect(onRequestThumbnail) only runs once `solved` turns true. Skipped
@@ -220,31 +222,47 @@ class HomeViewModel(
         if (current.loading || current.refreshing) return
         viewModelScope.launch {
             val recentlyPlayed = repo.listRecentlyPlayed(limit = 3)
-            var progress = if (current.collections.isNotEmpty()) {
-                repo.getCollectionProgress(current.collections.map { it.id }).associateBy { it.collectionId }
+            // Collections from Room too: one just created or filled on this device
+            // (the admin screens write through) shows without a sync.
+            val collections = repo.getCachedCollections().ifEmpty { current.collections }
+            var progress = if (collections.isNotEmpty()) {
+                repo.getCollectionProgress(collections.map { it.id }).associateBy { it.collectionId }
             } else emptyMap()
-            // Recompute solved/attempted against the already-loaded puzzle list rather
-            // than re-fetching it, keeping this a purely local read.
+            // The open collection's and type's lists, brought up to date with Room: a
+            // question created, moved or deleted on this device shows at once.
             val expandedId = current.expandedCollectionId
-            val solved = if (expandedId != null && current.collectionPuzzles.isNotEmpty()) {
-                repo.getSolvedQuestions(current.collectionPuzzles.map { it.id })
+            val collectionPuzzles = if (expandedId != null && !current.loadingCollectionPuzzles) {
+                repo.mergeWithCache(
+                    current.collectionPuzzles,
+                    repo.getCachedCollectionPuzzles(expandedId),
+                ) { (it.srcCollection ?: DEFAULT_COLLECTION_ID) == expandedId }.sortedWith(
+                    compareBy<Puzzle> { it.puzzleType }.thenBy { it.title?.lowercase() ?: "" }
+                )
             } else null
+            val solved = collectionPuzzles?.let { repo.getSolvedQuestions(it.map { p -> p.id }) }
             // Pin the open collection's count to the solved set we just computed, so its
-            // header matches the ✓/thumbnail rows below it (as reloadCollectionPuzzles does).
-            if (expandedId != null && solved != null) {
+            // header matches the ✓/thumbnail rows below it (as showCollectionPuzzles does).
+            if (expandedId != null && collectionPuzzles != null && solved != null) {
                 progress = progress + (expandedId to
-                    CollectionProgress(expandedId, current.collectionPuzzles.size, solved.solvedQuestions.size))
+                    CollectionProgress(expandedId, collectionPuzzles.size, solved.solvedQuestions.size))
             }
-            val typePuzzleIds = current.typeGroups.flatMap { g -> g.puzzles.map { it.id } }
-            val typeSolved = if (current.expandedTypeId != null && typePuzzleIds.isNotEmpty()) {
-                repo.getSolvedQuestions(typePuzzleIds)
+            val typeId = current.expandedTypeId
+            val typePuzzles = if (typeId != null && !current.loadingTypePuzzles) {
+                repo.mergeWithCache(
+                    current.typeGroups.flatMap { it.puzzles },
+                    repo.getCachedPuzzlesByType(typeId),
+                ) { it.puzzleType == typeId }
             } else null
+            val typeSolved = typePuzzles?.let { repo.getSolvedQuestions(it.map { p -> p.id }) }
             _state.update {
                 it.copy(
                     puzzles = recentlyPlayed,
+                    collections = collections,
                     collectionProgress = progress,
+                    collectionPuzzles = if (collectionPuzzles != null && it.expandedCollectionId == expandedId) collectionPuzzles else it.collectionPuzzles,
                     solvedPuzzleIds = solved?.solvedQuestions?.toSet() ?: it.solvedPuzzleIds,
                     attemptedPuzzleIds = solved?.attemptedQuestions?.toSet() ?: it.attemptedPuzzleIds,
+                    typeGroups = if (typePuzzles != null && it.expandedTypeId == typeId) groupTypePuzzlesByCollection(typePuzzles) else it.typeGroups,
                     typeSolvedIds = typeSolved?.solvedQuestions?.toSet() ?: it.typeSolvedIds,
                     typeAttemptedIds = typeSolved?.attemptedQuestions?.toSet() ?: it.typeAttemptedIds,
                 )

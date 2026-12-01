@@ -43,6 +43,9 @@ interface PuzzleDao {
     @Query("SELECT * FROM puzzles WHERE id = :id")
     suspend fun getById(id: String): PuzzleEntity?
 
+    @Query("SELECT * FROM puzzles WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<String>): List<PuzzleEntity>
+
     // Listings hide soft-deleted puzzles (deletedAt set), matching the server.
     @Query("SELECT * FROM puzzles WHERE deletedAt IS NULL ORDER BY id LIMIT :limit")
     suspend fun listRecent(limit: Int): List<PuzzleEntity>

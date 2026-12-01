@@ -75,8 +75,19 @@ class AdminRepository(
         emit(fresh.sortedForDisplay())
     }
 
-    suspend fun createCollection(req: CreateCollectionRequest): Int =
-        api.createCollection(req).id
+    /**
+     * POST the collection, then write it through to Room (empty, unsealed) so Home and
+     * the pickers list it at once, before any sync. Best-effort, as for [createPuzzle].
+     */
+    suspend fun createCollection(req: CreateCollectionRequest): Int {
+        val id = api.createCollection(req).id
+        runCatching {
+            db.collectionDao().upsertAll(
+                listOf(Collection(id, req.name, req.publisher, req.publishAt, req.coverSrc, puzzleCount = 0).toEntity())
+            )
+        }
+        return id
+    }
 
     /**
      * PATCH the collection and return the server's row. A cached copy is written
@@ -172,11 +183,19 @@ class AdminRepository(
         }
     }
 
-    /** Adjust a cached collection's puzzle count; a null id is the default collection. */
+    /**
+     * Adjust a cached collection's puzzle count; a null id is the default collection.
+     * The default collection is cached only while it holds puzzles, so the first
+     * question saved without a collection adds it, and Home shows it at once.
+     */
     private suspend fun bumpCollectionCount(collectionId: Int?, delta: Int) {
         val cid = collectionId ?: DEFAULT_COLLECTION_ID
-        db.collectionDao().getAll().firstOrNull { it.id == cid }?.let {
-            db.collectionDao().upsertAll(listOf(it.copy(puzzleCount = maxOf(0, it.puzzleCount + delta))))
+        val existing = db.collectionDao().getAll().firstOrNull { it.id == cid }
+        when {
+            existing != null ->
+                db.collectionDao().upsertAll(listOf(existing.copy(puzzleCount = maxOf(0, existing.puzzleCount + delta))))
+            cid == DEFAULT_COLLECTION_ID && delta > 0 ->
+                db.collectionDao().upsertAll(listOf(defaultCollection(delta).toEntity()))
         }
     }
 
