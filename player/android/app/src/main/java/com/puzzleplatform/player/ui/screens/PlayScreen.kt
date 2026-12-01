@@ -401,13 +401,18 @@ fun PlayScreen(
                                     )
                                     HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
                                 }
-                                29 -> UnequalSudokuBoard(
-                                    puzzle = puzzle,
-                                    userValues = state.userValues,
-                                    liveValidate = state.liveValidate,
-                                    selectedCell = state.selectedCell,
-                                    onSelectCell = vm::selectCell,
-                                )
+                                29 -> {
+                                    val h = state.hint
+                                    UnequalSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
                                 12 -> KakuroBoard(
                                     puzzle = puzzle,
                                     userValues = state.userValues,

@@ -1,8 +1,9 @@
 import { Step, Technique } from "../../types";
-import { UnitBoard } from "./units";
+import { Geometry, UnitBoard } from "./units";
 
 // The hint ladder, ordered easiest-first by depth, for any sudoku-family board (plain
-// sudoku, combo sudoku): it reads cells, units and peers from the board's geometry.
+// sudoku, combo sudoku, unequal sudoku): it reads cells, units, peers and any
+// inequality signs from the board's geometry.
 // nextHint returns the shallowest rung that fires; nextPlacement carries candidate-only
 // rungs through to a placement.
 
@@ -53,6 +54,54 @@ const hiddenSingle: Technique<UnitBoard> = {
             depth: 1,
           };
         }
+      }
+    }
+    return null;
+  },
+};
+
+/**
+ * Depth 1 (after hidden singles): an inequality sign between two empty cells. The
+ * smaller cell must stay below the larger one's biggest candidate, and the larger above
+ * the smaller one's least, so a chain of signs pushes digits off both ends. Only on
+ * boards with signs (unequal sudoku); a sign beside a filled cell is already in the
+ * candidates.
+ */
+const inequality: Technique<UnitBoard> = {
+  name: "inequality",
+  depth: 1,
+  apply(board) {
+    const { geo } = board;
+    for (const [a, b] of geo.less ?? []) {
+      if (!board.isEmpty(a) || !board.isEmpty(b)) continue;
+      const ca = board.candidates[a];
+      const cb = board.candidates[b];
+      if (ca.length === 0 || cb.length === 0) continue;
+      const maxB = Math.max(...cb);
+      const dropA = ca.filter((d) => d >= maxB);
+      if (dropA.length > 0) {
+        return {
+          technique: "inequality",
+          focusCells: [a, b],
+          eliminations: [{ cell: a, digits: dropA }],
+          explanation: `${geo.cellLabel(a)} is smaller than ${geo.cellLabel(b)}, which is at most ${maxB}, so ${geo.cellLabel(
+            a
+          )} can't be ${dropA.join(", ")}.`,
+          depth: 1,
+        };
+      }
+      const minA = Math.min(...ca);
+      const dropB = cb.filter((d) => d <= minA);
+      if (dropB.length > 0) {
+        return {
+          technique: "inequality",
+          focusCells: [a, b],
+          eliminations: [{ cell: b, digits: dropB }],
+          explanation: `${geo.cellLabel(b)} is larger than ${geo.cellLabel(a)}, which is at least ${minA}, so ${geo.cellLabel(
+            b
+          )} can't be ${dropB.join(", ")}.`,
+          depth: 1,
+        };
       }
     }
     return null;
@@ -180,12 +229,13 @@ const isSingle = (mask: number) => mask !== 0 && (mask & (mask - 1)) === 0;
 /**
  * Fill in forced digits on bitmask domains until nothing changes: a solved cell's digit
  * leaves its peers (naked single), a digit with one place left in a unit goes there
- * (hidden single). Worklist-driven from `changed`, so a trial on an already-closed board
- * costs what it changes (a 14-board combo has ~950 cells). Mutates `dom`; false on a
- * contradiction (a cell with no digit left, or a digit with no place left in a unit).
+ * (hidden single), and across an inequality sign each cell's range bounds the other's.
+ * Worklist-driven from `changed`, so a trial on an already-closed board costs what it
+ * changes (a 14-board combo has ~950 cells). Mutates `dom`; false on a contradiction (a
+ * cell with no digit left, or a digit with no place left in a unit). Also the unequal
+ * sudoku gate model's propagation.
  */
-function propagateSingles(board: UnitBoard, dom: number[], changed: number[]): boolean {
-  const { geo } = board;
+export function propagateSingles(geo: Geometry, dom: number[], changed: number[]): boolean {
   const queue: number[] = [];
   const dirty = new Uint8Array(geo.units.length);
   const dirtyList: number[] = [];
@@ -203,6 +253,15 @@ function propagateSingles(board: UnitBoard, dom: number[], changed: number[]): b
     while (queue.length > 0) {
       const id = queue.pop()!;
       const m = dom[id];
+      for (const { other, smaller } of geo.relations?.[id] ?? []) {
+        // smaller: other > min(this); else other < max(this). Bits 1..digits.
+        const keep = smaller ? ~((m & -m) * 2 - 1) : (1 << (31 - Math.clz32(m))) - 1;
+        if (dom[other] & ~keep) {
+          dom[other] &= keep;
+          if (dom[other] === 0) return false;
+          touched(other);
+        }
+      }
       if (!isSingle(m)) continue;
       for (const p of geo.peers[id]) {
         if (dom[p] & m) {
@@ -249,14 +308,14 @@ const contradiction: Technique<UnitBoard> = {
       v !== 0 ? 1 << v : board.candidates[id].reduce((m, d) => m | (1 << d), 0)
     );
     // Close the board under singles once; each trial then only spreads from its cell.
-    if (!propagateSingles(board, base, base.map((_, id) => id))) return null;
+    if (!propagateSingles(geo, base, base.map((_, id) => id))) return null;
     for (let id = 0; id < geo.size; id++) {
       if (!board.isEmpty(id) || board.candidates[id].length < 2) continue;
       const survivors = board.candidates[id].filter((v) => {
         if (!(base[id] & (1 << v))) return false; // already ruled out by singles
         const dom = base.slice();
         dom[id] = 1 << v;
-        return propagateSingles(board, dom, [id]);
+        return propagateSingles(geo, dom, [id]);
       });
       if (survivors.length !== 1) continue;
       const value = survivors[0];
@@ -276,6 +335,7 @@ const contradiction: Technique<UnitBoard> = {
 export const SUDOKU_TECHNIQUES: Technique<UnitBoard>[] = [
   nakedSingle,
   hiddenSingle,
+  inequality,
   lockedCandidates,
   nakedPair,
   contradiction,

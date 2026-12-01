@@ -23,6 +23,7 @@ import { picturesqueMazePlugin } from "./plugins/picturesque-maze";
 import { irregularNonogramPlugin } from "./plugins/irregular-nonogram";
 import { zebraRopePlugin } from "./plugins/zebra-rope";
 import { slalomPlugin } from "./plugins/slalom";
+import { unequalSudokuPlugin } from "./plugins/unequal-sudoku";
 
 // A registered plugin with its type parameters erased. The registry is the boundary where
 // per-type Canon/Board/Solution shapes meet the generic drivers, so `any` here is
@@ -62,6 +63,7 @@ register(picturesqueMazePlugin);
 register(irregularNonogramPlugin);
 register(zebraRopePlugin);
 register(slalomPlugin);
+register(unequalSudokuPlugin);
 
 export function getPlugin(puzzleType: number): AnyPlugin | undefined {
   return registry.get(puzzleType);

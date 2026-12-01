@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useBoardUiState } from "../hooks/useBoardUiState";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { nextPlacement, cellLabel } from "@puzzle/solver";
 import DigitBar from "./DigitBar";
 import RadialInput from "./RadialInput";
 import { UnequalSudokuCanon } from "../types/canon";
@@ -30,6 +31,10 @@ interface UnequalSudokuBoardProps {
 
 const PAD = GAP_CELL;
 const RED = "#d32f2f";
+
+// The hint affordance's view model, as sudoku's: the next cell to fill (its digit is
+// never shown), or a plain message.
+type HintView = { kind: "cell"; key: string; label: string } | { kind: "message"; text: string };
 
 /** Does `a <sign> b` hold? sign 1: a < b, 2: a > b. An empty cell (0) never breaks it. */
 export function signHolds(sign: number, a: number, b: number): boolean {
@@ -158,6 +163,33 @@ export default function UnequalSudokuBoard({
     }
   }, [grid, conflicts, onComplete, readonly]);
 
+  // --- Hint (docs/auto-solve), as sudoku: the solver's next cell whose digit can be
+  // worked out from the committed board, signs included. Never shows the digit.
+  const [hint, setHint] = useState<HintView | null>(null);
+
+  const requestHint = useCallback(() => {
+    // Hints take the entries as correct; a conflict makes the candidates unsound.
+    if (conflicts.cells.size > 0 || conflicts.signs.size > 0) {
+      setHint({ kind: "message", text: "Fix the conflicting cells first — hints assume your entries are correct." });
+      return;
+    }
+    const step = nextPlacement(29, canon, userValues);
+    if (step?.placement) {
+      const id = step.placement.cell;
+      setHint({ kind: "cell", key: `${id % 9},${Math.floor(id / 9)}`, label: cellLabel(id) });
+      return;
+    }
+    const complete = grid.every((row) => row.every((v) => v > 0));
+    setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
+  }, [conflicts, canon, userValues, grid]);
+
+  // A hint reflects a specific board; once the player changes it, drop the stale hint.
+  const userValuesAtHint = useRef(userValues);
+  useEffect(() => {
+    if (hint && userValues !== userValuesAtHint.current) setHint(null);
+    userValuesAtHint.current = userValues;
+  }, [userValues, hint]);
+
   const highlightSource = activeCell ?? hoveredCell;
   const highlightedCells = useMemo(() => {
     const set = new Set<string>();
@@ -247,12 +279,70 @@ export default function UnequalSudokuBoard({
 
   const cellFill = (key: string) => {
     if (key === highlightSource) return "#bbdefb";
+    if (hint?.kind === "cell" && hint.key === key) return "#fff59d";
     if (highlightedCells.has(key)) return "#e8f2fc";
     return "white";
   };
 
   return (
     <div style={{ maxWidth: width, width: "100%", paddingBottom: isMobile && activeCell ? 60 : 0 }}>
+      {!readonly && (
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+          <button
+            onClick={requestHint}
+            style={{
+              fontSize: "0.85rem",
+              padding: "0.35rem 0.9rem",
+              background: "#1976d2",
+              color: "white",
+              border: "none",
+              borderRadius: 4,
+              cursor: "pointer",
+            }}
+            title="Suggest the next logical step"
+          >
+            Hint
+          </button>
+          {hint && (
+            <button
+              onClick={() => setHint(null)}
+              style={{
+                fontSize: "0.85rem",
+                padding: "0.35rem 0.9rem",
+                background: "#f0f0f0",
+                border: "1px solid #ccc",
+                borderRadius: 4,
+                cursor: "pointer",
+              }}
+            >
+              Clear hint
+            </button>
+          )}
+        </div>
+      )}
+
+      {hint && !readonly && (
+        <div
+          style={{
+            marginBottom: "0.6rem",
+            padding: "0.6rem 0.8rem",
+            background: hint.kind === "message" ? "#fff8e1" : "#e3f2fd",
+            border: `1px solid ${hint.kind === "message" ? "#ffe082" : "#90caf9"}`,
+            borderRadius: 6,
+            fontSize: "0.85rem",
+            lineHeight: 1.4,
+          }}
+        >
+          {hint.kind === "cell" && (
+            <>
+              <div style={{ fontWeight: 600, marginBottom: "0.2rem" }}>Next cell: {hint.label}</div>
+              <div style={{ color: "#333" }}>Its digit can be worked out from the board and its signs as they stand.</div>
+            </>
+          )}
+          {hint.kind === "message" && <div style={{ color: "#333" }}>{hint.text}</div>}
+        </div>
+      )}
+
       <svg
         width="100%"
         viewBox={`0 0 ${width} ${height}`}

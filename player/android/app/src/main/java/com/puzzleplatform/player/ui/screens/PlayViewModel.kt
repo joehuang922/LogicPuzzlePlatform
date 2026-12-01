@@ -17,6 +17,8 @@ import com.puzzleplatform.player.puzzle.ShadeCycle
 import com.puzzleplatform.player.puzzle.ShadeMarkEngine
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.SudokuHinter
+import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
+import com.puzzleplatform.player.puzzle.UnequalSudokuHinter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -193,8 +195,8 @@ class PlayViewModel(
     fun toggleNoteMode() = _state.update { it.copy(noteMode = !it.noteMode) }
 
     /**
-     * Compute and show the next offline hint for Sudoku (type 1), combo sudoku (type 2)
-     * or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
+     * Compute and show the next offline hint for Sudoku (type 1), combo sudoku (type 2),
+     * unequal sudoku (type 29) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
      * out (never the digit); Nonogram points at a line. No-op for types without a hinter.
      */
     fun requestHint() {
@@ -203,14 +205,21 @@ class PlayViewModel(
             requestNonogramHint(puzzle)
             return
         }
-        val sudoku = puzzle.puzzleType == SudokuEngine.puzzleType
-        if (!sudoku && puzzle.puzzleType != ComboSudokuEngine.puzzleType) return
-        val engine: PuzzleEngine = if (sudoku) SudokuEngine else ComboSudokuEngine
+        val engine: PuzzleEngine = when (puzzle.puzzleType) {
+            SudokuEngine.puzzleType -> SudokuEngine
+            ComboSudokuEngine.puzzleType -> ComboSudokuEngine
+            UnequalSudokuEngine.puzzleType -> UnequalSudokuEngine
+            else -> return
+        }
         val values = _state.value.userValues
 
         // A contradictory board makes candidate reasoning meaningless; ask the player to
         // fix conflicts first (mirrors the web client's guard).
-        val conflicts = if (sudoku) SudokuEngine.findConflicts(puzzle, values) else ComboSudokuEngine.findConflicts(puzzle, values)
+        val conflicts = when (engine) {
+            SudokuEngine -> SudokuEngine.findConflicts(puzzle, values)
+            ComboSudokuEngine -> ComboSudokuEngine.findConflicts(puzzle, values)
+            else -> UnequalSudokuEngine.findConflicts(puzzle, values)
+        }
         if (conflicts.isNotEmpty()) {
             _state.update {
                 it.copy(hint = HintView.Message("Fix the conflicting cells first, then ask for a hint."))
@@ -218,12 +227,15 @@ class PlayViewModel(
             return
         }
 
-        val next: Pair<String, String>? = if (sudoku) {
-            val n = SudokuEngine.dims(puzzle).size
-            SudokuHinter.nextPlacement(puzzle, values)?.placement
-                ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
-        } else {
-            ComboSudokuHinter.nextCell(puzzle, values)
+        val next: Pair<String, String>? = when (engine) {
+            SudokuEngine -> {
+                val n = SudokuEngine.dims(puzzle).size
+                SudokuHinter.nextPlacement(puzzle, values)?.placement
+                    ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
+            }
+            ComboSudokuEngine -> ComboSudokuHinter.nextCell(puzzle, values)
+            else -> UnequalSudokuHinter.nextPlacement(puzzle, values)?.placement
+                ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
         }
         val hint = when {
             next != null -> HintView.NextCell(next.first, next.second)

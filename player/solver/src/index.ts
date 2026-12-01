@@ -47,3 +47,5 @@ export { shikakuPlugin, ShikakuModel } from "./plugins/shikaku";
 export type { ShikakuCanon, ShikakuSolution, ShikakuRect } from "./plugins/shikaku";
 export { picturesqueMazePlugin, PicturesqueMazeModel } from "./plugins/picturesque-maze";
 export type { PicturesqueMazeCanon, PicturesqueMazeEdges } from "./plugins/picturesque-maze";
+export { unequalSudokuPlugin, UnequalSudokuModel, unequalGeometry } from "./plugins/unequal-sudoku";
+export type { UnequalSudokuCanon } from "./plugins/unequal-sudoku";

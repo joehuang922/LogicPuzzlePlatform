@@ -1,19 +1,24 @@
 package com.puzzleplatform.player.puzzle
 
 /**
- * Offline hint ladder for the sudoku family (plain sudoku, combo sudoku): the Kotlin port
- * of player/solver/src/plugins/sudoku (units.ts + techniques.ts) and hint.ts. It reads
- * cells, units and peers from a [Geometry], so [SudokuHinter] (one N x N, 9x9 to 30x30) and
- * [ComboSudokuHinter] (overlapping 9x9 boards) share every rung. Runs on-device, no
+ * Offline hint ladder for the sudoku family (plain sudoku, combo sudoku, unequal sudoku):
+ * the Kotlin port of player/solver/src/plugins/sudoku (units.ts + techniques.ts) and
+ * hint.ts. It reads cells, units, peers and any inequality signs from a [Geometry], so
+ * [SudokuHinter] (one N x N, 9x9 to 30x30), [ComboSudokuHinter] (overlapping 9x9 boards)
+ * and [UnequalSudokuHinter] (9x9 with signs) share every rung. Runs on-device, no
  * network; units are scanned in geometry order, matching the TS engine step for step.
  */
 object UnitHinter {
 
     enum class Kind(val noun: String) { ROW("row"), COL("column"), BOX("box") }
 
+    /** One side of a sign: the cell across it and whether this cell must be the smaller. */
+    data class Relation(val other: Int, val smaller: Boolean)
+
     /**
      * Cells 0 until [size]; [units] (each [digits] cell ids) in scan order with their [kinds];
      * [key] maps a cell to the client's "col,row", [cellLabel]/[unitLabel] name them.
+     * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only).
      */
     class Geometry(
         val size: Int,
@@ -22,6 +27,7 @@ object UnitHinter {
         val key: (Int) -> String,
         val cellLabel: (Int) -> String,
         val unitLabel: (Int) -> String,
+        val less: List<Pair<Int, Int>> = emptyList(),
     ) {
         /** Digits run 1..digits: 9 on a standard board, room width x height in general. */
         val digits: Int = units.firstOrNull()?.size ?: 9
@@ -31,6 +37,20 @@ object UnitHinter {
 
         /** Per cell, every other cell sharing a unit with it. */
         val peers: Array<IntArray>
+
+        /** Per cell, its sign relations (empty without signs). */
+        val relations: Array<List<Relation>> = run {
+            val rel = Array(size) { mutableListOf<Relation>() }
+            for ((a, b) in less) {
+                rel[a].add(Relation(b, smaller = true))
+                rel[b].add(Relation(a, smaller = false))
+            }
+            Array<List<Relation>>(size) { rel[it] }
+        }
+
+        /** A copy of this geometry with inequality signs [less]. */
+        fun withSigns(less: List<Pair<Int, Int>>): Geometry =
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less)
 
         init {
             val cu = Array(size) { mutableListOf<Int>() }
@@ -64,8 +84,8 @@ object UnitHinter {
 
     /**
      * A read-only candidate board: each cell's digit (0 = empty) and, per empty cell, the
-     * digits its peers leave legal. Reasons from committed digits only; pencil marks are
-     * ignored.
+     * digits its peers leave legal (and, with signs, that fit every filled neighbour
+     * across a sign). Reasons from committed digits only; pencil marks are ignored.
      */
     class Board(val geo: Geometry, val values: IntArray, val candidates: Array<IntArray>) {
         fun isEmpty(id: Int): Boolean = values[id] == 0
@@ -85,7 +105,12 @@ object UnitHinter {
                     if (values[id] != 0) return@Array IntArray(0)
                     val taken = BooleanArray(geo.digits + 1)
                     for (peer in geo.peers[id]) if (values[peer] in 1..geo.digits) taken[values[peer]] = true
-                    (1..geo.digits).filter { !taken[it] }.toIntArray()
+                    (1..geo.digits).filter { d ->
+                        !taken[d] && geo.relations[id].all { (other, smaller) ->
+                            val w = values[other]
+                            w == 0 || (if (smaller) d < w else d > w)
+                        }
+                    }.toIntArray()
                 },
             )
         }
@@ -130,6 +155,46 @@ object UnitHinter {
                         depth = 1,
                     )
                 }
+            }
+        }
+        return null
+    }
+
+    /**
+     * Depth 1 (after hidden singles): an inequality sign between two empty cells. The
+     * smaller cell must stay below the larger one's biggest candidate, and the larger
+     * above the smaller one's least. Only on boards with signs.
+     */
+    private fun inequality(board: Board): Step? {
+        val geo = board.geo
+        for ((a, b) in geo.less) {
+            if (!board.isEmpty(a) || !board.isEmpty(b)) continue
+            val ca = board.candidates[a]
+            val cb = board.candidates[b]
+            if (ca.isEmpty() || cb.isEmpty()) continue
+            val maxB = cb.max()
+            val dropA = ca.filter { it >= maxB }
+            if (dropA.isNotEmpty()) {
+                return Step(
+                    technique = "inequality",
+                    focusCells = listOf(a, b),
+                    eliminations = listOf(Elimination(a, dropA)),
+                    explanation = "${geo.cellLabel(a)} is smaller than ${geo.cellLabel(b)}, which is at most $maxB, " +
+                        "so ${geo.cellLabel(a)} can't be ${dropA.joinToString(", ")}.",
+                    depth = 1,
+                )
+            }
+            val minA = ca.min()
+            val dropB = cb.filter { it <= minA }
+            if (dropB.isNotEmpty()) {
+                return Step(
+                    technique = "inequality",
+                    focusCells = listOf(a, b),
+                    eliminations = listOf(Elimination(b, dropB)),
+                    explanation = "${geo.cellLabel(b)} is larger than ${geo.cellLabel(a)}, which is at least $minA, " +
+                        "so ${geo.cellLabel(b)} can't be ${dropB.joinToString(", ")}.",
+                    depth = 1,
+                )
             }
         }
         return null
@@ -239,8 +304,8 @@ object UnitHinter {
     /**
      * Fill in forced digits on bitmask domains until nothing changes: a solved cell's
      * digit leaves its peers (naked single), a digit with one place left in a unit goes
-     * there (hidden single). Worklist-driven from [changed]. Mutates [dom]; false on a
-     * contradiction.
+     * there (hidden single), and across an inequality sign each cell's range bounds the
+     * other's. Worklist-driven from [changed]. Mutates [dom]; false on a contradiction.
      */
     private fun propagateSingles(geo: Geometry, dom: IntArray, changed: IntArray): Boolean {
         val queue = ArrayDeque<Int>()
@@ -260,6 +325,15 @@ object UnitHinter {
             while (queue.isNotEmpty()) {
                 val id = queue.removeLast()
                 val m = dom[id]
+                for ((other, smaller) in geo.relations[id]) {
+                    // smaller: other > min(this); else other < max(this).
+                    val keep = if (smaller) ((m and -m) * 2 - 1).inv() else Integer.highestOneBit(m) - 1
+                    if (dom[other] and keep.inv() != 0) {
+                        dom[other] = dom[other] and keep
+                        if (dom[other] == 0) return false
+                        touched(other)
+                    }
+                }
                 if (!isSingle(m)) continue
                 for (p in geo.peers[id]) {
                     if (dom[p] and m != 0) {
@@ -327,7 +401,7 @@ object UnitHinter {
     }
 
     private val LADDER: List<(Board) -> Step?> =
-        listOf(::nakedSingle, ::hiddenSingle, ::lockedCandidates, ::nakedPair, ::contradiction)
+        listOf(::nakedSingle, ::hiddenSingle, ::inequality, ::lockedCandidates, ::nakedPair, ::contradiction)
 
     /** The shallowest rung that fires on [board], or null. */
     fun nextHint(board: Board): Step? = LADDER.firstNotNullOfOrNull { it(board) }

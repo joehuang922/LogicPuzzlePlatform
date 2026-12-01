@@ -124,7 +124,8 @@ Same as sudoku:
   row, column or box, and any sign whose two filled cells break it (the sign turns red
   too).
 - Pencil-mark notes work as in sudoku (note mode toggle, `n` key).
-- No Hint button yet: the solver has no unequal sudoku plugin.
+- Hint button, as sudoku: highlights the next cell whose digit can be worked out from
+  the board and its signs (never the digit). Asks the player to fix conflicts first.
 
 ### Appearance
 
@@ -151,7 +152,26 @@ count; a cell counts once it holds any digit 1-9.
   (same `hints` / notes keys) and adds the sign checks; `UnequalSudokuBoard` draws the
   print layout on `ZoomableBoard`'s 9x9 grid, each slot one square plus half a gap on
   every side, so signs sit on slot boundaries and a tap anywhere in a slot is that cell.
-  Digit bar and pencil notes as sudoku; no Hint.
+  Digit bar and pencil notes as sudoku; Hint as sudoku (`UnequalSudokuHinter`).
+
+## Solver
+
+`player/solver/src/plugins/unequal-sudoku/` (type 29): gate, stored solution and hints.
+The sudoku-family ladder runs over the 9x9 sudoku geometry with the signs added as
+(smaller, larger) cell pairs (`withSigns` in `plugins/sudoku/units.ts`):
+
+- Candidates drop digits that break a sign with a filled neighbour.
+- An **inequality** rung (depth 1, after hidden singles) bounds two empty cells across a
+  sign: the smaller below the larger's biggest candidate, the larger above the smaller's
+  least. Chains of signs push digits off both ends.
+- The contradiction rung's propagation (`propagateSingles`) bounds across signs too.
+
+The gate model closes its domains under that same propagation and branches on the
+fewest-candidates cell. `solution_repr` is `{ hints }`, as sudoku, which drives the
+on-track check on web and Android. Both samples prove unique in milliseconds and play
+from empty to solved by hints alone (singles and the inequality rung, no contradiction
+step). Android's `UnequalSudokuHinter` replays the TS engine's sequence on both
+(`UnequalSudokuHinterTest`).
 
 ## Puzzle Editor
 

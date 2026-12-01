@@ -53,6 +53,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(1, { room_width: 4, room_height: 4, hints: [] }, { hints: sudokuGrid() }), {})).toBeNull();
   });
 
+  it("unequal sudoku: digits must match the stored 9x9", () => {
+    const sol = sudokuGrid();
+    const p = puzzle(29, { hints: [], right: [], down: [] }, { hints: sol });
+    expect(matchesSolution(p, { "4,7": sol[7][4], "n:0,0:5": 1 })).toBe(true);
+    expect(matchesSolution(p, { "4,7": (sol[7][4] % 9) + 1 })).toBe(false);
+    expect(matchesSolution(puzzle(29, { hints: [] }, { grid: sol }), {})).toBeNull();
+  });
+
   it("combo sudoku: a global cell is checked against the board covering it", () => {
     // Boards at (0,0) and (2,2) sharing one room, both cut from one global pattern so
     // the shared cells agree (the check compares digits; it doesn't re-validate).

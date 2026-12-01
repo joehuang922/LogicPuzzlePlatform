@@ -78,6 +78,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, n, n);
     return sol && digits(sol, n);
   },
+  // Unequal sudoku: { hints: 9x9 }, as sudoku.
+  29: (_canon, s) => {
+    const sol = grid(s.hints, 9, 9);
+    return sol && digits(sol);
+  },
   // Combo sudoku: { subboards: [{ x, y, answers: 9x9 }] }, one per canon board.
   2: (canon, s) => {
     const boards = canon.subboards as { x: number; y: number }[] | undefined;

@@ -25,6 +25,34 @@ export interface Geometry {
   cellLabel(id: number): string;
   /** Human label for a unit, e.g. "row 3" or "board 2 box 5". */
   unitLabel(u: number): string;
+  /**
+   * Inequality signs between cells (unequal sudoku), as [smaller, larger] pairs. Absent
+   * on plain and combo sudoku. Set with {@link withSigns}.
+   */
+  less?: [number, number][];
+  /** Per cell, its sign relations: `other` and whether this cell is the smaller one. */
+  relations?: Relation[][];
+}
+
+/** One side of a sign: the cell across it and whether this cell must be the smaller. */
+export interface Relation {
+  other: number;
+  smaller: boolean;
+}
+
+/** `geo` with inequality signs: each [a, b] pair says cell a holds a smaller digit than b. */
+export function withSigns(geo: Geometry, less: [number, number][]): Geometry {
+  const relations: Relation[][] = Array.from({ length: geo.size }, () => []);
+  for (const [a, b] of less) {
+    relations[a].push({ other: b, smaller: true });
+    relations[b].push({ other: a, smaller: false });
+  }
+  return { ...geo, less, relations };
+}
+
+/** Does digit `v` in a cell fit digit `w` across a sign (`smaller`: the cell is the smaller)? */
+export function signFits(v: number, w: number, smaller: boolean): boolean {
+  return smaller ? v < w : v > w;
 }
 
 /** Fill in `cellUnits` and `peers` from units. */
@@ -50,8 +78,9 @@ export function geometry(
 
 /**
  * A read-only candidate board: each cell's digit (0 = empty) and, for each empty cell,
- * the digits its peers leave legal. Reasons from committed digits only; the player's
- * pencil marks are ignored.
+ * the digits its peers leave legal (and, with signs, that fit every filled neighbour
+ * across a sign). Reasons from committed digits only; the player's pencil marks are
+ * ignored.
  */
 export class UnitBoard {
   constructor(
@@ -68,7 +97,11 @@ export class UnitBoard {
       const taken = new Set<number>();
       for (const peer of geo.peers[id]) if (values[peer] !== 0) taken.add(values[peer]);
       const legal: number[] = [];
-      for (let d = 1; d <= geo.digits; d++) if (!taken.has(d)) legal.push(d);
+      for (let d = 1; d <= geo.digits; d++) {
+        if (taken.has(d)) continue;
+        const rel = geo.relations?.[id] ?? [];
+        if (rel.every(({ other, smaller }) => values[other] === 0 || signFits(d, values[other], smaller))) legal.push(d);
+      }
       return legal;
     });
     return new UnitBoard(geo, values, candidates);
