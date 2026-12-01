@@ -12,6 +12,11 @@ This is a solo project. Do not create pull requests or feature branches.
   parser Lambda), then builds and deploys the web frontend. Treat every push as a
   production deploy: never tell the user the API, parser or frontend "still needs
   deploying" after a push, and don't push half-finished web/API/parser work.
+- After pushing, don't wait on the deploy: no `gh run watch`, no polling the workflow
+  run, no sleeping until it finishes. Report the push (and the run link if handy) and
+  stop; the user follows the deploy. A step that needs the deploy done first (e.g.
+  upserting a new `puzzle_types` row so the type appears only once its frontend is live)
+  is handed to the user with the exact command, not run after waiting.
 - The Android app is the one exception: it ships only through `/cut-release`.
 
 # Board rendering
