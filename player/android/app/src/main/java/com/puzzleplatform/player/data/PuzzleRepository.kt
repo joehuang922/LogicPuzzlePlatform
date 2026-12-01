@@ -91,6 +91,14 @@ class PuzzleRepository(
     }
 
     /**
+     * The puzzles of one type already in Room, local-only (no network). Home paints
+     * these the moment a type is opened, then replaces them with [listPuzzlesByType]'s
+     * answer; it may miss puzzles this device has never listed.
+     */
+    suspend fun getCachedPuzzlesByType(puzzleType: Int): List<Puzzle> =
+        db.puzzleDao().listByType(puzzleType).map { it.toModel(json) }
+
+    /**
      * Every puzzle of one type, across collections (Home's type-first view). Online
      * first so new puzzles show, caching what it fetches; offline it falls back to
      * the puzzles of that type already in Room.

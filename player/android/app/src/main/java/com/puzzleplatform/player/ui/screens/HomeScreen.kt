@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -218,6 +219,11 @@ fun HomeScreen(
                                 onToggle = { vm.toggleType(t.id) },
                             )
                             if (expanded) {
+                                if (state.refreshingTypePuzzles) {
+                                    LinearProgressIndicator(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp)
+                                    )
+                                }
                                 if (state.loadingTypePuzzles) {
                                     Text("Loading questions…", modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                                 } else if (state.typeGroups.isEmpty()) {

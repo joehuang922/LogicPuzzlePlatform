@@ -62,6 +62,8 @@ data class HomeUiState(
     val scrollToTypeId: Int? = null,
     val typeGroups: List<TypeCollectionGroup> = emptyList(),
     val loadingTypePuzzles: Boolean = false,
+    /** The open type shows its cached puzzles while the server list is fetched. */
+    val refreshingTypePuzzles: Boolean = false,
     val typeSolvedIds: Set<String> = emptySet(),
     val typeAttemptedIds: Set<String> = emptySet(),
     // Expanded collection state
@@ -322,33 +324,57 @@ class HomeViewModel(
 
     fun typeScrolled() = _state.update { it.copy(scrollToTypeId = null) }
 
-    /** Expand one type (collapsing any other), or collapse it if already open. */
+    /**
+     * Expand one type (collapsing any other), or collapse it if already open.
+     * Local-first: the type's puzzles already on the device show at once, and the
+     * server's list replaces them when it lands, so a sleeping database never holds
+     * the list behind "Loading questions…". Only a type with nothing cached waits.
+     */
     fun toggleType(typeId: Int) {
         if (_state.value.expandedTypeId == typeId) {
-            _state.update { it.copy(expandedTypeId = null) }
+            _state.update { it.copy(expandedTypeId = null, refreshingTypePuzzles = false) }
             return
         }
         _state.update {
-            it.copy(expandedTypeId = typeId, loadingTypePuzzles = true, typeGroups = emptyList())
+            it.copy(
+                expandedTypeId = typeId,
+                loadingTypePuzzles = true,
+                refreshingTypePuzzles = false,
+                typeGroups = emptyList(),
+            )
         }
         viewModelScope.launch {
+            val cached = repo.getCachedPuzzlesByType(typeId)
+            if (cached.isNotEmpty()) {
+                showTypePuzzles(typeId, cached, refreshing = true)
+            }
             try {
                 reloadTypePuzzles(typeId)
             } catch (e: Exception) {
-                _state.update { it.copy(loadingTypePuzzles = false, error = e.message) }
+                _state.update { s ->
+                    if (s.expandedTypeId != typeId) return@update s
+                    // With cached puzzles on screen, a failed refresh stays silent.
+                    if (cached.isNotEmpty()) s.copy(refreshingTypePuzzles = false)
+                    else s.copy(loadingTypePuzzles = false, error = e.message)
+                }
             }
         }
     }
 
-    /** Load one type's puzzles, grouped by collection, plus solved/attempted state. */
+    /** Fetch one type's puzzles from the server and show them. */
     private suspend fun reloadTypePuzzles(typeId: Int) {
-        val puzzles = repo.listPuzzlesByType(typeId)
+        showTypePuzzles(typeId, repo.listPuzzlesByType(typeId), refreshing = false)
+    }
+
+    /** Show one type's puzzles, grouped by collection, plus solved/attempted state. */
+    private suspend fun showTypePuzzles(typeId: Int, puzzles: List<Puzzle>, refreshing: Boolean) {
         val solved = repo.getSolvedQuestions(puzzles.map { it.id })
         _state.update { s ->
             // A different type may have been opened while this one loaded.
             if (s.expandedTypeId != typeId) return@update s
             s.copy(
                 loadingTypePuzzles = false,
+                refreshingTypePuzzles = refreshing,
                 typeGroups = groupTypePuzzlesByCollection(puzzles),
                 typeSolvedIds = solved.solvedQuestions.toSet(),
                 typeAttemptedIds = solved.attemptedQuestions.toSet(),
