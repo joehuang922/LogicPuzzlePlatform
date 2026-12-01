@@ -312,6 +312,36 @@ object PictoLinkEngine : PuzzleEngine {
      *  3. each path traced from an endpoint ends at a matching clue after exactly n cells,
      *  4. no segment lies on a stray loop of empty cells (never reached by step 3).
      */
+    /**
+     * On-track check against the stored answer (auto-solve `solutionRepr`: `edges` h/v and
+     * `singles`): every drawn segment is on a solution path and every filled single is one
+     * of its singles. A cleared mark (0) says nothing.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val (rows, cols) = dims(parseCells(puzzle))
+        val solution = puzzle.solutionRepr ?: return null
+        val edges = solution["edges"] as? JsonObject ?: return null
+        val h = SolutionCheck.grid(edges["h"], rows, cols - 1) ?: return null
+        val v = SolutionCheck.grid(edges["v"], rows - 1, cols) ?: return null
+        val singles = (solution["singles"] as? JsonArray ?: return null).mapNotNull { rc ->
+            val pair = rc as? JsonArray ?: return@mapNotNull null
+            val r = (pair.getOrNull(0) as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+            val c = (pair.getOrNull(1) as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+            r to c
+        }.toSet()
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (value != SEGMENT) return@matches null
+            val grid = when {
+                key.startsWith("h:") -> h
+                key.startsWith("v:") -> v
+                key.startsWith("s:") -> null
+                else -> return@matches null
+            }
+            val (r, c) = SolutionCheck.pair(key, key.substring(0, 2)) ?: return@matches null
+            if (grid == null) (r to c) in singles else grid.getOrNull(r)?.getOrNull(c)?.let { it == 1 }
+        }
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val cells = parseCells(puzzle)
         val (rows, cols) = dims(cells)

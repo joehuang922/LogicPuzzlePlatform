@@ -163,6 +163,28 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const checkV = onOff(v, "v:", 1, 0, true);
     return (key, value) => (key.startsWith("h:") ? checkH(key, value) : checkV(key, value));
   },
+  // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
+  // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
+  27: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    const edges = s.edges as Json | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0]) || !edges || !Array.isArray(s.singles)) return null;
+    const rows = cells.length;
+    const cols = cells[0].length;
+    const h = grid(edges.h, rows, cols - 1);
+    const v = grid(edges.v, rows - 1, cols);
+    if (!h || !v) return null;
+    const singles = new Set((s.singles as unknown[]).map((rc) => String(rc)));
+    return (key, value) => {
+      if (value !== 1) return null;
+      const rc = pair(key, key.slice(0, 2));
+      if (!rc) return null;
+      if (key.startsWith("s:")) return singles.has(String(rc));
+      const sol = key.startsWith("h:") ? h : key.startsWith("v:") ? v : null;
+      const want = sol?.[rc[0]]?.[rc[1]];
+      return want === undefined ? null : want === 1;
+    };
+  },
   // Norinori: { states: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   // Sized from the walls (rows = h.length + 1, cols = v[0].length + 1), as LITS.
   23: (canon, s) => {

@@ -140,6 +140,18 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(10, canon, { edges: trail }), {})).toBeNull();
   });
 
+  it("picto link: drawn segments and singles must be in the stored answer", () => {
+    // The doc example: 2s down column 0, 4s along row 2, a 1 at (0,4).
+    const cells = [[2, 0, 0, 0, 1], [2, 0, 0, 0, 0], [0, 4, 0, 0, 4], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
+    const h = cells.map((_, r) => [0, 0, 0, 0].map((_, c) => (r === 2 && c >= 1 ? 1 : 0)));
+    const v = [0, 1, 2, 3].map((r) => [0, 0, 0, 0, 0].map((_, c) => (r === 0 && c === 0 ? 1 : 0)));
+    const p = puzzle(27, { cells }, { edges: { h, v }, singles: [[0, 4]] });
+    expect(matchesSolution(p, { "h:2,2": 1, "v:0,0": 1, "s:0,4": 1, "h:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "h:3,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "s:1,1": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(27, { cells }, { edges: { h, v } }), {})).toBeNull();
+  });
+
   it("yajilin: shading, marks and lines against the stored answer", () => {
     // 3x4, clue at (0,1); the corner (0,0) is shaded and the loop fills the rest.
     const solution = {

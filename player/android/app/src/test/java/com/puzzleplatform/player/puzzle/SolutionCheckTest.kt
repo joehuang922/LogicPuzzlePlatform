@@ -98,6 +98,18 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `picto link segments and singles must be in the stored answer`() {
+        val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
+        val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +
+            """"v":[[1,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]},"singles":[[0,4]]}"""
+        val p = puzzle(27, canon, solution)
+        assertEquals(true, PictoLinkEngine.matchesSolution(p, mapOf("h:2,2" to 1, "v:0,0" to 1, "s:0,4" to 1, "h:0,0" to 0)))
+        assertEquals(false, PictoLinkEngine.matchesSolution(p, mapOf("h:3,1" to 1)))
+        assertEquals(false, PictoLinkEngine.matchesSolution(p, mapOf("s:1,1" to 1)))
+        assertNull(PictoLinkEngine.matchesSolution(puzzle(27, canon, """{"edges":{"h":[],"v":[]}}"""), emptyMap()))
+    }
+
+    @Test
     fun `slalom lines must be on the stored trail`() {
         val trail = """{"trail":{"h":[[1,1],[0,0],[1,1]],"v":[[1,0,1],[1,0,1]]}}"""
         val canon = """{"cells":[[0,0,0],[0,1,0],[0,0,0]],"start":{"row":0,"col":0},"gateCount":1,"gates":[]}"""

@@ -153,6 +153,31 @@ endpoint of a value-`n ≥ 2` clue counts once it is joined to its matching part
 a non-branching path of exactly `n` cells. The bar starts at 0 (nothing drawn, no
 singles filled) and reaches 100 only when every clue is satisfied.
 
+## Solver
+
+`player/solver/src/plugins/picto-link/` (type 27, gate only, no hints yet).
+
+- **Enumeration.** Every simple path of exactly `n` cells joining two clues of value
+  `n`, through empty cells only, each unordered pair walked once and cut when the
+  cells left can't reach the partner. Which clue pairs with which is part of the
+  answer, so every same-value clue in reach is a candidate partner. The production
+  boards' clues are dense enough to wall most routes off: at most ~700 paths on a
+  30x30 (130 for one pair), found in milliseconds. Past 5M walk steps (a sparse board
+  with long clues) the gate reports `unknown` rather than hang.
+- **Model.** One variable per clue `n >= 2`, its domain the paths ending on it (a path
+  is shared by its two endpoint clues); `1` clues are fixed singles. Propagation: a
+  clue with no path left is a dead end; cells on every remaining path of a clue are
+  that clue's, so other clues' paths over them go. Failed-literal probing over every
+  live path at construction and after each assignment. Uniqueness is of the path set
+  (what the answer stores), not only the picture.
+- `solution_repr` is the answer shape `{ edges: { h, v }, singles }`, which drives the
+  on-track check on web and Android (drawn segments and filled singles must be in it;
+  a cleared mark says nothing).
+
+All production boards (`fixtures.json`, five distinct canons) prove unique, the
+slowest in ~15 ms. A test cross-checks verdicts against an independent brute force on
+300 random small boards (random walks clued at their ends).
+
 ## Puzzle Editor
 
 ### Interactions
