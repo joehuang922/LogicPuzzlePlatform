@@ -43,6 +43,14 @@ data class AdminPuzzleEditUiState(
     val gateTimedOut: Boolean = false,
     // Set once a save or delete lands; the screen then closes.
     val done: Boolean = false,
+    // The question shown is the device's cached copy; the server's is still loading
+    // (or [refreshFailed]). Save and delete wait for the server's copy, so an old
+    // copy never overwrites a newer edit.
+    val stale: Boolean = false,
+    val refreshFailed: Boolean = false,
+    // The server's copy differed from the cached one after editing had begun, so the
+    // edits were replaced with the server's version.
+    val serverChanged: Boolean = false,
 ) {
     val boardChanged: Boolean get() = type != null && board != initialBoard
 
@@ -67,6 +75,9 @@ data class AdminPuzzleEditUiState(
         )
 
     val busy: Boolean get() = saving || deleting
+
+    /** Save and delete are allowed: nothing in flight and the server's copy is loaded. */
+    val canWrite: Boolean get() = !busy && !stale
 }
 
 /**
@@ -84,17 +95,42 @@ class AdminPuzzleEditViewModel(
 
     private var loadedId: String? = null
 
-    /** Load [puzzleId] once (a recomposition or config change doesn't reload it). */
+    /**
+     * Load [puzzleId] once (a recomposition or config change doesn't reload it).
+     * Local-first: the copy cached in Room shows at once, editable, and the server's
+     * copy replaces it when it lands; save and delete wait for that ([canWrite]).
+     */
     fun load(puzzleId: String) {
         if (loadedId == puzzleId) return
         loadedId = puzzleId
-        _state.update { it.copy(loading = true, loadError = null) }
+        _state.update { it.copy(loading = it.puzzle == null, loadError = null, refreshFailed = false) }
         viewModelScope.launch {
+            if (_state.value.puzzle == null) {
+                repo.cachedPuzzle(puzzleId)?.let { cached ->
+                    _state.update { fromPuzzle(it, cached).copy(loading = false, stale = true) }
+                }
+            }
             try {
-                val puzzle = repo.getPuzzle(puzzleId)
-                _state.update { fromPuzzle(it, puzzle).copy(loading = false) }
+                val fresh = repo.getPuzzle(puzzleId)
+                _state.update { s ->
+                    val shown = s.puzzle
+                    when {
+                        // Edits begun on the cached copy carry over when it matched the server's.
+                        s.dirty && shown != null && sameEditable(shown, fresh) ->
+                            s.copy(puzzle = fresh, stale = false, refreshFailed = false)
+                        else -> fromPuzzle(s, fresh).copy(
+                            loading = false,
+                            stale = false,
+                            refreshFailed = false,
+                            serverChanged = s.dirty,
+                        )
+                    }
+                }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, loadError = repo.serverMessage(e)) }
+                _state.update {
+                    if (it.puzzle != null) it.copy(refreshFailed = true)
+                    else it.copy(loading = false, loadError = repo.serverMessage(e))
+                }
             }
         }
         // Collection picker options: the cached names at once, then the server's list.
@@ -111,6 +147,11 @@ class AdminPuzzleEditViewModel(
         loadedId = null
         load(id)
     }
+
+    /** Whether two copies of a question agree on everything the editor edits. */
+    private fun sameEditable(a: Puzzle, b: Puzzle): Boolean =
+        a.title == b.title && a.author == b.author && a.difficulty == b.difficulty &&
+            a.srcCollection == b.srcCollection && a.special == b.special && a.canonRepr == b.canonRepr
 
     private fun fromPuzzle(s: AdminPuzzleEditUiState, puzzle: Puzzle): AdminPuzzleEditUiState {
         val type = AuthoringType.forPuzzleType(puzzle.puzzleType)
@@ -154,7 +195,7 @@ class AdminPuzzleEditViewModel(
     fun save(allowUnverified: Boolean = false) {
         val s = _state.value
         val puzzle = s.puzzle ?: return
-        if (s.busy || s.saveGate == SaveGate.BLOCKED) return
+        if (!s.canWrite || s.saveGate == SaveGate.BLOCKED) return
         val canon = if (s.boardChanged) s.type?.let { s.board.toCanon(it) } else null
         val req = UpdatePuzzleRequest(
             title = s.title.trim(),
@@ -185,7 +226,7 @@ class AdminPuzzleEditViewModel(
     fun delete() {
         val s = _state.value
         val puzzle = s.puzzle ?: return
-        if (s.busy) return
+        if (!s.canWrite) return
         _state.update { it.copy(deleting = true, error = null) }
         viewModelScope.launch {
             try {

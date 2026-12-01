@@ -155,6 +155,8 @@ class ProfileViewModel(
         try {
             val missions = repo.getMissions()
             _state.update { it.copy(missions = missions, missionsError = null) }
+            // After painting: fetch assigned puzzles ahead, so tapping one doesn't wait.
+            repo.prefetchMissionPuzzles(missions)
         } catch (e: Exception) {
             _state.update {
                 if (it.missions != null) it.copy(refreshFailed = true)
@@ -197,6 +199,7 @@ class ProfileViewModel(
             try {
                 val missions = repo.refreshMission(missionId)
                 _state.update { it.copy(missions = missions, refreshingMissionId = null) }
+                runCatching { repo.prefetchMissionPuzzles(missions) }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(refreshingMissionId = null, openError = "Couldn't swap the mission: ${e.message ?: "unknown error"}")

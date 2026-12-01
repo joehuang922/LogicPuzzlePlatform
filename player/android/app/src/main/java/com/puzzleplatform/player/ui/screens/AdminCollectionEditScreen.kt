@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,12 +82,38 @@ fun AdminCollectionEditScreen(
         ) {
             when {
                 state.loading -> CircularProgressIndicator()
-                state.loadError != null ->
-                    Text("Error: ${state.loadError}", color = MaterialTheme.colorScheme.error)
+                state.loadError != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Error: ${state.loadError}",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = vm::loadCollections) { Text("Retry") }
+                }
                 else -> CollectionPicker(
                     collections = state.collections,
                     selectedId = state.selectedId,
                     onSelect = vm::select,
+                )
+            }
+
+            when {
+                state.refreshFailed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Couldn't reach the server — showing the collections saved on this device. " +
+                            "Saving needs the server's copy.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = vm::loadCollections) { Text("Retry") }
+                }
+                state.stale -> LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                state.serverChanged -> Text(
+                    "This collection changed on the server, so the form now shows its latest " +
+                        "version; make your edits again.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
 
@@ -139,7 +168,7 @@ fun AdminCollectionEditScreen(
 
                 Button(
                     onClick = vm::save,
-                    enabled = !state.saving && state.name.isNotBlank(),
+                    enabled = !state.saving && !state.stale && state.name.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (state.saving) {
@@ -229,6 +258,7 @@ private fun TitleNormalizerPanel(
             CircularProgressIndicator()
             return@Column
         }
+        if (state.stale && state.error == null) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
         val patternError = state.patternError
         OutlinedTextField(
             value = state.pattern,
@@ -286,7 +316,7 @@ private fun TitleNormalizerPanel(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onApply,
-                enabled = !state.applying && patternError == null && renames > 0 && !conflicts,
+                enabled = !state.applying && !state.stale && patternError == null && renames > 0 && !conflicts,
             ) {
                 if (state.applying) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

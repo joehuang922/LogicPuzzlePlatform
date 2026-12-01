@@ -37,6 +37,14 @@ data class AdminCollectionEditUiState(
     // Set once the server accepts the edit.
     val saved: Boolean = false,
     val normalizer: TitleNormalizerState? = null,
+    // The collections shown are the device's cached copy; the server's list is still
+    // loading (or [refreshFailed]). Saving waits for it, so an old copy never
+    // overwrites a newer edit.
+    val stale: Boolean = false,
+    val refreshFailed: Boolean = false,
+    // The picked collection changed on the server after editing had begun, so the
+    // form was reset to the server's version.
+    val serverChanged: Boolean = false,
 )
 
 /**
@@ -45,6 +53,9 @@ data class AdminCollectionEditUiState(
  */
 data class TitleNormalizerState(
     val puzzles: List<Puzzle>? = null,
+    // [puzzles] are the device's cached copy; renaming waits for the server's list,
+    // since each rename resends the question's other details.
+    val stale: Boolean = false,
     val pattern: String = "",
     val applying: Boolean = false,
     val error: String? = null,
@@ -77,31 +88,68 @@ class AdminCollectionEditViewModel(
     val state: StateFlow<AdminCollectionEditUiState> = _state.asStateFlow()
 
     init {
+        loadCollections()
+    }
+
+    /**
+     * Local-first: the collections cached in Room show at once (pickable and editable),
+     * then the server's list replaces them; saving waits for it ([AdminCollectionEditUiState.stale]).
+     */
+    fun loadCollections() {
+        _state.update { it.copy(loadError = null, refreshFailed = false) }
         viewModelScope.launch {
+            if (_state.value.collections.isEmpty()) {
+                val cached = repo.cachedCollections()
+                if (cached.isNotEmpty()) {
+                    _state.update { it.copy(loading = false, collections = cached, stale = true) }
+                }
+            }
             try {
-                val collections = repo.listCollections()
-                _state.update { it.copy(loading = false, collections = collections) }
+                val fresh = repo.listCollections()
+                _state.update { s ->
+                    val next = s.copy(loading = false, collections = fresh, stale = false)
+                    val id = s.selectedId ?: return@update next
+                    val shown = s.collections.firstOrNull { it.id == id }
+                    val latest = fresh.firstOrNull { it.id == id }
+                    when {
+                        latest == null -> next.copy(selectedId = null)
+                        // Same editable fields (a changed question count alone doesn't reset the form).
+                        shown != null && formMatches(formOf(s, shown), latest) -> next
+                        // The picked collection changed on the server: show its version.
+                        else -> formOf(next, latest).copy(serverChanged = shown != null && !formMatches(s, shown))
+                    }
+                }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, loadError = repo.serverMessage(e)) }
+                _state.update {
+                    if (it.collections.isNotEmpty()) it.copy(refreshFailed = true)
+                    else it.copy(loading = false, loadError = repo.serverMessage(e))
+                }
             }
         }
     }
 
+    /** Whether the form still holds [c]'s values (nothing edited yet). */
+    private fun formMatches(s: AdminCollectionEditUiState, c: Collection): Boolean =
+        s.name == c.name && s.publisher == c.publisher.orEmpty() &&
+            s.publishAt == c.publishAt?.take(10).orEmpty() &&
+            s.coverSrc == c.coverSrc.orEmpty() && s.sealed == c.sealed
+
+    private fun formOf(s: AdminCollectionEditUiState, c: Collection) = s.copy(
+        selectedId = c.id,
+        name = c.name,
+        publisher = c.publisher.orEmpty(),
+        publishAt = c.publishAt?.take(10).orEmpty(),
+        coverSrc = c.coverSrc.orEmpty(),
+        sealed = c.sealed,
+        error = null,
+        saved = false,
+        serverChanged = false,
+        normalizer = null,
+    )
+
     fun select(id: Int) {
         val c = _state.value.collections.firstOrNull { it.id == id } ?: return
-        _state.update {
-            it.copy(
-                selectedId = c.id,
-                name = c.name,
-                publisher = c.publisher.orEmpty(),
-                publishAt = c.publishAt?.take(10).orEmpty(),
-                coverSrc = c.coverSrc.orEmpty(),
-                sealed = c.sealed,
-                error = null,
-                saved = false,
-                normalizer = null,
-            )
-        }
+        _state.update { formOf(it, c) }
     }
 
     fun setName(v: String) = _state.update { it.copy(name = v, error = null, saved = false) }
@@ -112,18 +160,40 @@ class AdminCollectionEditViewModel(
 
     // --- Title normalizer (twin of the web admin's TitleNormalizer) ---
 
-    /** Load the picked collection's questions and suggest the pattern most already follow. */
+    /**
+     * Load the picked collection's questions and suggest the pattern most already follow.
+     * The questions cached in Room show at once; the server's list replaces them, and
+     * renaming waits for it.
+     */
     fun openNormalizer() {
         val id = _state.value.selectedId ?: return
         _state.update { it.copy(normalizer = TitleNormalizerState()) }
         viewModelScope.launch {
+            val cached = repo.cachedCollectionPuzzles(id)
+            if (cached.isNotEmpty()) {
+                updateNormalizer(id) {
+                    it.copy(
+                        puzzles = cached,
+                        stale = true,
+                        pattern = TitleNormalize.suggestPattern(cached.map { p -> p.title }),
+                    )
+                }
+            }
             try {
                 val puzzles = repo.listCollectionPuzzles(id)
                 updateNormalizer(id) {
-                    it.copy(puzzles = puzzles, pattern = TitleNormalize.suggestPattern(puzzles.map { p -> p.title }))
+                    // Keep a pattern the user already changed from the cached suggestion.
+                    val suggested = it.puzzles?.let { shown -> TitleNormalize.suggestPattern(shown.map { p -> p.title }) }
+                    val pattern = if (it.puzzles == null || it.pattern == suggested) {
+                        TitleNormalize.suggestPattern(puzzles.map { p -> p.title })
+                    } else it.pattern
+                    it.copy(puzzles = puzzles, stale = false, pattern = pattern)
                 }
             } catch (e: Exception) {
-                updateNormalizer(id) { it.copy(puzzles = emptyList(), error = repo.serverMessage(e)) }
+                updateNormalizer(id) {
+                    if (it.puzzles != null) it.copy(error = "Couldn't reach the server — renaming needs its list of questions.")
+                    else it.copy(puzzles = emptyList(), error = repo.serverMessage(e))
+                }
             }
         }
     }
@@ -142,7 +212,7 @@ class AdminCollectionEditViewModel(
         val id = _state.value.selectedId ?: return
         val n = _state.value.normalizer ?: return
         val puzzles = n.puzzles ?: return
-        if (n.applying) return
+        if (n.applying || n.stale) return
         val changes = n.changes
         if (changes.any { it.conflict }) return
         val byId = puzzles.associateBy { it.id }
@@ -197,7 +267,7 @@ class AdminCollectionEditViewModel(
     fun save() {
         val s = _state.value
         val id = s.selectedId ?: return
-        if (s.saving) return
+        if (s.saving || s.stale) return
         if (s.name.isBlank()) {
             _state.update { it.copy(error = "Name is required") }
             return

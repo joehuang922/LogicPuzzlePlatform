@@ -70,6 +70,8 @@ data class HomeUiState(
     val expandedCollectionId: Int? = null,
     val collectionPuzzles: List<Puzzle> = emptyList(),
     val loadingCollectionPuzzles: Boolean = false,
+    /** The open collection shows its cached puzzles while the server list is fetched. */
+    val refreshingCollectionPuzzles: Boolean = false,
     val solvedPuzzleIds: Set<String> = emptySet(),
     val attemptedPuzzleIds: Set<String> = emptySet(),
     // Solved-picture previews, lazily loaded per visible row (see loadThumbnail).
@@ -270,36 +272,65 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Expand one collection (collapsing any other), or collapse it if already open.
+     * Local-first like [toggleType]: the puzzles already on the device show at once and
+     * the server's list replaces them when it lands. A downloaded collection is read
+     * from Room anyway; only a collection with nothing cached waits on the network.
+     */
     fun toggleCollection(collectionId: Int) {
         if (_state.value.expandedCollectionId == collectionId) {
-            _state.update { it.copy(expandedCollectionId = null) }
+            _state.update { it.copy(expandedCollectionId = null, refreshingCollectionPuzzles = false) }
             return
         }
         _state.update {
-            it.copy(expandedCollectionId = collectionId, loadingCollectionPuzzles = true, collectionPuzzles = emptyList())
+            it.copy(
+                expandedCollectionId = collectionId,
+                loadingCollectionPuzzles = true,
+                refreshingCollectionPuzzles = false,
+                collectionPuzzles = emptyList(),
+            )
         }
         viewModelScope.launch {
+            val cached = repo.getCachedCollectionPuzzles(collectionId)
+            if (cached.isNotEmpty()) showCollectionPuzzles(collectionId, cached, refreshing = true)
             try {
                 reloadCollectionPuzzles(collectionId)
             } catch (e: Exception) {
-                _state.update { it.copy(loadingCollectionPuzzles = false, error = e.message) }
+                _state.update { s ->
+                    if (s.expandedCollectionId != collectionId) return@update s
+                    // With cached puzzles on screen, a failed refresh stays silent.
+                    if (cached.isNotEmpty()) s.copy(refreshingCollectionPuzzles = false)
+                    else s.copy(loadingCollectionPuzzles = false, error = e.message)
+                }
             }
         }
     }
 
-    /** Load and sort one collection's puzzles + solved/attempted state into UI state. */
+    /** Fetch one collection's puzzles (Room when downloaded, else the server) and show them. */
     private suspend fun reloadCollectionPuzzles(collectionId: Int) {
+        showCollectionPuzzles(
+            collectionId,
+            repo.listPuzzles(srcCollection = collectionId.toString()),
+            refreshing = false,
+        )
+    }
+
+    /** Show one collection's puzzles, sorted, plus solved/attempted state. */
+    private suspend fun showCollectionPuzzles(collectionId: Int, unsorted: List<Puzzle>, refreshing: Boolean) {
         // Order the collection's puzzles by type, then by title, so like
         // puzzles group together and read alphabetically within a type.
-        val puzzles = repo.listPuzzles(srcCollection = collectionId.toString())
-            .sortedWith(
-                compareBy<Puzzle> { it.puzzleType }
-                    .thenBy { it.title?.lowercase() ?: "" }
-            )
+        val puzzles = unsorted.sortedWith(
+            compareBy<Puzzle> { it.puzzleType }
+                .thenBy { it.title?.lowercase() ?: "" }
+        )
         val solved = repo.getSolvedQuestions(puzzles.map { it.id })
         _state.update { s ->
+            // A different collection may have been opened while this one loaded.
+            if (s.expandedCollectionId != collectionId) return@update s
             s.copy(
                 loadingCollectionPuzzles = false,
+                refreshingCollectionPuzzles = refreshing,
                 collectionPuzzles = puzzles,
                 solvedPuzzleIds = solved.solvedQuestions.toSet(),
                 attemptedPuzzleIds = solved.attemptedQuestions.toSet(),

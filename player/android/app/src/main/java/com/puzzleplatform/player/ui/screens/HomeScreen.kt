@@ -186,6 +186,11 @@ fun HomeScreen(
                                 onDownload = { vm.downloadCollection(c.id) },
                             )
                             if (state.expandedCollectionId == c.id) {
+                                if (state.refreshingCollectionPuzzles) {
+                                    LinearProgressIndicator(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp)
+                                    )
+                                }
                                 if (state.loadingCollectionPuzzles) {
                                     Text("Loading questions…", modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                                 } else {

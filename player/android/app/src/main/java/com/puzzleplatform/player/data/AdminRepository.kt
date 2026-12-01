@@ -106,6 +106,27 @@ class AdminRepository(
         return all.sortedForDisplay()
     }
 
+    // --- Cached copies (Room, no network): the admin screens paint these at once and
+    // replace them with the server's answer. Every write waits for that answer.
+
+    /** The collections cached in Room, the default one included, in display order. */
+    suspend fun cachedBrowsableCollections(): List<Collection> =
+        runCatching { db.collectionDao().getAll().map { it.toModel() }.sortedForDisplay() }
+            .getOrDefault(emptyList())
+
+    /** The real collections cached in Room (no default collection), in display order. */
+    suspend fun cachedCollections(): List<Collection> =
+        cachedBrowsableCollections().filter { it.id != DEFAULT_COLLECTION_ID }
+
+    /** One collection's questions cached in Room; may miss ones this device never listed. */
+    suspend fun cachedCollectionPuzzles(collectionId: Int): List<Puzzle> =
+        runCatching { db.puzzleDao().listByCollection(collectionId).map { it.toModel(json) } }
+            .getOrDefault(emptyList())
+
+    /** The question as cached in Room, or null. */
+    suspend fun cachedPuzzle(id: String): Puzzle? =
+        runCatching { db.puzzleDao().getById(id)?.takeIf { it.deletedAt == null }?.toModel(json) }.getOrNull()
+
     /** One collection's live questions from the server; [DEFAULT_COLLECTION_ID] lists the uncollected. */
     suspend fun listCollectionPuzzles(collectionId: Int): List<Puzzle> =
         api.listPuzzles(

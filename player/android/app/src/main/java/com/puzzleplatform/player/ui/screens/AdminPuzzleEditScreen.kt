@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -91,7 +93,7 @@ fun AdminPuzzleEditScreen(
                 },
                 actions = {
                     if (state.puzzle != null) {
-                        IconButton(onClick = { confirmDelete = true }, enabled = !state.busy) {
+                        IconButton(onClick = { confirmDelete = true }, enabled = state.canWrite) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete question")
                         }
                     }
@@ -122,6 +124,25 @@ fun AdminPuzzleEditScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                when {
+                    state.refreshFailed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Couldn't reach the server — showing the copy saved on this device. " +
+                                "Saving needs the server's copy.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = vm::retry) { Text("Retry") }
+                    }
+                    state.stale -> LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                    state.serverChanged -> Text(
+                        "This question changed on the server, so the editor now shows its latest " +
+                            "version; make your edits again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(puzzle.puzzleTypeJpLabel, fontWeight = FontWeight.Medium)
                     validationLabel(puzzle.validationStatus)?.let {
@@ -167,7 +188,7 @@ fun AdminPuzzleEditScreen(
                 // The solver only timed out on the changed board: save it unverified; it
                 // stays flagged for review.
                 if (state.gateTimedOut && state.boardChanged) {
-                    OutlinedButton(onClick = { vm.save(allowUnverified = true) }, enabled = !state.busy) {
+                    OutlinedButton(onClick = { vm.save(allowUnverified = true) }, enabled = state.canWrite) {
                         Text("Save without solver check")
                     }
                 }
@@ -226,7 +247,7 @@ fun AdminPuzzleEditScreen(
 
                 Button(
                     onClick = { vm.save() },
-                    enabled = state.dirty && !state.busy && state.saveGate != SaveGate.BLOCKED,
+                    enabled = state.dirty && state.canWrite && state.saveGate != SaveGate.BLOCKED,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 ) {
                     when {

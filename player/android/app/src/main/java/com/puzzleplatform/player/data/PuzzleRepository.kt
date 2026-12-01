@@ -91,6 +91,15 @@ class PuzzleRepository(
     }
 
     /**
+     * One collection's puzzles already in Room, local-only (no network). Home paints
+     * these the moment a collection is opened, then replaces them with [listPuzzles]'s
+     * answer; for a collection that isn't downloaded it may miss puzzles this device
+     * has never listed.
+     */
+    suspend fun getCachedCollectionPuzzles(collectionId: Int): List<Puzzle> =
+        db.puzzleDao().listByCollection(collectionId).map { it.toModel(json) }
+
+    /**
      * The puzzles of one type already in Room, local-only (no network). Home paints
      * these the moment a type is opened, then replaces them with [listPuzzlesByType]'s
      * answer; it may miss puzzles this device has never listed.
@@ -385,6 +394,21 @@ class PuzzleRepository(
     suspend fun getCachedMissions(): List<Mission>? {
         val cached = withContext(Dispatchers.IO) { cachedMissions() } ?: return null
         return withLocalProgress(cached)
+    }
+
+    /**
+     * Fetch into Room every puzzle [missions] assign that isn't there yet, so opening
+     * one from the Profile starts at once instead of waiting on the server. Best-effort:
+     * a failed fetch is skipped (opening that puzzle then fetches it as before).
+     */
+    suspend fun prefetchMissionPuzzles(missions: List<Mission>) {
+        for (id in missions.mapNotNull { it.questionId }.distinct()) {
+            if (db.puzzleDao().getById(id) != null) continue
+            runCatching {
+                val puzzle = api.getPuzzle(id).puzzle
+                db.puzzleDao().insertMissing(listOf(puzzle.toEntity(json, updatedAt = null, deletedAt = null)))
+            }
+        }
     }
 
     /** Swap one mission for another (once per period, server-side); answers with the current missions. */
