@@ -1,3 +1,5 @@
+import type { SearchBudget, Verdict } from "./drivers";
+
 // Core solver interfaces. See docs/auto-solve/auto-solve.md §4.1.
 //
 // The pilot (Sudoku) is grid-shaped, so a number grid is the natural solution shape and
@@ -92,6 +94,12 @@ export interface Technique<Board = unknown> {
 export interface SolverPlugin<Canon = unknown, Board = unknown, Solution = number[][]> {
   puzzleType: number;
   buildModel(canon: Canon): ConstraintModel<Solution>;
+  /**
+   * The gate's classification, when the type brings its own instead of the drivers'
+   * backtracking over `buildModel` (Number Link: a SAT encoding with clause learning).
+   * Same contract as `classifyAndSolve`: "unknown" once the budget runs out.
+   */
+  classify?(canon: Canon, budget?: SearchBudget): { verdict: Verdict; solution: Solution | null };
   /**
    * Convert a solved solution into the type's canonical `solution_repr` shape for
    * storage. Defaults to the raw solution when omitted. Sudoku wraps it as

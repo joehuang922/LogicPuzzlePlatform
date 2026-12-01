@@ -104,6 +104,44 @@ Every pair of matching numbers is connected by exactly one continuous non-branch
 - Uses an OCR/LLM digit recognizer to read the printed number in each cell; empty cells map to `0`. Multi-digit numbers (10–17 in the larger sample) must be read as a single integer, not split across columns.
 - Validates dimensions and that every distinct positive value appears exactly twice.
 
+## Solver
+
+`player/solver/src/plugins/number-link/` (type 17, gate only, no hints yet).
+
+- **Native model** (`model.ts`): edge variables and a colour set per cell (which pairs'
+  path may pass through it). Degree (an endpoint has one line, every other cell two,
+  as the board is full); an ON edge makes its cells' colours equal, an edge between
+  cells with no colour in common is OFF; no edge may close a loop (the shared `Paths`
+  tracking); and per pair, a colour stays only on cells of some *simple* path between
+  its ends: the cells in the biconnected block of an added s-t edge. That last rule is
+  what kills dead pockets (cells behind a one-cell neck with no number inside). The
+  usual "unique puzzle" shortcuts (no U-turns, no 2x2 of one path) are not used: they
+  assume what the gate has to prove.
+- That alone doesn't scale: on a typical 10x10 it decides under 4% of the edges before
+  guessing, then backtracking re-explores the same dead ends (49k nodes on one board).
+  Measured on the production set with a 20 s cap, 5 of 22 10x10s and all 13 15x15s
+  timed out.
+- **The gate** (`sat.ts`, via `SolverPlugin.classify`): the native model's root
+  deductions, then a SAT encoding solved by the shared CDCL solver (`src/sat/`). One
+  variable per undecided edge and per (cell, possible colour); exactly one colour per
+  cell; the degree rule as exactly-k clauses; an ON edge equates colours. Stray loops
+  are cut lazily ("some edge leaving this loop's cells is ON", true in every solution,
+  as those cells' paths reach endpoints outside); none were needed on the production
+  set. Uniqueness: block the found answer's ON edges and solve again.
+- `solution_repr` is `{ edges: { h, v } }`, which drives the on-track check on web and
+  Android (a drawn segment must be in it; a cleared one says nothing).
+
+**Results on the 45 production boards** (laptop, single thread), checked against an
+independent CP-SAT model (directed arcs with a position counter along each path; its
+solutions are in `fixtures.json`): every board up to 10x10 (32) proves unique in at
+most 150 ms, all 1.4 s together. Of the 13 15x15s, 8 prove unique in under 8 s, three
+in 21-29 s, one in ~110 s and one not in 180 s; every answer matches CP-SAT's. CP-SAT
+itself takes 2-8 s single-threaded on the hard ones, so there is room left (smarter
+clause handling, preprocessing). A 15x15 over the create-time budget is stored as
+`unknown`; the post-deploy backfill (30 s per puzzle) and the **Solver rerun** workflow
+(up to 300 s) settle what they can. `SLOW=1 npx vitest run src/plugins/number-link`
+runs the 15x15s in the tests.
+
 # Misc
 
 ## Coordinate convention

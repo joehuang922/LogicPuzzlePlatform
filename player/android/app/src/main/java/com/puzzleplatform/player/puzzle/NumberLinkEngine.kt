@@ -182,6 +182,28 @@ object NumberLinkEngine : PuzzleEngine {
      *  2. tracing each path from an endpoint ends at a matching-value endpoint,
      *  3. every cell is reached by some traced path (no stray empty-cell loops).
      */
+    /**
+     * On-track check against the stored paths (auto-solve `solutionRepr.edges`, h rows x
+     * (cols-1), v (rows-1) x cols): every drawn segment is on a solution path. A cleared
+     * segment (0) says nothing.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val (rows, cols) = dims(parseCells(puzzle))
+        val edges = puzzle.solutionRepr?.get("edges") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(edges["h"], rows, cols - 1) ?: return null
+        val v = SolutionCheck.grid(edges["v"], rows - 1, cols) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (value != SEGMENT) return@matches null
+            val grid = when {
+                key.startsWith("h:") -> h
+                key.startsWith("v:") -> v
+                else -> return@matches null
+            }
+            val (r, c) = SolutionCheck.pair(key, key.substring(0, 2)) ?: return@matches null
+            grid.getOrNull(r)?.getOrNull(c)?.let { it == 1 }
+        }
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val cells = parseCells(puzzle)
         val (rows, cols) = dims(cells)

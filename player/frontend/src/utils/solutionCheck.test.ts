@@ -159,6 +159,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(40, canon, { shaded: [[1, 0], [1, 1]] }), {})).toBeNull();
   });
 
+  it("number link: drawn segments must be on the stored paths", () => {
+    // 2x3: 1s at (0,0) and (1,2), the path snakes 00-10-11-01-02-12.
+    const cells = [[1, 0, 0], [0, 0, 1]];
+    const edges = { h: [[0, 1], [1, 0]], v: [[1, 0, 1]] };
+    const p = puzzle(17, { cells }, { edges });
+    expect(matchesSolution(p, { "h:1,0": 1, "v:0,2": 1, "h:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(17, { cells }, { trail: edges }), {})).toBeNull();
+  });
+
   it("picto link: drawn segments and singles must be in the stored answer", () => {
     // The doc example: 2s down column 0, 4s along row 2, a 1 at (0,4).
     const cells = [[2, 0, 0, 0, 1], [2, 0, 0, 0, 0], [0, 4, 0, 0, 4], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];

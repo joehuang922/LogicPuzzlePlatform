@@ -55,3 +55,5 @@ export { tilePaintPlugin, TilePaintModel } from "./plugins/tile-paint";
 export type { TilePaintCanon, TilePaintSolution } from "./plugins/tile-paint";
 export { shakashakaPlugin, ShakashakaModel } from "./plugins/shakashaka";
 export type { ShakashakaCanon, ShakashakaSolution } from "./plugins/shakashaka";
+export { numberLinkPlugin, NumberLinkModel } from "./plugins/number-link";
+export type { NumberLinkCanon, NumberLinkSolution } from "./plugins/number-link";

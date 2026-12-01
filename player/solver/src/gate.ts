@@ -39,7 +39,9 @@ export function gate(puzzleType: number, canon: unknown, budget?: SearchBudget):
   const effective: SearchBudget = budget ?? { deadline: Date.now() + DEFAULT_GATE_BUDGET_MS };
   // One search both proves uniqueness and yields the grid, so the model (and any
   // construction-time deduction) is built once.
-  const { verdict, solution: grid } = classifyAndSolve(plugin.buildModel(canon), effective);
+  const { verdict, solution: grid } = plugin.classify
+    ? plugin.classify(canon, effective)
+    : classifyAndSolve(plugin.buildModel(canon), effective);
   if (verdict !== "unique") return { verdict, solution: null };
   const solution = grid && plugin.serializeSolution ? plugin.serializeSolution(grid) : grid;
   return { verdict, solution };

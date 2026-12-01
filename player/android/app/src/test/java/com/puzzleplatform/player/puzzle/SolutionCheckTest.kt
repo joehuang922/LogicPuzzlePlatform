@@ -117,6 +117,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `number link segments must be on the stored paths`() {
+        val canon = """{"cells":[[1,0,0],[0,0,1]]}"""
+        val p = puzzle(17, canon, """{"edges":{"h":[[0,1],[1,0]],"v":[[1,0,1]]}}""")
+        assertEquals(true, NumberLinkEngine.matchesSolution(p, mapOf("h:1,0" to 1, "v:0,2" to 1, "h:0,0" to 0)))
+        assertEquals(false, NumberLinkEngine.matchesSolution(p, mapOf("h:0,0" to 1)))
+        assertNull(NumberLinkEngine.matchesSolution(puzzle(17, canon, """{"trail":{"h":[],"v":[]}}"""), emptyMap()))
+    }
+
+    @Test
     fun `picto link segments and singles must be in the stored answer`() {
         val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
         val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +

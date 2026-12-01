@@ -136,6 +136,25 @@ Generic drivers:
   placement's cell, never its digit or a notes-only step. Ported to
   `SudokuHinter.nextPlacement`.
 
+### 4.1.1 Types that bring their own classification (SAT)
+
+`SolverPlugin.classify?(canon, budget)` replaces the drivers' backtracking over
+`buildModel` in the gate (`gate.ts`), with the same contract (`"unknown"` once the budget
+runs out). Number Link uses it: its rules force little before guessing, and
+backtracking re-explores the same dead ends in every branch, so even a strong native
+model (`plugins/number-link/model.ts`) didn't finish the 15x15s. Its `classify` takes
+the native model's root deductions and hands the rest to a SAT encoding.
+
+The SAT solver is `player/solver/src/sat/solver.ts`: a small CDCL solver with no
+dependencies (two watched literals, first-UIP learning with minimization, VSIDS with
+phase saving, Luby restarts, LBD-ranked learnt-clause reduction, clauses addable between
+solves, the gate's deadline). It is generic: a later type that hits the same wall
+encodes its rules as clauses and reuses it. Uniqueness is "solve, block that answer,
+solve again". Tested against brute force on random 3-SAT, model counting by blocking
+clauses, pigeonhole and the deadline. Measured on Number Link, Glucose-style LBD
+restarts, a tighter learnt-clause schedule, extra colour-support clauses and seeding
+edge variables first all did worse than this configuration.
+
 ### 4.2 Sudoku plugin (pilot)
 
 - `buildModel`: 81 variables, domain 1–9, constraints = 9 rows + 9 cols + 9 boxes all-different.
@@ -176,7 +195,7 @@ validation_status VARCHAR(16) NULL    -- 'unique' | 'multiple' | 'none' | 'unsup
 | Ship solution | `PUZZLE_SELECT` + `mapRecord` in `puzzles.ts` | Include `solution_repr`, `validation_status` in the puzzle payload. |
 | Web hint UI | `player/frontend/src/renderers/sudoku.tsx` + `SudokuBoard.tsx` | "Hint" button → `nextHint(model, currentBoard)` → highlight `focusCells`, show `explanation`. Reuses existing `conflictCells` highlight machinery. |
 | Android hint | `SudokuEngine.kt` (+ board UI) | Port propagation + ladder; `nextHint` on device; reveal via shipped `solution_repr`. |
-| On-track check | `player/frontend/src/utils/solutionCheck.ts` + Play page; Android `PuzzleEngine.matchesSolution` (`puzzle/SolutionCheck.kt`) + play-screen chip | Opt-in toggle beside Undo/Redo, for every type with a stored solution (sudoku, combo sudoku, nurimaze, nuritwin, norinori, hitori, heyawake, nurikabe, corner chain, akari, fillomino, pencils, shikaku, slitherlink, masyu, yajilin, ripple effect, nonogram, kakuro, LITS, zebra rope, slalom, unequal sudoku, picto link, tile paint, shakashaka): "✓ On track" while every mark the player made agrees with `solution_repr` (digits equal; fills/shades/lines on, crosses/marks off), "✗ Off track" otherwise. Never says which cell; the player steps back with Undo until it turns green. Hidden when the puzzle has no stored solution. A new solver type adds its case to both. |
+| On-track check | `player/frontend/src/utils/solutionCheck.ts` + Play page; Android `PuzzleEngine.matchesSolution` (`puzzle/SolutionCheck.kt`) + play-screen chip | Opt-in toggle beside Undo/Redo, for every type with a stored solution (sudoku, combo sudoku, nurimaze, nuritwin, norinori, hitori, heyawake, nurikabe, corner chain, akari, fillomino, pencils, shikaku, slitherlink, masyu, yajilin, ripple effect, nonogram, kakuro, LITS, zebra rope, slalom, unequal sudoku, picto link, tile paint, shakashaka, number link): "✓ On track" while every mark the player made agrees with `solution_repr` (digits equal; fills/shades/lines on, crosses/marks off), "✗ Off track" otherwise. Never says which cell; the player steps back with Undo until it turns green. Hidden when the puzzle has no stored solution. A new solver type adds its case to both. |
 | Backfill | `player/api/src/lib/backfillSolver.ts`, run by the CLI `scripts/backfill-solver.ts` and by the `SolverBackfillHandler` Lambda that `deploy.yml` invokes after every deploy (`--commit --only-missing`) | Iterate registered types; write `validation_status` + `solution_repr`. A newly registered solver's existing puzzles are classified on the deploy that ships it. Puzzles stuck at `unknown` (timed out) are retried on demand by the manual **Solver rerun** workflow (`solver-rerun.yml`: optional puzzle type, per-puzzle budget), which invokes the same Lambda with `retryUnknown` and resumes it by cursor until done. |
 | Editorial review | `player/frontend/src/pages/Admin.tsx` | Filter/flag list on `validation_status IN ('multiple','none')`. |
 

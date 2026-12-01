@@ -185,6 +185,23 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, cells.length, cells[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Number Link: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a segment. A
+  // cleared segment (0) says nothing.
+  17: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    const edges = s.edges as Json | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0]) || !edges) return null;
+    const h = grid(edges.h, cells.length, cells[0].length - 1);
+    const v = grid(edges.v, cells.length - 1, cells[0].length);
+    if (!h || !v) return null;
+    return (key, value) => {
+      if (value !== 1) return null;
+      const sol = key.startsWith("h:") ? h : key.startsWith("v:") ? v : null;
+      const rc = sol && pair(key, key.slice(0, 2));
+      const want = rc ? sol[rc[0]]?.[rc[1]] : undefined;
+      return want === undefined ? null : want === 1;
+    };
+  },
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {
