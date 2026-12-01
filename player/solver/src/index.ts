@@ -53,3 +53,5 @@ export { pictoLinkPlugin, PictoLinkModel } from "./plugins/picto-link";
 export type { PictoLinkCanon, PictoLinkSolution } from "./plugins/picto-link";
 export { tilePaintPlugin, TilePaintModel } from "./plugins/tile-paint";
 export type { TilePaintCanon, TilePaintSolution } from "./plugins/tile-paint";
+export { shakashakaPlugin, ShakashakaModel } from "./plugins/shakashaka";
+export type { ShakashakaCanon, ShakashakaSolution } from "./plugins/shakashaka";

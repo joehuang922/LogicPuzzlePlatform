@@ -163,6 +163,21 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const checkV = onOff(v, "v:", 1, 0, true);
     return (key, value) => (key.startsWith("h:") ? checkH(key, value) : checkV(key, value));
   },
+  // Shakashaka: { states: rows x cols, 0 no triangle, 1-4 the triangle }; "col,row" ->
+  // 1-4 a triangle (must match), 5 a dot (must be no triangle).
+  11: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const sol = grid(s.states, cells.length, cells[0].length);
+    if (!sol) return null;
+    return (key, value) => {
+      const cr = pair(key);
+      const want = cr ? sol[cr[1]]?.[cr[0]] : undefined;
+      if (want === undefined) return null;
+      if (value >= 1 && value <= 4) return want === value;
+      return value === 5 ? want === 0 : null;
+    };
+  },
   // Tile Paint: { states: rows x cols of 0/1 }; "col,row" -> 1 shaded, 2 marked unshaded.
   40: (canon, s) => {
     const cells = canon.cells as unknown[][] | undefined;

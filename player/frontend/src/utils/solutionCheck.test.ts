@@ -140,6 +140,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(10, canon, { edges: trail }), {})).toBeNull();
   });
 
+  it("shakashaka: triangles must match, dots must be empty in the stored solution", () => {
+    const cells = [[-1, -1], [-1, -1]];
+    const p = puzzle(11, { cells }, { states: [[1, 2], [3, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "1,1": 5, "0,1": 0 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 5 })).toBe(false);
+    expect(matchesSolution(puzzle(11, { cells }, { answer: [] }), {})).toBeNull();
+  });
+
   it("tile paint: shaded cells on, marked cells off the stored shading", () => {
     const clue = { right: null, down: 1 };
     const canon = { cells: [[null, clue], [null, null]], grids: { h: [[0, 1]], v: [[1], [0]] } };

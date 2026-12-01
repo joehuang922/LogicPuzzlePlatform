@@ -79,6 +79,25 @@ object ShakashakaEngine : PuzzleEngine {
         else -> quadrant
     }
 
+    /**
+     * On-track check against the stored solution (auto-solve `solutionRepr.states`: per
+     * white cell 0 or the triangle 1-4): a triangle must be the solution's, a dot mark
+     * a cell with none.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val (rows, cols) = dims(parseCells(puzzle))
+        val solution = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), rows, cols) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            val (c, r) = SolutionCheck.pair(key) ?: return@matches null
+            val want = solution.getOrNull(r)?.getOrNull(c) ?: return@matches null
+            when (value) {
+                in TRI_TL..TRI_BR -> want == value
+                MARK -> want == 0
+                else -> null
+            }
+        }
+    }
+
     override fun extractAnswer(puzzle: Puzzle, userValues: Map<String, Int>): JsonObject {
         val cells = parseCells(puzzle)
         val (rows, cols) = dims(cells)

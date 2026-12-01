@@ -26,6 +26,7 @@ import { slalomPlugin } from "./plugins/slalom";
 import { unequalSudokuPlugin } from "./plugins/unequal-sudoku";
 import { pictoLinkPlugin } from "./plugins/picto-link";
 import { tilePaintPlugin } from "./plugins/tile-paint";
+import { shakashakaPlugin } from "./plugins/shakashaka";
 
 // A registered plugin with its type parameters erased. The registry is the boundary where
 // per-type Canon/Board/Solution shapes meet the generic drivers, so `any` here is
@@ -68,6 +69,7 @@ register(slalomPlugin);
 register(unequalSudokuPlugin);
 register(pictoLinkPlugin);
 register(tilePaintPlugin);
+register(shakashakaPlugin);
 
 export function getPlugin(puzzleType: number): AnyPlugin | undefined {
   return registry.get(puzzleType);

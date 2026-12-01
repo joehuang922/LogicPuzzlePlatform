@@ -98,6 +98,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `shakashaka triangles must match and dots must be empty`() {
+        val p = puzzle(11, """{"cells":[[-1,-1],[-1,-1]]}""", """{"states":[[1,2],[3,0]]}""")
+        assertEquals(true, ShakashakaEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2, "1,1" to 5, "0,1" to 0)))
+        assertEquals(false, ShakashakaEngine.matchesSolution(p, mapOf("0,0" to 2)))
+        assertEquals(false, ShakashakaEngine.matchesSolution(p, mapOf("0,1" to 5)))
+        assertNull(ShakashakaEngine.matchesSolution(puzzle(11, """{"cells":[[-1,-1],[-1,-1]]}""", """{"answer":[]}"""), emptyMap()))
+    }
+
+    @Test
     fun `tile paint shaded cells on, marked cells off the stored shading`() {
         val canon = """{"cells":[[null,{"right":null,"down":1}],[null,null]],"grids":{"h":[[0,1]],"v":[[1],[0]]}}"""
         val p = puzzle(40, canon, """{"states":[[1,0],[1,1]]}""")

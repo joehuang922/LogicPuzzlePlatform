@@ -108,6 +108,36 @@ Every white cell is assigned a value (triangle orientation or dot-mark) AND all 
 - For black cells, uses OCR/LLM to detect the presence and value of a number (0–4).
 - Validates dimensions, cell value ranges (-1 for empty, 0–5 for black cells).
 
+## Solver
+
+`player/solver/src/plugins/shakashaka/` (type 11, gate only, no hints yet).
+
+The rectangle rule is local. Hypotenuses run corner to corner, so every corner of a
+white region is a grid vertex, and a region is a rectangle (axis-aligned or 45°)
+exactly when each of its corners is 90°. Around a vertex lie eight 45° sectors, two
+per cell; a sector is black when its cell is black (or off the board) or a triangle
+covers the cell edge it touches. The rule: unless all eight are white, every maximal
+run of white sectors spans 90° (a corner) or 180° (a straight side). 45° and 135° runs
+are acute and obtuse corners; 225°-315° are reflex, which also rules out holes and
+regions pinched round on themselves.
+
+- **Model.** One variable per white cell: no triangle or one of the four. Each vertex
+  is a table constraint over its (up to) four cells, precomputed once for all
+  6^4 combinations (the four values plus black); each number is "exactly n triangles
+  among its white neighbours". Both are kept fully consistent, with failed-literal
+  probing at construction and after each assignment.
+- The usual solving moves (start at numbers, extend an oblique rectangle along an
+  obstacle, an empty cell that can only be a square's corner) are what propagation and
+  probing over the vertex rule do; no technique is coded by hand.
+- `solution_repr` is `{ states }` (per white cell 0 or the triangle 1-4), which drives
+  the on-track check on web and Android (a triangle must match, a dot must be empty).
+
+All production boards (`fixtures.json`, 19 distinct, up to 45x31) and the three doc
+samples prove unique, the slowest in ~10 ms. The tests check solutions with an
+independent geometric checker (quarter-cell triangles flood-filled into regions, each
+filling its axis or diagonal bounding box) and cross-check verdicts against brute force
+on ~560 random small boards.
+
 # Misc
 
 ## Coordinate convention
