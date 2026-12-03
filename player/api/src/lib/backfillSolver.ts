@@ -23,6 +23,8 @@ export interface BackfillOptions {
   commit: boolean;
   /** Restrict to one puzzle type. */
   type: number | null;
+  /** Restrict to these puzzle ids (e.g. one just saved past a gate timeout). */
+  ids?: string[];
   /** Skip rows that already have a verdict. */
   onlyMissing: boolean;
   /**
@@ -78,12 +80,19 @@ export async function backfillSolver(opts: BackfillOptions): Promise<BackfillSum
   // Only types with a solver (D8: the rest bypass the gate). The type ids are integers
   // from the registry, so inlining them is safe.
   const conditions = ["deleted_at IS NULL", `puzzle_type IN (${types.map(Number).join(", ")})`];
+  if (opts.ids) {
+    if (opts.ids.length === 0) return summary;
+    conditions.push(`id IN (${opts.ids.map((_, k) => `:id${k}`).join(", ")})`);
+  }
   if (opts.retryUnknown) {
     conditions.push(opts.onlyMissing ? "(validation_status IS NULL OR validation_status = 'unknown')" : "validation_status = 'unknown'");
   } else if (opts.onlyMissing) {
     conditions.push("validation_status IS NULL");
   }
-  const params: { name: string; value: { stringValue: string } }[] = [];
+  const params: { name: string; value: { stringValue: string } }[] = (opts.ids ?? []).map((id, k) => ({
+    name: `id${k}`,
+    value: { stringValue: id },
+  }));
   if (opts.after) {
     // Rows a retry leaves "unknown" still match, so a resumed sweep moves past them by
     // position rather than by status.
@@ -116,12 +125,13 @@ export async function backfillSolver(opts: BackfillOptions): Promise<BackfillSum
     const id = row.id as string;
     const puzzleType = Number(row.puzzle_type);
 
-    const canonRow = await executeStatement(`SELECT canon_repr FROM puzzle_questions WHERE id = :id`, [
+    const canonRow = await executeStatement(`SELECT canon_repr, validation_status FROM puzzle_questions WHERE id = :id`, [
       { name: "id", value: { stringValue: id } },
     ]);
+    const raw = canonRow.records[0]?.canon_repr;
+    const readStatus = (canonRow.records[0]?.validation_status as string | null | undefined) ?? null;
     let canon: unknown;
     try {
-      const raw = canonRow.records[0]?.canon_repr;
       canon = typeof raw === "string" ? JSON.parse(raw) : raw;
     } catch {
       log(`  ! ${id}: canon_repr is not valid JSON — skipping`);
@@ -146,17 +156,22 @@ export async function backfillSolver(opts: BackfillOptions): Promise<BackfillSum
 
     if (opts.commit) {
       const stored = verdict === "unique" && solution != null ? JSON.stringify(solution) : null;
-      await executeStatement(
+      // Write only if the row still holds the canon and verdict this run read: a search
+      // can take minutes, and an edit saved meanwhile has its own (newer) verdict.
+      const updated = await executeStatement(
         `UPDATE puzzle_questions
          SET validation_status = :status, solution_repr = :solution
-         WHERE id = :id`,
+         WHERE id = :id AND canon_repr = CAST(:canon AS JSON) AND validation_status <=> :readStatus`,
         [
           { name: "id", value: { stringValue: id } },
           { name: "status", value: { stringValue: verdict } },
           { name: "solution", value: stored != null ? { stringValue: stored } : { isNull: true } },
+          { name: "canon", value: { stringValue: typeof raw === "string" ? raw : JSON.stringify(raw) } },
+          { name: "readStatus", value: readStatus != null ? { stringValue: readStatus } : { isNull: true } },
         ]
       );
-      summary.written++;
+      if (updated.numberOfRecordsUpdated > 0) summary.written++;
+      else log(`  ! ${id}: changed while it was being solved — verdict not written`);
     }
   }
   return summary;

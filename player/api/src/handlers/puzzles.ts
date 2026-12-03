@@ -4,6 +4,7 @@ import { executeStatement } from "../lib/db";
 import { validateCanon } from "../lib/schema";
 import { gate, getPlugin } from "@puzzle/solver";
 import { CreatePuzzleRequest } from "../models/types";
+import { settleInBackground } from "../lib/settleLater";
 
 // Run the registration gate for supported puzzle types. Returns the validation status
 // and (when unique) the solution to persist, or throws a 400-worthy Error when the
@@ -17,7 +18,8 @@ import { CreatePuzzleRequest } from "../models/types";
 // "unknown" instead (see backfill-solver.ts) so the board surfaces in editorial review.
 // `allowUnverified` is the admin's override ("the solver rejected it, create it anyway"),
 // offered after a timeout: the gate is skipped and the board is recorded as "unknown"
-// with no solution, so it stays in the flagged review set.
+// with no solution, so it stays in the flagged review set until the background retry
+// (settleLater.ts) settles it with a longer budget.
 function runGate(
   puzzleType: number,
   canon: unknown,
@@ -231,6 +233,7 @@ async function createPuzzle(
       { name: "validationStatus", value: gateResult.status != null ? { stringValue: gateResult.status } : { isNull: true } },
     ]
   );
+  if (gateResult.status === "unknown") await settleInBackground(id);
 
   return response(201, { id });
 }
@@ -260,6 +263,8 @@ async function updatePuzzle(
     sets.push("difficulty = :difficulty");
     params.push({ name: "difficulty", value: { longValue: body.difficulty } });
   }
+  // Saved past a gate timeout: settle it in the background once the row is written.
+  let settle = false;
   if (body.canonRepr !== undefined) {
     const existing = await executeStatement(
       "SELECT puzzle_type FROM puzzle_questions WHERE id = :id",
@@ -275,6 +280,7 @@ async function updatePuzzle(
     } catch (err: unknown) {
       return gateErrorResponse(err);
     }
+    settle = gateResult.status === "unknown";
 
     sets.push("canon_repr = :canonRepr");
     params.push({ name: "canonRepr", value: { stringValue: JSON.stringify(body.canonRepr) } });
@@ -344,6 +350,7 @@ async function updatePuzzle(
     `UPDATE puzzle_questions SET ${sets.join(", ")} WHERE id = :id`,
     params
   );
+  if (settle) await settleInBackground(id);
 
   const updated = await executeStatement(
     `${PUZZLE_SELECT} WHERE pq.id = :id`,

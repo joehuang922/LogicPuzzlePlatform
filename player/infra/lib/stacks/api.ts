@@ -258,6 +258,11 @@ export class ApiStack extends cdk.Stack {
     props.cluster.secret!.grantRead(solverBackfillHandler);
     props.cluster.grantDataApiAccess(solverBackfillHandler);
 
+    // A puzzle saved past a gate timeout ("create anyway") is retried in the background
+    // with the backfill's 5-minute budget (api/src/lib/settleLater.ts).
+    puzzlesHandler.addEnvironment("BACKFILL_FUNCTION_NAME", solverBackfillHandler.functionName);
+    solverBackfillHandler.grantInvoke(puzzlesHandler);
+
     const sync = api.root.addResource("sync");
     const syncIntegration = new apigw.LambdaIntegration(syncHandler);
     sync.addMethod("POST", syncIntegration);

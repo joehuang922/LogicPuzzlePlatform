@@ -144,9 +144,12 @@ most 150 ms. Of the 13 15x15s, 10 prove unique within the 15 s create budget (mo
 CP-SAT's. (Before the solver and encoding work of 2026-12: 8 under 8 s, the rest
 21 s to over 180 s.) CP-SAT on its own model takes 2-9 s single-threaded on the hard
 ones, CaDiCaL on our encoding 1-19 s, so there is still room (CaDiCaL needs ~3x fewer
-conflicts than us: inprocessing, better phase and restart heuristics). A 15x15 over the
-create-time budget is stored as `unknown`; the post-deploy backfill (30 s per puzzle) and
-the **Solver rerun** workflow (up to 300 s) settle what they can. `SLOW=1 npx vitest run src/plugins/number-link`
+conflicts than us: inprocessing, better phase and restart heuristics). A 15x15 over the create-time budget is rejected with the "Override solver timeout"
+option; saved that way it is stored as `unknown` and retried in the background with a
+300 s budget (`settleLater.ts`). Production's Lambda (one vCPU) runs this solver about
+5x slower than the laptop these times come from (measured from the first backfill's
+logs), so 15 s there is about 3 s here: roughly 4 of the 13 production 15x15s would need
+the override, and all of them settle within the background retry's 300 s. `SLOW=1 npx vitest run src/plugins/number-link`
 runs the 15x15s in the tests.
 
 # Misc

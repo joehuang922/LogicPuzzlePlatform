@@ -13,6 +13,8 @@ interface BackfillEvent {
   retryUnknown?: boolean;
   /** Restrict to one puzzle type. */
   type?: number | null;
+  /** Restrict to these puzzles (the API sends one after an admin saves past a timeout). */
+  ids?: string[];
   /** Per-puzzle search budget in ms (default 30s, at most 5 minutes). */
   budgetMs?: number;
   /** Resume a sweep after a previous invocation's `cursor`. */
@@ -24,8 +26,9 @@ interface BackfillEvent {
  * .github/workflows/deploy.yml) it classifies every puzzle of a solver-backed type that
  * has no verdict yet, so registering a new solver also covers the puzzles already in the
  * library. With `retryUnknown` (.github/workflows/solver-rerun.yml) it also retries the
- * ones that timed out, e.g. after a solver got stronger. Idempotent; a run that stops
- * early returns a `cursor` to resume from.
+ * ones that timed out, e.g. after a solver got stronger. With `ids` (sent by the puzzles
+ * API when an admin saves past a gate timeout) it settles just those puzzles. Idempotent;
+ * a run that stops early returns a `cursor` to resume from.
  */
 export async function handler(event: BackfillEvent | null, context: Context): Promise<BackfillSummary & { report: string[] }> {
   const e = event ?? {};
@@ -33,6 +36,7 @@ export async function handler(event: BackfillEvent | null, context: Context): Pr
   const summary = await backfillSolver({
     commit: true,
     type: e.type != null ? Number(e.type) : null,
+    ids: Array.isArray(e.ids) ? e.ids.map(String) : undefined,
     onlyMissing: true,
     retryUnknown: !!e.retryUnknown,
     budgetMs,
