@@ -172,9 +172,17 @@ became Int32Arrays with their own length counter (setting a JS array's length ma
 trim and regrow it): ~20% faster. After that we need fewer conflicts than MiniSat 2.2 on
 every hard board and run 1.2-1.7x slower per conflict (JS vs C++), so the engine is at
 MiniSat level. CaDiCaL still needs ~2.5x fewer conflicts on the hardest board and
-1-1.3x on the others; that lead is its inprocessing, the one lever left. No gain:
-target phases (much worse), rephasing, glue / used-lately tiers for low-LBD learnts,
-binary-clause watches.
+1-1.3x on the others. No gain: target phases (much worse), rephasing, glue /
+used-lately tiers for low-LBD learnts, binary-clause watches.
+
+That lead is not inprocessing. Ablating CaDiCaL over 5 renumberings (ba1ea207 /
+79afede4 median conflicts): default 227k / 370k, all inprocessing off (no elim,
+subsume, vivify, probe, decompose, ternary, transred) 204k / 267k. Our learnt-clause
+vivification (tested, sound) shortened ~2/3 of the clauses it tried by ~4 literals but
+left the conflicts needed unchanged and cost 16-19% of the time, worse at every effort
+level, so it was not kept. What remains is CaDiCaL's core search (its focused mode:
+VMTF decisions, EMA restarts, reason-side bumping, clause shrinking, tiered learnts),
+~2.2x / 1.7x fewer conflicts than ours on those boards.
 
 ### 4.2 Sudoku plugin (pilot)
 
