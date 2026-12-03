@@ -1,5 +1,5 @@
 import { SearchBudget, SearchBudgetExceeded, Verdict } from "../../drivers";
-import { SatSolver, lit, exactly } from "../../sat/solver";
+import { SatOptions, SatSolver, lit, exactly } from "../../sat/solver";
 import { Lattice, OFF, ON, UNDECIDED, edgeGrids } from "../loop/lattice";
 import { NumberLinkCanon, NumberLinkModel, NumberLinkSolution } from "./model";
 
@@ -23,12 +23,13 @@ import { NumberLinkCanon, NumberLinkModel, NumberLinkSolution } from "./model";
  */
 export function classifyNumberLink(
   canon: NumberLinkCanon,
-  budget?: SearchBudget
+  budget?: SearchBudget,
+  satOptions?: SatOptions
 ): { verdict: Verdict; solution: NumberLinkSolution | null } {
   const facts = NumberLinkModel.fromCanon(canon).rootFacts();
   if (facts.dead) return { verdict: "none", solution: null };
   const { lattice: lat, edges, ends } = facts;
-  const solver = new SatSolver();
+  const solver = new SatSolver(satOptions);
 
   // Edge variables (-1 for an edge decided at the root).
   const edgeVar = new Int32Array(lat.edgeCount).fill(-1);

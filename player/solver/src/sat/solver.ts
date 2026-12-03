@@ -20,9 +20,24 @@ import { SearchBudgetExceeded } from "../drivers";
  *
  * Measured on Number Link 15x15s (2026-12): the arena, blockers and recursive
  * minimization took the conflict rate from ~3k/s to ~20k/s; ranking learnt clauses by
- * activity instead of LBD halved the conflicts needed under this schedule. Did worse:
- * Glucose LBD restarts, Glucose's reduction schedule, keeping nearly every learnt clause.
+ * activity instead of LBD halved the conflicts needed under this schedule. Did worse
+ * (measured over 5 seeds x 13 boards): Glucose LBD restarts, Glucose's reduction schedule,
+ * keeping nearly every learnt clause, CaDiCaL-style target phases (much worse) and
+ * rephasing, protecting low-LBD learnt clauses from reduction (glue, or a used-lately tier),
+ * special-cased binary watches. Over shuffled variable orders it needs fewer conflicts
+ * than MiniSat 2.2 on those boards; see docs/auto-solve for the comparison.
  */
+
+/** Tuning knobs; the defaults are what the gate uses. */
+export interface SatOptions {
+  /** Floor of the learnt-clause limit (tests lower it to exercise reduction). Default 2000. */
+  minLearnts?: number;
+  /**
+   * Seed for tiny random initial variable activities (a different but equally valid
+   * search order). Default 0: no randomness, so the gate is reproducible.
+   */
+  seed?: number;
+}
 
 /** Arena header: [size, flags, activity (float32 bits)], then the literals. */
 const HDR = 3;
@@ -50,9 +65,12 @@ export class SatSolver {
   /**
    * watches[l]: clauses watching literal l (triggered when l turns false), as flat
    * (clause ref, blocker literal) pairs: a true blocker means the clause is satisfied
-   * and propagation skips it without reading the clause.
+   * and propagation skips it without reading the clause. Each list is an Int32Array
+   * with its length in `watchSize` (doubling when full): shrinking a plain array by
+   * setting its length made V8 trim and regrow it, ~20% of the time on Number Link.
    */
-  private watches: number[][] = [];
+  private watches: Int32Array[] = [];
+  private watchSize = new Int32Array(0);
 
   private trail = new Int32Array(0);
   private trailSize = 0;
@@ -74,8 +92,21 @@ export class SatSolver {
   private adjustConfl = 100;
   private adjustLeft = 100;
 
-  /** `minLearnts`: floor of the learnt-clause limit (tests lower it to exercise reduction). */
-  constructor(private readonly minLearnts = 2000) {}
+  private readonly minLearnts: number;
+  private rngState: number;
+
+  constructor(options: SatOptions = {}) {
+    this.minLearnts = options.minLearnts ?? 2000;
+    this.rngState = options.seed ?? 0;
+  }
+
+  /** mulberry32 in [0, 1). */
+  private random(): number {
+    let t = (this.rngState = (this.rngState + 0x6d2b79f5) | 0);
+    t = Math.imul(t ^ (t >>> 15), 1 | t);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
 
   /** Add `count` fresh variables; returns the first one's index. */
   newVars(count: number): number {
@@ -95,10 +126,12 @@ export class SatSolver {
     this.seen = grow(this.seen, n);
     this.heapPos = grow(this.heapPos, n, -1);
     this.trail = grow(this.trail, n);
+    this.watchSize = grow(this.watchSize, 2 * n);
     for (let v = first; v < n; v++) {
-      this.watches.push([], []);
+      this.watches.push(new Int32Array(8), new Int32Array(8));
     }
     this.nVars = n;
+    if (this.rngState !== 0) for (let v = first; v < n; v++) this.activity[v] = this.random() * 1e-5;
     for (let v = first; v < n; v++) this.heapInsert(v);
     return first;
   }
@@ -215,11 +248,12 @@ export class SatSolver {
 
   /** Unit propagation over the watches; the conflicting clause's ref, or -1. */
   private propagate(): number {
-    const { val, mem, watches, trail } = this;
+    const { val, mem, watches, watchSize, trail } = this;
     while (this.qhead < this.trailSize) {
       const falseLit = trail[this.qhead++] ^ 1;
+      // Pushes below go to other literals' lists (q is not false), so `ws` stays valid.
       const ws = watches[falseLit];
-      const n = ws.length;
+      const n = watchSize[falseLit];
       let i = 0;
       let j = 0;
       while (i < n) {
@@ -249,7 +283,7 @@ export class SatSolver {
           if (val[q] !== -1) {
             mem[base + 1] = q;
             mem[k] = falseLit;
-            watches[q].push(cr, first);
+            this.watch(q, cr, first);
             moved = true;
             break;
           }
@@ -259,13 +293,13 @@ export class SatSolver {
         ws[j++] = first;
         if (val[first] === -1) {
           while (i < n) ws[j++] = ws[i++];
-          ws.length = j;
+          watchSize[falseLit] = j;
           this.qhead = this.trailSize;
           return cr;
         }
         this.enqueue(first, cr);
       }
-      ws.length = j;
+      watchSize[falseLit] = j;
     }
     return -1;
   }
@@ -394,9 +428,23 @@ export class SatSolver {
     for (let k = 0; k < lits.length; k++) mem[cr + HDR + k] = lits[k];
     this.memTop = need;
     if (learnt) this.learnts.push(cr);
-    this.watches[lits[0]].push(cr, lits[1]);
-    this.watches[lits[1]].push(cr, lits[0]);
+    this.watch(lits[0], cr, lits[1]);
+    this.watch(lits[1], cr, lits[0]);
     return cr;
+  }
+
+  /** Append (clause ref, blocker) to literal l's watch list. */
+  private watch(l: number, cr: number, blocker: number): void {
+    let ws = this.watches[l];
+    const size = this.watchSize[l];
+    if (size + 2 > ws.length) {
+      const grown = new Int32Array(2 * ws.length);
+      grown.set(ws);
+      this.watches[l] = ws = grown;
+    }
+    ws[size] = cr;
+    ws[size + 1] = blocker;
+    this.watchSize[l] = size + 2;
   }
 
   private bumpClause(cr: number): void {
@@ -425,15 +473,17 @@ export class SatSolver {
     }
     this.learnts = this.learnts.filter((cr) => !(mem[cr + 1] & DELETED));
     // Sweep the deleted clauses out of the watch lists (a true blocker would keep them).
-    for (const ws of this.watches) {
+    for (let l = 0; l < this.watches.length; l++) {
+      const ws = this.watches[l];
+      const n = this.watchSize[l];
       let j = 0;
-      for (let i = 0; i < ws.length; i += 2) {
+      for (let i = 0; i < n; i += 2) {
         if (!(mem[ws[i] + 1] & DELETED)) {
           ws[j++] = ws[i];
           ws[j++] = ws[i + 1];
         }
       }
-      ws.length = j;
+      this.watchSize[l] = j;
     }
     if (this.wasted > this.memTop / 2) this.compact();
   }
@@ -451,7 +501,10 @@ export class SatSolver {
       old[cr + 2] = top;
       top += len;
     }
-    for (const ws of this.watches) for (let i = 0; i < ws.length; i += 2) ws[i] = old[ws[i] + 2];
+    for (let l = 0; l < this.watches.length; l++) {
+      const ws = this.watches[l];
+      for (let i = 0; i < this.watchSize[l]; i += 2) ws[i] = old[ws[i] + 2];
+    }
     for (let v = 0; v < this.nVars; v++) if (this.reason[v] >= 0) this.reason[v] = old[this.reason[v] + 2];
     this.learnts = this.learnts.map((cr) => old[cr + 2]);
     this.mem = mem;

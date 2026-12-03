@@ -89,7 +89,7 @@ describe("SatSolver", () => {
       const clauses = Array.from({ length: m }, () =>
         Array.from({ length: 3 }, () => lit(Math.floor(rand() * n), rand() < 0.5))
       );
-      const s = new SatSolver(1);
+      const s = new SatSolver({ minLearnts: 1 });
       s.newVars(n);
       clauses.forEach((c) => s.addClause(c));
       let count = 0;
@@ -107,7 +107,7 @@ describe("SatSolver", () => {
   });
 
   it("proves pigeonhole 8-in-7 unsatisfiable while reducing constantly", () => {
-    const s = new SatSolver(10);
+    const s = new SatSolver({ minLearnts: 10 });
     const P = 8;
     const H = 7;
     s.newVars(P * H);

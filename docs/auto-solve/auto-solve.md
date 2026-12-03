@@ -165,6 +165,17 @@ nearly every learnt clause, extra colour-support clauses, seeding edge variables
 The encoding mattered as much as the engine: stating each path's direction (see
 `docs/number-link`) cut CaDiCaL's time up to 7x on the hardest board.
 
+Second round (2026-12-03), measured over 5 seeds x 13 boards (repeatable to ~1%) and,
+against other solvers, over 5 random renumberings of the same CNF (a single numbering
+can be lucky: MiniSat's 5.7 s on one board was 6.5-33.5 s over renumberings). Watch lists
+became Int32Arrays with their own length counter (setting a JS array's length made V8
+trim and regrow it): ~20% faster. After that we need fewer conflicts than MiniSat 2.2 on
+every hard board and run 1.2-1.7x slower per conflict (JS vs C++), so the engine is at
+MiniSat level. CaDiCaL still needs ~2.5x fewer conflicts on the hardest board and
+1-1.3x on the others; that lead is its inprocessing, the one lever left. No gain:
+target phases (much worse), rephasing, glue / used-lately tiers for low-LBD learnts,
+binary-clause watches.
+
 ### 4.2 Sudoku plugin (pilot)
 
 - `buildModel`: 81 variables, domain 1–9, constraints = 9 rows + 9 cols + 9 boxes all-different.
