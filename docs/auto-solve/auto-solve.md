@@ -146,14 +146,24 @@ model (`plugins/number-link/model.ts`) didn't finish the 15x15s. Its `classify` 
 the native model's root deductions and hands the rest to a SAT encoding.
 
 The SAT solver is `player/solver/src/sat/solver.ts`: a small CDCL solver with no
-dependencies (two watched literals, first-UIP learning with minimization, VSIDS with
-phase saving, Luby restarts, LBD-ranked learnt-clause reduction, clauses addable between
-solves, the gate's deadline). It is generic: a later type that hits the same wall
-encodes its rules as clauses and reuses it. Uniqueness is "solve, block that answer,
-solve again". Tested against brute force on random 3-SAT, model counting by blocking
-clauses, pigeonhole and the deadline. Measured on Number Link, Glucose-style LBD
-restarts, a tighter learnt-clause schedule, extra colour-support clauses and seeding
-edge variables first all did worse than this configuration.
+dependencies, built like MiniSat 2.2 (two watched literals with blocker literals, all
+clauses in one Int32Array arena, first-UIP learning with recursive minimization, VSIDS
+with phase saving, Luby restarts, activity-ranked learnt-clause reduction on MiniSat's
+schedule, clauses addable between solves, the gate's deadline). It is generic: a later
+type that hits the same wall encodes its rules as clauses and reuses it. Uniqueness is
+"solve, block that answer, solve again". Tested against brute force on random 3-SAT
+(also with reduction and arena compaction forced on), model counting by blocking
+clauses, pigeonhole and the deadline.
+
+How it was tuned (2026-12, Number Link 15x15s): the gate's CNF was dumped and run
+through CaDiCaL, MiniSat and CP-SAT. Our first version needed as many conflicts as
+MiniSat but ran 5-7x slower per conflict (a learnt-clause store that was never reduced,
+each clause a separate object). The arena, blockers and recursive minimization brought it
+to ~20k conflicts/s; activity ranking on MiniSat's schedule needed far fewer conflicts
+than LBD ranking. Did worse: Glucose LBD restarts, Glucose's reduction schedule, keeping
+nearly every learnt clause, extra colour-support clauses, seeding edge variables first.
+The encoding mattered as much as the engine: stating each path's direction (see
+`docs/number-link`) cut CaDiCaL's time up to 7x on the hardest board.
 
 ### 4.2 Sudoku plugin (pilot)
 

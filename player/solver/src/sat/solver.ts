@@ -10,34 +10,52 @@ import { SearchBudgetExceeded } from "../drivers";
  * {@link lit}. Clauses may be added between solves (blocking clauses, lazy cuts), and
  * clauses learnt so far stay valid since clauses are only ever added.
  *
- * Pieces: two watched literals per clause; first-UIP conflict analysis with local
- * minimization; VSIDS variable order on a binary heap with phase saving; Luby restarts
- * (100 conflicts per unit); learnt clauses ranked by LBD (literal block distance), the
- * worse half dropped (glue clauses, LBD <= 2, kept) when they outgrow a limit that rises
- * 5% per restart. Measured on Number Link: Glucose-style LBD restarts and a tighter
- * reduction schedule (first at 2000 conflicts, every 300 more) both did worse; these
- * instances are small enough that keeping learnt clauses pays.
+ * Pieces, as in MiniSat 2.2: two watched literals per clause, each watch carrying a
+ * blocker literal; first-UIP conflict analysis with recursive minimization; VSIDS
+ * variable order on a binary heap with phase saving; Luby restarts (100 conflicts per
+ * unit); learnt clauses ranked by activity (bumped when they take part in a conflict),
+ * the less active half dropped once they pass a limit that starts at a third of the
+ * clauses and grows 10% on a geometric conflict schedule. Every clause lives in one
+ * Int32Array arena (no per-clause object to chase), compacted when half of it is garbage.
+ *
+ * Measured on Number Link 15x15s (2026-12): the arena, blockers and recursive
+ * minimization took the conflict rate from ~3k/s to ~20k/s; ranking learnt clauses by
+ * activity instead of LBD halved the conflicts needed under this schedule. Did worse:
+ * Glucose LBD restarts, Glucose's reduction schedule, keeping nearly every learnt clause.
  */
+
+/** Arena header: [size, flags, activity (float32 bits)], then the literals. */
+const HDR = 3;
+const LEARNT = 1;
+const DELETED = 2;
+
 export class SatSolver {
   private nVars = 0;
   /** Per literal: 1 true, -1 false, 0 unassigned. */
   private val = new Int8Array(0);
   private level = new Int32Array(0);
-  /** Per var: the clause that implied it, or -1 (decision / level 0 fact). */
+  /** Per var: the arena ref of the clause that implied it, or -1 (decision / level-0 fact). */
   private reason = new Int32Array(0);
   private activity = new Float64Array(0);
   /** Per var: last value it held (phase saving); 0 = false. */
   private phase = new Uint8Array(0);
   private seen = new Uint8Array(0);
 
-  private clauses: (Int32Array | null)[] = [];
-  private learnt: Uint8Array = new Uint8Array(0);
-  private lbd: Int32Array = new Int32Array(0);
-  private learntCount = 0;
-  /** watches[l]: clauses watching literal l (triggered when l turns false). */
+  /** Clause arena; a clause is referred to by the offset of its header. */
+  private mem = new Int32Array(1 << 16);
+  private memTop = 0;
+  private wasted = 0;
+  /** Arena refs of the learnt clauses still alive. */
+  private learnts: number[] = [];
+  /**
+   * watches[l]: clauses watching literal l (triggered when l turns false), as flat
+   * (clause ref, blocker literal) pairs: a true blocker means the clause is satisfied
+   * and propagation skips it without reading the clause.
+   */
   private watches: number[][] = [];
 
-  private trail: number[] = [];
+  private trail = new Int32Array(0);
+  private trailSize = 0;
   private trailLim: number[] = [];
   private qhead = 0;
 
@@ -46,11 +64,18 @@ export class SatSolver {
   private varInc = 1;
 
   private unsat = false;
-  /** Per level: stamp for counting a clause's distinct levels (LBD). */
-  private levelStamp = new Int32Array(0);
-  private stamp = 0;
   /** Conflicts so far (all solves), for tests and tuning. */
   conflicts = 0;
+  /** The arena viewed as floats, for clause activities. */
+  private memF = new Float32Array(this.mem.buffer);
+  private claInc = 1;
+  /** Learnt-clause limit (0 until the first solve sets it), and its growth schedule. */
+  private maxLearnts = 0;
+  private adjustConfl = 100;
+  private adjustLeft = 100;
+
+  /** `minLearnts`: floor of the learnt-clause limit (tests lower it to exercise reduction). */
+  constructor(private readonly minLearnts = 2000) {}
 
   /** Add `count` fresh variables; returns the first one's index. */
   newVars(count: number): number {
@@ -69,6 +94,7 @@ export class SatSolver {
     this.phase = grow(this.phase, n);
     this.seen = grow(this.seen, n);
     this.heapPos = grow(this.heapPos, n, -1);
+    this.trail = grow(this.trail, n);
     for (let v = first; v < n; v++) {
       this.watches.push([], []);
     }
@@ -105,7 +131,7 @@ export class SatSolver {
       if (this.propagate() >= 0) this.unsat = true;
       return !this.unsat;
     }
-    this.attach(Int32Array.from(out), false, 0);
+    this.attach(out, false);
     return true;
   }
 
@@ -117,18 +143,17 @@ export class SatSolver {
     if (this.unsat) return false;
     this.cancelUntil(0);
     if (this.propagate() >= 0) return !(this.unsat = true);
-    let maxLearnts = Math.max(this.clauses.length / 3, 2000);
+    if (this.maxLearnts === 0) this.maxLearnts = Math.max(this.clauseCount() / 3, this.minLearnts);
     for (let restart = 0; ; restart++) {
-      const result = this.search(100 * luby(restart), deadline, maxLearnts);
+      const result = this.search(100 * luby(restart), deadline);
       if (result !== 0) return result === 1;
-      maxLearnts *= 1.05;
     }
   }
 
   // -- search -------------------------------------------------------------------
 
   /** 1 sat, -1 unsat, 0 restart. */
-  private search(conflictLimit: number, deadline: number | undefined, maxLearnts: number): number {
+  private search(conflictLimit: number, deadline: number | undefined): number {
     let conflictsHere = 0;
     for (;;) {
       const confl = this.propagate();
@@ -142,24 +167,31 @@ export class SatSolver {
           this.unsat = true;
           return -1;
         }
-        const [clause, backLevel, lbd] = this.analyze(confl);
+        const [clause, backLevel] = this.analyze(confl);
         this.cancelUntil(backLevel);
         if (clause.length === 1) this.enqueue(clause[0], -1);
         else {
-          const ci = this.attach(clause, true, lbd);
-          this.enqueue(clause[0], ci);
+          const cr = this.attach(clause, true);
+          this.bumpClause(cr);
+          this.enqueue(clause[0], cr);
         }
         this.varInc /= 0.95;
+        this.claInc /= 0.999;
+        if (--this.adjustLeft === 0) {
+          this.adjustConfl *= 1.5;
+          this.adjustLeft = Math.floor(this.adjustConfl);
+          this.maxLearnts *= 1.1;
+        }
         continue;
       }
       if (conflictsHere >= conflictLimit) {
         this.cancelUntil(0);
         return 0;
       }
-      if (this.learntCount - this.trail.length >= maxLearnts) this.reduceLearnts();
+      if (this.learnts.length - this.trailSize >= this.maxLearnts) this.reduceLearnts();
       const v = this.pickBranch();
       if (v < 0) return 1; // every variable assigned, no conflict
-      this.trailLim.push(this.trail.length);
+      this.trailLim.push(this.trailSize);
       this.enqueue(2 * v + (this.phase[v] ? 0 : 1), -1);
     }
   }
@@ -178,67 +210,80 @@ export class SatSolver {
     this.val[l ^ 1] = -1;
     this.level[v] = this.trailLim.length;
     this.reason[v] = from;
-    this.trail.push(l);
+    this.trail[this.trailSize++] = l;
   }
 
-  /** Unit propagation over the watches; the conflicting clause's index, or -1. */
+  /** Unit propagation over the watches; the conflicting clause's ref, or -1. */
   private propagate(): number {
-    const { val, clauses, watches } = this;
-    while (this.qhead < this.trail.length) {
-      const p = this.trail[this.qhead++];
-      const falseLit = p ^ 1;
+    const { val, mem, watches, trail } = this;
+    while (this.qhead < this.trailSize) {
+      const falseLit = trail[this.qhead++] ^ 1;
       const ws = watches[falseLit];
+      const n = ws.length;
       let i = 0;
       let j = 0;
-      while (i < ws.length) {
-        const ci = ws[i++];
-        const c = clauses[ci];
-        if (c === null) continue; // deleted: drop the watch
-        if (c[0] === falseLit) {
-          c[0] = c[1];
-          c[1] = falseLit;
-        }
-        if (val[c[0]] === 1) {
-          ws[j++] = ci;
+      while (i < n) {
+        const cr = ws[i];
+        const blocker = ws[i + 1];
+        i += 2;
+        if (val[blocker] === 1) {
+          ws[j++] = cr;
+          ws[j++] = blocker;
           continue;
         }
+        const base = cr + HDR;
+        if (mem[base] === falseLit) {
+          mem[base] = mem[base + 1];
+          mem[base + 1] = falseLit;
+        }
+        const first = mem[base];
+        if (first !== blocker && val[first] === 1) {
+          ws[j++] = cr;
+          ws[j++] = first;
+          continue;
+        }
+        const end = base + mem[cr];
         let moved = false;
-        for (let k = 2; k < c.length; k++) {
-          if (val[c[k]] !== -1) {
-            c[1] = c[k];
-            c[k] = falseLit;
-            watches[c[1]].push(ci);
+        for (let k = base + 2; k < end; k++) {
+          const q = mem[k];
+          if (val[q] !== -1) {
+            mem[base + 1] = q;
+            mem[k] = falseLit;
+            watches[q].push(cr, first);
             moved = true;
             break;
           }
         }
         if (moved) continue;
-        ws[j++] = ci;
-        if (val[c[0]] === -1) {
-          while (i < ws.length) ws[j++] = ws[i++];
+        ws[j++] = cr;
+        ws[j++] = first;
+        if (val[first] === -1) {
+          while (i < n) ws[j++] = ws[i++];
           ws.length = j;
-          this.qhead = this.trail.length;
-          return ci;
+          this.qhead = this.trailSize;
+          return cr;
         }
-        this.enqueue(c[0], ci);
+        this.enqueue(first, cr);
       }
       ws.length = j;
     }
     return -1;
   }
 
-  /** First-UIP learning: [clause (asserting literal first), backjump level, LBD]. */
-  private analyze(confl: number): [Int32Array, number, number] {
-    const { seen, level, reason, trail } = this;
+  /** First-UIP learning: [clause (asserting literal first), backjump level]. */
+  private analyze(confl: number): [number[], number] {
+    const { seen, level, reason, trail, mem } = this;
     const current = this.trailLim.length;
     const out: number[] = [0];
     let pathC = 0;
     let p = -1;
-    let idx = trail.length - 1;
+    let idx = this.trailSize - 1;
     for (;;) {
-      const c = this.clauses[confl]!;
-      for (let j = p === -1 ? 0 : 1; j < c.length; j++) {
-        const q = c[j];
+      const base = confl + HDR;
+      const end = base + mem[confl];
+      if (mem[confl + 1] & LEARNT) this.bumpClause(confl);
+      for (let k = p === -1 ? base : base + 1; k < end; k++) {
+        const q = mem[k];
         const v = q >> 1;
         if (seen[v] || level[v] === 0) continue;
         this.bump(v);
@@ -253,25 +298,19 @@ export class SatSolver {
       if (--pathC === 0) break;
     }
     out[0] = p ^ 1;
-    // Local minimization: drop a literal its own reason already implies.
+    // Recursive minimization (MiniSat): drop a literal implied by the others through any
+    // chain of reasons. `abstract` (levels hashed to 32 bits) prunes chains that would
+    // have to reach a level no kept literal is on.
+    let abstract = 0;
+    for (let i = 1; i < out.length; i++) abstract |= 1 << (level[out[i] >> 1] & 31);
+    const toClear = this.toClear;
+    toClear.length = 0;
     const kept = [out[0]];
     for (let i = 1; i < out.length; i++) {
-      const v = out[i] >> 1;
-      const r = reason[v];
-      let redundant = r >= 0;
-      if (redundant) {
-        const c = this.clauses[r]!;
-        for (let k = 1; k < c.length; k++) {
-          const u = c[k] >> 1;
-          if (!seen[u] && level[u] > 0) {
-            redundant = false;
-            break;
-          }
-        }
-      }
-      if (!redundant) kept.push(out[i]);
+      if (reason[out[i] >> 1] < 0 || !this.redundant(out[i], abstract)) kept.push(out[i]);
     }
     for (const q of out) seen[q >> 1] = 0;
+    for (const q of toClear) seen[q >> 1] = 0;
     // Backjump to the second-highest level; that literal goes to slot 1 (watched).
     let back = 0;
     if (kept.length > 1) {
@@ -280,27 +319,44 @@ export class SatSolver {
       [kept[1], kept[best]] = [kept[best], kept[1]];
       back = level[kept[1] >> 1];
     }
-    if (this.levelStamp.length <= current) {
-      const grown = new Int32Array(2 * current + 16);
-      grown.set(this.levelStamp);
-      this.levelStamp = grown;
-    }
-    const mark = ++this.stamp;
-    let lbd = 0;
-    for (const q of kept) {
-      const lv = level[q >> 1];
-      if (this.levelStamp[lv] !== mark) {
-        this.levelStamp[lv] = mark;
-        lbd++;
+    return [kept, back];
+  }
+
+  /** Literals marked seen by {@link redundant}, cleared by analyze. */
+  private toClear: number[] = [];
+  private stack: number[] = [];
+
+  /** Whether `p` (false, with a reason) follows from the seen literals via reasons alone. */
+  private redundant(p: number, abstract: number): boolean {
+    const { seen, level, reason, mem, toClear, stack } = this;
+    const top = toClear.length;
+    stack.length = 0;
+    stack.push(p);
+    while (stack.length > 0) {
+      const r = reason[stack.pop()! >> 1];
+      const end = r + HDR + mem[r];
+      for (let k = r + HDR + 1; k < end; k++) {
+        const q = mem[k];
+        const u = q >> 1;
+        if (seen[u] || level[u] === 0) continue;
+        if (reason[u] >= 0 && (abstract & (1 << (level[u] & 31))) !== 0) {
+          seen[u] = 1;
+          stack.push(q);
+          toClear.push(q);
+        } else {
+          for (let j = top; j < toClear.length; j++) seen[toClear[j] >> 1] = 0;
+          toClear.length = top;
+          return false;
+        }
       }
     }
-    return [Int32Array.from(kept), back, lbd];
+    return true;
   }
 
   private cancelUntil(target: number): void {
     if (this.trailLim.length <= target) return;
     const stop = this.trailLim[target];
-    for (let i = this.trail.length - 1; i >= stop; i--) {
+    for (let i = this.trailSize - 1; i >= stop; i--) {
       const l = this.trail[i];
       const v = l >> 1;
       this.phase[v] = l & 1 ? 0 : 1;
@@ -309,46 +365,99 @@ export class SatSolver {
       this.reason[v] = -1;
       if (this.heapPos[v] < 0) this.heapInsert(v);
     }
-    this.trail.length = stop;
+    this.trailSize = stop;
     this.trailLim.length = target;
     this.qhead = stop;
   }
 
-  private attach(c: Int32Array, learnt: boolean, lbd: number): number {
-    const ci = this.clauses.length;
-    this.clauses.push(c);
-    if (ci >= this.learnt.length) {
-      const size = Math.max(64, 2 * this.learnt.length);
-      const l = new Uint8Array(size);
-      l.set(this.learnt);
-      this.learnt = l;
-      const b = new Int32Array(size);
-      b.set(this.lbd);
-      this.lbd = b;
-    }
-    this.learnt[ci] = learnt ? 1 : 0;
-    this.lbd[ci] = lbd;
-    if (learnt) this.learntCount++;
-    this.watches[c[0]].push(ci);
-    this.watches[c[1]].push(ci);
-    return ci;
+  // -- clause arena -------------------------------------------------------------
+
+  private clauseCount(): number {
+    let n = 0;
+    for (let cr = 0; cr < this.memTop; cr += HDR + this.mem[cr]) if (!(this.mem[cr + 1] & DELETED)) n++;
+    return n;
   }
 
-  /** Drop the worse half of the learnt clauses (by LBD), keeping glue (LBD <= 2) and reasons. */
+  private attach(lits: number[], learnt: boolean): number {
+    const need = this.memTop + HDR + lits.length;
+    if (need > this.mem.length) {
+      const grown = new Int32Array(Math.max(need, 2 * this.mem.length));
+      grown.set(this.mem.subarray(0, this.memTop));
+      this.mem = grown;
+      this.memF = new Float32Array(grown.buffer);
+    }
+    const cr = this.memTop;
+    const { mem } = this;
+    mem[cr] = lits.length;
+    mem[cr + 1] = learnt ? LEARNT : 0;
+    this.memF[cr + 2] = 0;
+    for (let k = 0; k < lits.length; k++) mem[cr + HDR + k] = lits[k];
+    this.memTop = need;
+    if (learnt) this.learnts.push(cr);
+    this.watches[lits[0]].push(cr, lits[1]);
+    this.watches[lits[1]].push(cr, lits[0]);
+    return cr;
+  }
+
+  private bumpClause(cr: number): void {
+    const f = this.memF;
+    if ((f[cr + 2] += this.claInc) > 1e20) {
+      for (const c of this.learnts) f[c + 2] *= 1e-20;
+      this.claInc *= 1e-20;
+    }
+  }
+
+  /** Drop the less active half of the learnt clauses, keeping binaries and reasons. */
   private reduceLearnts(): void {
+    const { mem, memF, reason, val } = this;
     const candidates: number[] = [];
-    for (let ci = 0; ci < this.clauses.length; ci++) {
-      const c = this.clauses[ci];
-      if (c === null || !this.learnt[ci] || this.lbd[ci] <= 2) continue;
-      const v = c[0] >> 1;
-      if (this.reason[v] === ci && this.val[c[0]] === 1) continue; // locked
-      candidates.push(ci);
+    for (const cr of this.learnts) {
+      if (mem[cr] <= 2) continue;
+      const l0 = mem[cr + HDR];
+      if (reason[l0 >> 1] === cr && val[l0] === 1) continue; // locked
+      candidates.push(cr);
     }
-    candidates.sort((a, b) => this.lbd[b] - this.lbd[a] || this.clauses[b]!.length - this.clauses[a]!.length);
+    candidates.sort((a, b) => memF[a + 2] - memF[b + 2]);
     for (let i = 0; i < candidates.length / 2; i++) {
-      this.clauses[candidates[i]] = null;
-      this.learntCount--;
+      const cr = candidates[i];
+      mem[cr + 1] |= DELETED;
+      this.wasted += HDR + mem[cr];
     }
+    this.learnts = this.learnts.filter((cr) => !(mem[cr + 1] & DELETED));
+    // Sweep the deleted clauses out of the watch lists (a true blocker would keep them).
+    for (const ws of this.watches) {
+      let j = 0;
+      for (let i = 0; i < ws.length; i += 2) {
+        if (!(mem[ws[i] + 1] & DELETED)) {
+          ws[j++] = ws[i];
+          ws[j++] = ws[i + 1];
+        }
+      }
+      ws.length = j;
+    }
+    if (this.wasted > this.memTop / 2) this.compact();
+  }
+
+  /** Copy the live clauses to a fresh arena and rewrite every ref (watches, reasons, learnts). */
+  private compact(): void {
+    const old = this.mem;
+    const mem = new Int32Array(Math.max(1 << 16, 2 * (this.memTop - this.wasted)));
+    // Each live clause's new ref goes in its old header's activity slot once copied.
+    let top = 0;
+    for (let cr = 0; cr < this.memTop; cr += HDR + old[cr]) {
+      if (old[cr + 1] & DELETED) continue;
+      const len = HDR + old[cr];
+      mem.set(old.subarray(cr, cr + len), top);
+      old[cr + 2] = top;
+      top += len;
+    }
+    for (const ws of this.watches) for (let i = 0; i < ws.length; i += 2) ws[i] = old[ws[i] + 2];
+    for (let v = 0; v < this.nVars; v++) if (this.reason[v] >= 0) this.reason[v] = old[this.reason[v] + 2];
+    this.learnts = this.learnts.map((cr) => old[cr + 2]);
+    this.mem = mem;
+    this.memF = new Float32Array(mem.buffer);
+    this.memTop = top;
+    this.wasted = 0;
   }
 
   // -- VSIDS heap (max-heap on activity) ------------------------------------------

@@ -78,6 +78,46 @@ describe("SatSolver", () => {
     expect(s.solve()).toBe(false);
   });
 
+  it("stays correct when learnt clauses are dropped and the arena compacted", () => {
+    // A tiny learnt-clause floor makes reduction (and arena compaction) run constantly.
+    const rand = rng(3);
+    let sat = 0;
+    let unsat = 0;
+    for (let i = 0; i < 300; i++) {
+      const n = 10 + Math.floor(rand() * 7);
+      const m = Math.floor(n * (3.8 + rand() * 1.2));
+      const clauses = Array.from({ length: m }, () =>
+        Array.from({ length: 3 }, () => lit(Math.floor(rand() * n), rand() < 0.5))
+      );
+      const s = new SatSolver(1);
+      s.newVars(n);
+      clauses.forEach((c) => s.addClause(c));
+      let count = 0;
+      while (s.solve()) {
+        expect(holds(clauses, (v) => s.value(v))).toBe(true);
+        count++;
+        s.addClause(Array.from({ length: n }, (_, v) => lit(v, s.value(v))));
+      }
+      expect(count, JSON.stringify(clauses)).toBe(bruteModels(n, clauses));
+      if (count > 0) sat++;
+      else unsat++;
+    }
+    expect(sat).toBeGreaterThan(30);
+    expect(unsat).toBeGreaterThan(30);
+  });
+
+  it("proves pigeonhole 8-in-7 unsatisfiable while reducing constantly", () => {
+    const s = new SatSolver(10);
+    const P = 8;
+    const H = 7;
+    s.newVars(P * H);
+    const x = (p: number, h: number) => p * H + h;
+    for (let p = 0; p < P; p++) s.addClause(Array.from({ length: H }, (_, h) => lit(x(p, h))));
+    for (let h = 0; h < H; h++)
+      for (let p = 0; p < P; p++) for (let q = p + 1; q < P; q++) s.addClause([lit(x(p, h), true), lit(x(q, h), true)]);
+    expect(s.solve()).toBe(false);
+  });
+
   it("encodes exactly-k on small sets", () => {
     for (let n = 1; n <= 4; n++) {
       for (let k = 0; k <= n; k++) {

@@ -124,7 +124,12 @@ Every pair of matching numbers is connected by exactly one continuous non-branch
 - **The gate** (`sat.ts`, via `SolverPlugin.classify`): the native model's root
   deductions, then a SAT encoding solved by the shared CDCL solver (`src/sat/`). One
   variable per undecided edge and per (cell, possible colour); exactly one colour per
-  cell; the degree rule as exactly-k clauses; an ON edge equates colours. Stray loops
+  cell; the degree rule as exactly-k clauses; an ON edge equates colours; each ON edge
+  is one of two arcs, and a path leaves its first end, enters its second and goes in
+  once and out once everywhere else. Direction is implied by the rest, but stating it
+  gives the solver structure to learn from (CaDiCaL on the hardest board: 38 s without,
+  5 s with). Numbering the cells along each path (as the CP-SAT model does, in SAT form)
+  made the formula 10x bigger and helped only one board, so it isn't used. Stray loops
   are cut lazily ("some edge leaving this loop's cells is ON", true in every solution,
   as those cells' paths reach endpoints outside); none were needed on the production
   set. Uniqueness: block the found answer's ON edges and solve again.
@@ -134,12 +139,14 @@ Every pair of matching numbers is connected by exactly one continuous non-branch
 **Results on the 45 production boards** (laptop, single thread), checked against an
 independent CP-SAT model (directed arcs with a position counter along each path; its
 solutions are in `fixtures.json`): every board up to 10x10 (32) proves unique in at
-most 150 ms, all 1.4 s together. Of the 13 15x15s, 8 prove unique in under 8 s, three
-in 21-29 s, one in ~110 s and one not in 180 s; every answer matches CP-SAT's. CP-SAT
-itself takes 2-8 s single-threaded on the hard ones, so there is room left (smarter
-clause handling, preprocessing). A 15x15 over the create-time budget is stored as
-`unknown`; the post-deploy backfill (30 s per puzzle) and the **Solver rerun** workflow
-(up to 300 s) settle what they can. `SLOW=1 npx vitest run src/plugins/number-link`
+most 150 ms. Of the 13 15x15s, 10 prove unique within the 15 s create budget (most in
+1-3 s, one in 11.5 s) and the other three take 21 s, 28 s and 35 s; every answer matches
+CP-SAT's. (Before the solver and encoding work of 2026-12: 8 under 8 s, the rest
+21 s to over 180 s.) CP-SAT on its own model takes 2-9 s single-threaded on the hard
+ones, CaDiCaL on our encoding 1-19 s, so there is still room (CaDiCaL needs ~3x fewer
+conflicts than us: inprocessing, better phase and restart heuristics). A 15x15 over the
+create-time budget is stored as `unknown`; the post-deploy backfill (30 s per puzzle) and
+the **Solver rerun** workflow (up to 300 s) settle what they can. `SLOW=1 npx vitest run src/plugins/number-link`
 runs the 15x15s in the tests.
 
 # Misc
