@@ -189,6 +189,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `choco banana shaded cells and banana marks against the stored grid`() {
+        val p = puzzle(16, """{"cells":[[1,0],[0,0]]}""", """{"states":[[1,0],[0,0]]}""")
+        assertEquals(true, ChocoBananaEngine.matchesSolution(p, mapOf("c:0,0" to 1, "c:1,0" to 2)))
+        assertEquals(false, ChocoBananaEngine.matchesSolution(p, mapOf("c:0,0" to 2)))
+        assertEquals(false, ChocoBananaEngine.matchesSolution(p, mapOf("c:1,1" to 1)))
+        assertNull(ChocoBananaEngine.matchesSolution(puzzle(16, """{"cells":[[1,0]]}""", """{"states":[[1,0],[0,0]]}"""), emptyMap()))
+    }
+
+    @Test
     fun `hitori shaded cells and marks against the stored grid`() {
         val p = puzzle(26, """{"cells":[[1,1,1]]}""", """{"states":[[1,0,1]]}""")
         assertEquals(true, HitoriEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2)))

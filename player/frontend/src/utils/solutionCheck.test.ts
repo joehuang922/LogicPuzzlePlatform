@@ -159,6 +159,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(40, canon, { shaded: [[1, 0], [1, 1]] }), {})).toBeNull();
   });
 
+  it("choco banana: shaded cells on, banana marks off the stored shading", () => {
+    const p = puzzle(16, { cells: [[1, 0], [0, 0]] }, { states: [[1, 0], [0, 0]] });
+    expect(matchesSolution(p, { "c:0,0": 1, "c:1,0": 2, "c:0,1": 0 })).toBe(true);
+    expect(matchesSolution(p, { "c:0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "c:1,1": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(16, { cells: [[1, 0]] }, { states: [[1, 0], [0, 0]] }), {})).toBeNull();
+  });
+
   it("number link: drawn segments must be on the stored paths", () => {
     // 2x3: 1s at (0,0) and (1,2), the path snakes 00-10-11-01-02-12.
     const cells = [[1, 0, 0], [0, 0, 1]];

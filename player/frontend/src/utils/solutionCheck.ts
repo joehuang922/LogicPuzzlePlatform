@@ -185,6 +185,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, cells.length, cells[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Choco Banana: { states: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked banana.
+  16: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const sol = grid(s.states, cells.length, cells[0].length);
+    return sol && onOff(sol, "c:", 1, 2, false);
+  },
   // Number Link: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a segment. A
   // cleared segment (0) says nothing.
   17: (canon, s) => {

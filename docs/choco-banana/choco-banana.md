@@ -108,6 +108,32 @@ Every cell is assigned a state (shaded or unshaded) AND every shaded group is a 
 
 # Misc
 
+## Solver
+
+`player/solver/src/plugins/choco-banana` proves uniqueness at create/edit (the auto-solve
+gate) and stores the solution for the on-track check. One shaded/white variable per cell,
+propagated to a fixpoint:
+
+- Shaded groups are rectangles exactly when no 2x2 window holds three shaded cells, so a
+  window with three shaded cells shades its fourth, and one with two shaded and one white
+  whitens its fourth.
+- Groups of decided cells: two different clues or more cells than the clue is a
+  contradiction; a group at its clue size is closed off with the other colour; a group
+  that can't reach its size through undecided / same-colour cells is dead. An undecided
+  cell that would merge groups past a clue, or join two clues, takes the other colour.
+- A shaded clue N must grow into an N-cell rectangle with no white cell or other clue
+  inside and no shaded cell on its outside edge: cells in every such rectangle are shaded,
+  neighbours in none are white, and a clue cell with no such rectangle is white.
+- A white clue of 1 or 2 would always be a rectangle, so those clues are shaded; a closed
+  white group that is a rectangle is a contradiction.
+
+Then it probes every cell both ways. Verified against brute force on 600 random boards
+of up to 16 cells. The doc samples and two of the four production 10x10s settle by
+deduction in a few ms; the other two (`567877e4`, `4ec4e097`) have no answer as stored,
+and still none with every rule but the 2x2 one and the closed-group checks turned off,
+and no single clue change fixes either: their clues need checking against the source.
+They are in `fixtures.json` with `"expect": "none"`.
+
 ## Coordinate convention
 
 Android: `ChocoBananaEngine` (a `ShadeMarkEngine`, so a tap cycles empty -> shaded -> marked -> empty on any cell, clues included) and `ChocoBananaBoard`, with the web board's chocolate fill and white clues on it (no rooms, so not `ROOM_SHADE`). Authoring is the shared `ClueGridEditor`; a clue bigger than the grid is an overridable warning.

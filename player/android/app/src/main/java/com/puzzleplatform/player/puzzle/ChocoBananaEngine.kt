@@ -59,6 +59,17 @@ object ChocoBananaEngine : ShadeMarkEngine {
         return result
     }
 
+    /**
+     * Every shaded cell and banana mark agrees with the stored solution
+     * (`solutionRepr.states`, rows x cols of 0/1): a shaded cell must be shaded there, a
+     * mark must not.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val (rows, cols) = dims(parseCells(puzzle))
+        val solution = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), rows, cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(solution, "c:", SHADED, MARKED, rowFirst = false))
+    }
+
     /** Cells marked shaded or banana / all cells * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val (rows, cols) = dims(parseCells(puzzle))
