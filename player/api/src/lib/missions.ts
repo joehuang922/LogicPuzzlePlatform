@@ -7,7 +7,8 @@ import { MISSION_XP } from "./xp";
  * and month, in their time zone, drawn at random the first time a period with
  * no missions is asked for (GET /profile/missions):
  * - day: solve a puzzle of type A, of type B, of type C (three distinct
- *   non-incubating types), and one Hard+ puzzle;
+ *   non-incubating types, each drawn with odds proportional to the player's
+ *   unsolved puzzles of that type), and one Hard+ puzzle;
  * - week: solve 20 puzzles, 10 Hard+ puzzles, and three assigned unsolved BIG
  *   puzzles;
  * - month: two assigned unsolved GIANT puzzles, one of them a nonogram (a BIG
@@ -160,6 +161,40 @@ function sample<T>(rng: () => number, xs: T[], k: number): T[] {
 }
 
 /**
+ * Up to k distinct types of the non-incubating open puzzles, drawn without
+ * replacement with odds proportional to each type's open puzzle count, so a
+ * type with many unsolved puzzles comes up more often than one with a few.
+ * Types in `exclude` are never drawn.
+ */
+export function sampleTypesByOpenCount(
+  rng: () => number,
+  open: OpenPuzzle[],
+  k: number,
+  exclude: Iterable<number> = []
+): number[] {
+  const skip = new Set(exclude);
+  const counts = new Map<number, number>();
+  for (const p of open) {
+    if (p.incubating || skip.has(p.typeId)) continue;
+    counts.set(p.typeId, (counts.get(p.typeId) ?? 0) + 1);
+  }
+  const out: number[] = [];
+  while (out.length < k && counts.size > 0) {
+    let total = 0;
+    for (const c of counts.values()) total += c;
+    let r = rng() * total;
+    let pick = -1;
+    for (const [typeId, c] of counts) {
+      pick = typeId;
+      if ((r -= c) < 0) break;
+    }
+    out.push(pick);
+    counts.delete(pick);
+  }
+  return out;
+}
+
+/**
  * Up to k random puzzles of pool, each of a different type and none of a type
  * in `exclude`.
  */
@@ -192,8 +227,7 @@ export function generateMissions(
     out.push({ kind: "solve_assigned", params: { questionId: p.id, size: p.size! }, target: 1 });
 
   if (period === "day") {
-    const types = [...new Set(open.filter((p) => !p.incubating).map((p) => p.typeId))];
-    for (const typeId of sample(rng, types, DAILY_TYPES)) {
+    for (const typeId of sampleTypesByOpenCount(rng, open, DAILY_TYPES)) {
       out.push({ kind: "solve_type", params: { typeId }, target: 1 });
     }
     if (hardOpen > 0) out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: 1 });
@@ -228,8 +262,8 @@ export const REFRESHABLE_KINDS: MissionKind[] = ["solve_type", "solve_assigned"]
 
 /**
  * Fresh params for a refreshed mission, or null when there's nothing to swap
- * to. A type mission takes another non-incubating type with an open puzzle,
- * not one of the period's other type missions nor one already solved in the
+ * to. A type mission takes another non-incubating type with an open puzzle
+ * (weighted by its open puzzle count, as at generation), not one of the period's other type missions nor one already solved in the
  * window. An assigned puzzle takes another open puzzle of the same size, a
  * nonogram for a nonogram when one is left, never one already assigned this
  * period nor one of the same type as the period's other assigned puzzles
@@ -245,9 +279,8 @@ export function rerollMission(
   if (mission.kind === "solve_type") {
     const taken = new Set(siblings.filter((m) => m.kind === "solve_type").map((m) => m.params.typeId));
     taken.add(mission.params.typeId);
-    const types = [...new Set(open.filter((p) => !p.incubating).map((p) => p.typeId))]
-      .filter((t) => !taken.has(t) && !opts.solvedTypeIds?.has(t));
-    const [typeId] = sample(rng, types, 1);
+    const exclude = [...taken, ...(opts.solvedTypeIds ?? [])].filter((t): t is number => t !== undefined);
+    const [typeId] = sampleTypesByOpenCount(rng, open, 1, exclude);
     return typeId === undefined ? null : { typeId, refreshed: true };
   }
   if (mission.kind === "solve_assigned") {

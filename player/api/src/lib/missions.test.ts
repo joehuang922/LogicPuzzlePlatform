@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignedPuzzleProgress, evaluateMission, generateMissions, OpenPuzzle, periodWindow, rerollMission, toSqlDateTime, WindowSolve } from "./missions";
+import { assignedPuzzleProgress, evaluateMission, generateMissions, OpenPuzzle, periodWindow, rerollMission, sampleTypesByOpenCount, toSqlDateTime, WindowSolve } from "./missions";
 import { NONOGRAM } from "./sizeTag";
 import { sizeTag } from "./sizeTag";
 
@@ -105,6 +105,29 @@ describe("generateMissions", () => {
 
   it("nothing open, no missions", () => {
     expect(generateMissions("week", [])).toEqual([]);
+  });
+});
+
+describe("sampleTypesByOpenCount", () => {
+  const open = (typeId: number, n: number, incubating = false): OpenPuzzle[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `${typeId}-${i}`, typeId, incubating, difficulty: 1, size: null }));
+
+  it("draws a type with odds proportional to its open puzzles", () => {
+    const pool = [...open(1, 90), ...open(2, 10)];
+    let seed = 1;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let ones = 0;
+    for (let i = 0; i < 2000; i++) if (sampleTypesByOpenCount(rng, pool, 1)[0] === 1) ones++;
+    expect(ones / 2000).toBeGreaterThan(0.85);
+    expect(ones / 2000).toBeLessThan(0.95);
+  });
+
+  it("draws distinct types, skipping incubating and excluded ones", () => {
+    const pool = [...open(1, 5), ...open(2, 1), ...open(3, 3, true), ...open(4, 2)];
+    expect(sampleTypesByOpenCount(Math.random, pool, 5).sort()).toEqual([1, 2, 4]);
+    expect(sampleTypesByOpenCount(Math.random, pool, 5, [1, 4])).toEqual([2]);
+    expect(sampleTypesByOpenCount(() => 0.999, pool, 1)).toEqual([4]);
+    expect(sampleTypesByOpenCount(() => 0, pool, 1)).toEqual([1]);
   });
 });
 
