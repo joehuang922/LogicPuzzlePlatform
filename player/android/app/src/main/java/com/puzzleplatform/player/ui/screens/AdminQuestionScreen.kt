@@ -329,6 +329,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "digits or signs, and set its title. A red tile has givens that " +
                                         "repeat or break a sign, or gaps with no sign."
+                                AuthoringType.ZIGZAG_SUDOKU ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "digits or room walls, and set its title. A red tile has rooms that " +
+                                        "aren't nine cells each, or givens that repeat."
                                 AuthoringType.CORNER_CHAIN ->
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "clues or phantom lines, and set its title. A red tile has clues " +
@@ -675,6 +679,9 @@ private fun ReviewScreen(
                     AuthoringType.UNEQUAL_SUDOKU ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
                             "mis-read digit, or tap the gap between two cells to cycle its sign."
+                    AuthoringType.ZIGZAG_SUDOKU ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
+                            "mis-read digit, or switch to Walls and tap a cell edge to fix a room wall."
                     AuthoringType.CORNER_CHAIN ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix " +
                             "its island clue, delete a phantom line, or add a missed one."

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SudokuEngine
+import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
 
 private val GRID_BG = Color.White
 private val LINE = Color.Black
@@ -36,6 +37,11 @@ private val HINT_FOCUS_FILL = Color(0xFFFFF59D)
  * Rendering + tap hit-testing run through [ZoomableBoard]. A 9x9 grid fits at the
  * max cell size on a phone, so it behaves like a plain fit-to-width board; a 16x16
  * to 30x30 board gets pinch-zoom and pan.
+ *
+ * Zigzag sudoku (type 52) passes [walls]: the nine irregular rooms replace the boxes
+ * (thick walls drawn as stored, so a half-drawn wall in the admin review shows; peers,
+ * conflicts and note layout use the rooms / 3x3). In the review, [onTapEdge] takes taps
+ * instead of cell selection (Walls mode) with the inner edge nearest the tap.
  */
 @Composable
 fun SudokuBoard(
@@ -47,18 +53,27 @@ fun SudokuBoard(
     modifier: Modifier = Modifier,
     // The hinted next cell ("col,row"), or null when no hint is shown.
     hintCell: String? = null,
+    walls: ZigzagSudokuEngine.Walls? = null,
+    onTapEdge: ((col: Float, row: Float) -> Unit)? = null,
 ) {
-    val hints = remember(puzzle.id) { SudokuEngine.parseHints(puzzle) }
+    val hints = remember(puzzle.id, puzzle.canonRepr) { SudokuEngine.parseHints(puzzle) }
     val dims = remember(puzzle.id) { SudokuEngine.dims(puzzle) }
     val n = dims.size
-    val conflicts = if (liveValidate) SudokuEngine.findConflicts(puzzle, userValues) else emptySet()
+    val rooms = remember(walls) { walls?.let(ZigzagSudokuEngine::rooms) }
+    val conflicts = when {
+        !liveValidate -> emptySet()
+        rooms != null -> ZigzagSudokuEngine.conflicts(ZigzagSudokuEngine.grid(hints, userValues), rooms)
+        else -> SudokuEngine.findConflicts(puzzle, userValues)
+    }
 
     ZoomableBoard(
         cols = n,
         rows = n,
         resetKey = puzzle.id,
         modifier = modifier,
+        onTapPrecise = onTapEdge,
         onTapCell = { col, row ->
+            if (onTapEdge != null) return@ZoomableBoard // walls mode: the precise tap edits
             if (hints[row][col] > 0) return@ZoomableBoard // hints are locked
             val key = "$col,$row"
             onSelectCell(if (selectedCell == key) null else key)
@@ -74,7 +89,7 @@ fun SudokuBoard(
         // Highlight selected cell + peers.
         selectedCell?.let { key ->
             val (selCol, selRow) = key.split(",").map { it.toInt() }
-            drawPeerHighlights(selCol, selRow, cell, dims)
+            drawPeerHighlights(selCol, selRow, cell, dims, rooms)
             drawCellFill(selCol, selRow, cell, SELECT_FILL)
         }
 
@@ -88,10 +103,31 @@ fun SudokuBoard(
             i % room == 0 -> medium
             else -> thin
         }
-        for (i in 0..n) {
-            val p = i * cell
-            drawLine(LINE, Offset(0f, p), Offset(boardSize, p), stroke(i, dims.roomHeight))
-            drawLine(LINE, Offset(p, 0f), Offset(p, boardSize), stroke(i, dims.roomWidth))
+        if (walls != null) {
+            // Zigzag: thin cell lines, then the room walls and the frame thick on top.
+            for (i in 1 until n) {
+                val p = i * cell
+                drawLine(LINE, Offset(0f, p), Offset(boardSize, p), thin)
+                drawLine(LINE, Offset(p, 0f), Offset(p, boardSize), thin)
+            }
+            for (r in 0 until n) for (c in 0 until n) {
+                if (r < n - 1 && walls.hAt(r, c)) {
+                    drawLine(LINE, Offset(c * cell - thick / 2, (r + 1) * cell), Offset((c + 1) * cell + thick / 2, (r + 1) * cell), thick)
+                }
+                if (c < n - 1 && walls.vAt(r, c)) {
+                    drawLine(LINE, Offset((c + 1) * cell, r * cell - thick / 2), Offset((c + 1) * cell, (r + 1) * cell + thick / 2), thick)
+                }
+            }
+            for (p in listOf(0f, boardSize)) {
+                drawLine(LINE, Offset(0f, p), Offset(boardSize, p), thick)
+                drawLine(LINE, Offset(p, 0f), Offset(p, boardSize), thick)
+            }
+        } else {
+            for (i in 0..n) {
+                val p = i * cell
+                drawLine(LINE, Offset(0f, p), Offset(boardSize, p), stroke(i, dims.roomHeight))
+                drawLine(LINE, Offset(p, 0f), Offset(p, boardSize), stroke(i, dims.roomWidth))
+            }
         }
 
         // Values.
@@ -161,10 +197,23 @@ private fun DrawScope.drawCellFill(col: Int, row: Int, cell: Float, color: Color
     )
 }
 
-private fun DrawScope.drawPeerHighlights(selCol: Int, selRow: Int, cell: Float, dims: SudokuEngine.Dims) {
+private fun DrawScope.drawPeerHighlights(
+    selCol: Int,
+    selRow: Int,
+    cell: Float,
+    dims: SudokuEngine.Dims,
+    rooms: Array<IntArray>?,
+) {
     val n = dims.size
     for (c in 0 until n) if (c != selCol) drawCellFill(c, selRow, cell, PEER_FILL)
     for (r in 0 until n) if (r != selRow) drawCellFill(selCol, r, cell, PEER_FILL)
+    if (rooms != null) {
+        val id = rooms[selRow][selCol]
+        for (r in 0 until n) for (c in 0 until n) {
+            if (rooms[r][c] == id && (r != selRow || c != selCol)) drawCellFill(c, r, cell, PEER_FILL)
+        }
+        return
+    }
     val boxCol = selCol / dims.roomWidth * dims.roomWidth
     val boxRow = selRow / dims.roomHeight * dims.roomHeight
     for (r in boxRow until boxRow + dims.roomHeight) {

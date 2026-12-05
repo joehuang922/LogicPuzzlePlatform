@@ -49,6 +49,9 @@ export { picturesqueMazePlugin, PicturesqueMazeModel } from "./plugins/picturesq
 export type { PicturesqueMazeCanon, PicturesqueMazeEdges } from "./plugins/picturesque-maze";
 export { unequalSudokuPlugin, UnequalSudokuModel, unequalGeometry } from "./plugins/unequal-sudoku";
 export type { UnequalSudokuCanon } from "./plugins/unequal-sudoku";
+export { zigzagSudokuPlugin, ZigzagSudokuModel, zigzagGeometry, zigzagRooms } from "./plugins/zigzag-sudoku";
+export type { ZigzagSudokuCanon } from "./plugins/zigzag-sudoku";
+export { UnitModel } from "./plugins/sudoku/unitModel";
 export { pictoLinkPlugin, PictoLinkModel } from "./plugins/picto-link";
 export type { PictoLinkCanon, PictoLinkSolution } from "./plugins/picto-link";
 export { tilePaintPlugin, TilePaintModel } from "./plugins/tile-paint";

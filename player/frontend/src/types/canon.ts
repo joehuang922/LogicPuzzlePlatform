@@ -416,6 +416,25 @@ export interface UnequalSudokuAnswer {
   notes?: number[][][];
 }
 
+// Zigzag sudoku (type 52): a 9x9 sudoku whose boxes are nine irregular 9-cell rooms.
+export interface ZigzagSudokuCanon {
+  // 9x9, 0 = empty, 1-9 = given
+  hints: number[][];
+  edges: {
+    // 8x9: h[r][c] = 1 is a wall between (r, c) and (r + 1, c)
+    h: number[][];
+    // 9x8: v[r][c] = 1 is a wall between (r, c) and (r, c + 1)
+    v: number[][];
+  };
+}
+
+export interface ZigzagSudokuAnswer {
+  // 9x9 committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // 9x9 pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}
+
 export interface CornerChainCanon {
   // rows x cols; 0 = empty, positive integer = size of the island containing the cell
   cells: number[][];

@@ -23,12 +23,12 @@ sys.path.insert(0, str(PARSERS_ROOT))
 _OCR_CORE = {PKG / "recognition.py", PKG / "cell_ocr.py"}
 # Not a grid-cell clue reader: nonogram OCRs the clue strips outside the grid.
 _EXEMPT_PACKAGES = {"nonogram"}
-# Clues are single digits by the puzzle's rules (combo and unequal sudoku 1-9,
+# Clues are single digits by the puzzle's rules (combo, unequal and zigzag sudoku 1-9,
 # akari and shakashaka 0-4, slitherlink 0-3, hashi 1-8, minus room 1-max with
 # max <= 9); every other puzzle allows
 # multi-digit clues. Plain sudoku decides by board size (see below).
 _SINGLE_DIGIT_PACKAGES = {
-    "combo_sudoku", "unequal_sudoku", "akari", "shakashaka", "slitherlink", "hashi",
+    "combo_sudoku", "unequal_sudoku", "zigzag_sudoku", "akari", "shakashaka", "slitherlink", "hashi",
     "minus_room",
 }
 

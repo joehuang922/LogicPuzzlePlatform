@@ -3,7 +3,7 @@ import { useBoardUiState } from "../hooks/useBoardUiState";
 import { useIsMobile } from "../hooks/useIsMobile";
 import DigitBar from "./DigitBar";
 import RadialInput from "./RadialInput";
-import { nextPlacement, cellLabel } from "@puzzle/solver";
+import { nextPlacement, cellLabel, zigzagRooms } from "@puzzle/solver";
 import { conflictCells as findConflicts, peerMap as buildPeerMap } from "./sudokuRules";
 import { useTypedNumber } from "../hooks/useTypedNumber";
 
@@ -13,12 +13,17 @@ interface SudokuBoardProps {
   // digits 1..N: 16x16, 25x25, 30x30 (6 wide, 5 tall) as well as the standard 9x9.
   roomWidth?: number;
   roomHeight?: number;
+  // Zigzag sudoku (type 52): irregular 9-cell rooms outlined by walls, in place of the
+  // boxes. h: 8x9, the wall under each cell; v: 9x8, the wall right of it (1 = wall).
+  edges?: { h: number[][]; v: number[][] };
   initialUserValues?: Record<string, number>;
   // Pencil-mark candidates keyed by "col,row"; each an ascending digit list.
   initialNotes?: Record<string, number[]>;
   onValuesChange?: (values: Record<string, number>) => void;
   onComplete?: () => void;
   liveValidate?: boolean;
+  // Preview only: no hint toolbar, cells don't take input.
+  readonly?: boolean;
 }
 
 // The hint affordance's view model: the next cell to fill (its digit is never shown),
@@ -46,10 +51,11 @@ function notesFromInitial(initial: Record<string, number[]> | undefined, max: nu
   return map;
 }
 
-export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate }: SudokuBoardProps) {
+export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
   const isMobile = useIsMobile();
   const n = roomWidth * roomHeight;
-  const dims = useMemo(() => ({ roomWidth, roomHeight, size: n }), [roomWidth, roomHeight, n]);
+  const rooms = useMemo(() => (edges ? zigzagRooms(edges) : undefined), [edges]);
+  const dims = useMemo(() => ({ roomWidth, roomHeight, size: n, rooms }), [roomWidth, roomHeight, n, rooms]);
   // Above 9x9, digits come from a number pad (desktop too) and typed multi-digit keys.
   const big = n > 9;
   const idToKey = (id: number) => `${id % n},${Math.floor(id / n)}`;
@@ -130,15 +136,16 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
       setHint({ kind: "message", text: "Fix the conflicting cells first — hints assume your entries are correct." });
       return;
     }
-    const canon = { room_width: roomWidth, room_height: roomHeight, hints };
-    const step = nextPlacement(1, canon, userValues);
+    const step = edges
+      ? nextPlacement(52, { hints, edges }, userValues)
+      : nextPlacement(1, { room_width: roomWidth, room_height: roomHeight, hints }, userValues);
     if (step?.placement) {
       setHint({ kind: "cell", cellId: step.placement.cell });
       return;
     }
     const complete = hints.every((row, r) => row.every((v, c) => v > 0 || (userValues[`${c},${r}`] ?? 0) > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflictCells, hints, roomWidth, roomHeight, userValues]);
+  }, [conflictCells, hints, edges, roomWidth, roomHeight, userValues]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -233,7 +240,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
   }, [activeCell, activeHasAnswer, big, typeKey, enterValue, clearValue]);
 
   function handleCellClick(key: string) {
-    if (hintCells.has(key)) return;
+    if (readonly || hintCells.has(key)) return;
     setActiveCell((prev) => (prev === key ? null : key));
   }
 
@@ -241,7 +248,34 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
   const stroke = (i: number, room: number) =>
     i === 0 || i === n ? THICK : i % room === 0 ? MEDIUM : THIN;
   const gridLines: JSX.Element[] = [];
-  for (let i = 0; i <= n; i++) {
+  if (rooms) {
+    // Zigzag: thin lines per cell edge, room walls (where the rooms differ) thick, and
+    // the walls drawn last so they sit on top.
+    const walls: JSX.Element[] = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (r < n - 1) {
+          const wall = rooms[r][c] !== rooms[r + 1][c];
+          (wall ? walls : gridLines).push(
+            <line key={`eh-${r}-${c}`} x1={c * CELL_SIZE} y1={(r + 1) * CELL_SIZE} x2={(c + 1) * CELL_SIZE} y2={(r + 1) * CELL_SIZE}
+              stroke="black" strokeWidth={wall ? THICK : THIN} strokeLinecap="square" />
+          );
+        }
+        if (c < n - 1) {
+          const wall = rooms[r][c] !== rooms[r][c + 1];
+          (wall ? walls : gridLines).push(
+            <line key={`ev-${r}-${c}`} x1={(c + 1) * CELL_SIZE} y1={r * CELL_SIZE} x2={(c + 1) * CELL_SIZE} y2={(r + 1) * CELL_SIZE}
+              stroke="black" strokeWidth={wall ? THICK : THIN} strokeLinecap="square" />
+          );
+        }
+      }
+    }
+    gridLines.push(...walls);
+    gridLines.push(
+      <rect key="frame" x={0} y={0} width={n * CELL_SIZE} height={n * CELL_SIZE} fill="none" stroke="black" strokeWidth={THICK} />
+    );
+  }
+  for (let i = 0; !rooms && i <= n; i++) {
     gridLines.push(
       <line
         key={`h-${i}`}
@@ -273,7 +307,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
 
   return (
     <div style={{ maxWidth: width, width: "100%", paddingBottom: showPad ? padRows * 42 + 24 : 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+      {!readonly && <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
         <button
           onClick={requestHint}
           style={{
@@ -304,7 +338,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
             Clear hint
           </button>
         )}
-      </div>
+      </div>}
 
       {hint && (
         <div
@@ -431,7 +465,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, init
                 width={CELL_SIZE}
                 height={CELL_SIZE}
                 fill="transparent"
-                style={{ cursor: isHint ? "default" : "pointer" }}
+                style={{ cursor: isHint || readonly ? "default" : "pointer" }}
                 onMouseEnter={() => { if (!activeCell) setHoveredCell(key); }}
                 onMouseLeave={() => { if (!activeCell) setHoveredCell(null); }}
                 onClick={() => handleCellClick(key)}

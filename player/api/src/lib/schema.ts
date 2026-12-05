@@ -50,6 +50,7 @@ import halfFullPaintSchema from "../../../../schemas/canon/half-full-paint.json"
 import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
+import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 
 const ajv = new Ajv();
 
@@ -105,6 +106,7 @@ const validators: Record<number, ValidateFunction> = {
   49: ajv.compile(melonPieSchema),
   50: ajv.compile(tetroChainKSchema),
   51: ajv.compile(chainBlockSchema),
+  52: ajv.compile(zigzagSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -418,6 +420,21 @@ const semanticChecks: Record<number, (data: any) => void> = {
         if (prev) throw new Error(`Invalid country road: two numbers in one room (${prev} and R${r + 1}C${c + 1})`);
         numbered.set(room[r][c], `R${r + 1}C${c + 1}`);
       }
+    }
+  },
+  // Zigzag Sudoku: every wall separates two rooms, and the walls make exactly nine rooms of
+  // nine cells. Mirrors zigzagSudokuFormatProblems in
+  // frontend/src/components/zigzagSudokuRules.ts.
+  52: (data: { hints: number[][]; edges: { h: number[][]; v: number[][] } }) => {
+    const { h, v } = data.edges;
+    checkRoomWalls("zigzag sudoku", 9, 9, h, v);
+    const room = roomIds(9, 9, h, v);
+    const sizes = new Map<number, number>();
+    for (const line of room) for (const id of line) sizes.set(id, (sizes.get(id) ?? 0) + 1);
+    if (sizes.size !== 9 || [...sizes.values()].some((n) => n !== 9)) {
+      throw new Error(
+        `Invalid zigzag sudoku: the walls must make 9 rooms of 9 cells (got room sizes ${[...sizes.values()].join(", ")})`
+      );
     }
   },
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in

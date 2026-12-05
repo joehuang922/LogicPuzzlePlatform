@@ -481,7 +481,7 @@ function QuestionForm({
       const typeId = Number(puzzleType);
       let w: number | undefined;
       let h: number | undefined;
-      if (typeId === 1 || typeId === 29) {
+      if (typeId === 1 || typeId === 29 || typeId === 52) {
         w = 9;
         h = 9;
       } else if (typeId === 2 && canon.subboards) {

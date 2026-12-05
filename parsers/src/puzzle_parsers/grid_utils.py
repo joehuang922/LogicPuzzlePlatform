@@ -994,6 +994,12 @@ def _border_follow_ink(proj: NDArray, lines: list[int]) -> list[int]:
     The warp puts the board's outer edge at the image edge, but the thick
     border line's centre sits a few px inside it; detectors that sample walls
     or crop edge cells want the centre (peak detection used to find it).
+
+    When the warp cut the border off (its ink sits at or past the image edge,
+    so the adaptive threshold sees no line there) the strongest row inward is
+    no line at all but the tops of the first row's clues (zigzag sudoku board
+    1 put its top line 0.1 cell low and the crop cut an 8 into a 6). A peak
+    under half the strongest line's ink is not the border: keep the edge.
     """
     if len(lines) < 3:
         return lines
@@ -1001,9 +1007,19 @@ def _border_follow_ink(proj: NDArray, lines: list[int]) -> list[int]:
     tol = max(1, int(round(pitch * _FOLLOW_INK_FRAC)))
     smooth = np.convolve(proj, np.ones(3) / 3, "same")
     n = len(smooth)
+    floor = _BORDER_MIN_INK * float(smooth.max())
     first = int(np.argmax(smooth[: tol + 1]))
+    if smooth[first] < floor:
+        first = lines[0]
     last = n - 1 - tol + int(np.argmax(smooth[n - 1 - tol:]))
+    if smooth[last] < floor:
+        last = lines[-1]
     return [first, *lines[1:-1], last]
+
+
+# A border line's ink, as a fraction of the strongest line's, below which
+# ``_border_follow_ink`` keeps the image edge instead.
+_BORDER_MIN_INK = 0.5
 
 
 def uniform_grid(span: int, count: int) -> list[int]:

@@ -10,6 +10,11 @@ export interface SudokuSize {
   roomHeight: number;
   /** N: rows, columns, cells per room and the largest digit. */
   size: number;
+  /**
+   * Irregular rooms (zigzag sudoku): room id per cell, `[row][col]`. When set it replaces
+   * the roomWidth x roomHeight boxes as the room units.
+   */
+  rooms?: number[][];
 }
 
 export function sudokuSize(canon: { room_width?: number; room_height?: number }): SudokuSize {
@@ -27,7 +32,7 @@ export const SUDOKU_SIZES: { label: string; roomWidth: number; roomHeight: numbe
 ];
 
 /** Per cell key, every other cell sharing its row, column or room. */
-export function peerMap({ roomWidth, roomHeight, size: n }: SudokuSize): Map<string, Set<string>> {
+export function peerMap({ roomWidth, roomHeight, size: n, rooms }: SudokuSize): Map<string, Set<string>> {
   const map = new Map<string, Set<string>>();
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
@@ -36,12 +41,8 @@ export function peerMap({ roomWidth, roomHeight, size: n }: SudokuSize): Map<str
         if (k !== col) peers.add(`${k},${row}`);
         if (k !== row) peers.add(`${col},${k}`);
       }
-      const r0 = Math.floor(row / roomHeight) * roomHeight;
-      const c0 = Math.floor(col / roomWidth) * roomWidth;
-      for (let r = r0; r < r0 + roomHeight; r++) {
-        for (let c = c0; c < c0 + roomWidth; c++) {
-          if (r !== row || c !== col) peers.add(`${c},${r}`);
-        }
+      for (const [r, c] of roomCells({ roomWidth, roomHeight, size: n, rooms }, row, col)) {
+        if (r !== row || c !== col) peers.add(`${c},${r}`);
       }
       map.set(`${col},${row}`, peers);
     }
@@ -49,9 +50,39 @@ export function peerMap({ roomWidth, roomHeight, size: n }: SudokuSize): Map<str
   return map;
 }
 
+/** The [row, col] cells of the room holding (row, col). */
+function roomCells({ roomWidth, roomHeight, size: n, rooms }: SudokuSize, row: number, col: number): [number, number][] {
+  const cells: [number, number][] = [];
+  if (rooms) {
+    const id = rooms[row]?.[col];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (rooms[r]?.[c] === id) cells.push([r, c]);
+    return cells;
+  }
+  const r0 = Math.floor(row / roomHeight) * roomHeight;
+  const c0 = Math.floor(col / roomWidth) * roomWidth;
+  for (let r = r0; r < r0 + roomHeight; r++) for (let c = c0; c < c0 + roomWidth; c++) cells.push([r, c]);
+  return cells;
+}
+
+/** Each room's [row, col] cells: the boxes, or the irregular rooms when `rooms` is set. */
+export function roomUnits(dims: SudokuSize): [number, number][][] {
+  const units = new Map<string, [number, number][]>();
+  for (let r = 0; r < dims.size; r++) {
+    for (let c = 0; c < dims.size; c++) {
+      const id = dims.rooms
+        ? `${dims.rooms[r]?.[c]}`
+        : `${Math.floor(r / dims.roomHeight)},${Math.floor(c / dims.roomWidth)}`;
+      const unit = units.get(id) ?? [];
+      unit.push([r, c]);
+      units.set(id, unit);
+    }
+  }
+  return [...units.values()];
+}
+
 /** Keys of cells whose digit repeats in a row, column or room. */
 export function conflictCells(dims: SudokuSize, grid: number[][]): Set<string> {
-  const { roomWidth, roomHeight, size: n } = dims;
+  const { size: n } = dims;
   const conflicts = new Set<string>();
   const check = (cells: [number, number][]) => {
     const seen = new Map<number, string[]>();
@@ -68,13 +99,7 @@ export function conflictCells(dims: SudokuSize, grid: number[][]): Set<string> {
     check(Array.from({ length: n }, (_, k) => [i, k] as [number, number]));
     check(Array.from({ length: n }, (_, k) => [k, i] as [number, number]));
   }
-  for (let r0 = 0; r0 < n; r0 += roomHeight) {
-    for (let c0 = 0; c0 < n; c0 += roomWidth) {
-      const cells: [number, number][] = [];
-      for (let r = r0; r < r0 + roomHeight; r++) for (let c = c0; c < c0 + roomWidth; c++) cells.push([r, c]);
-      check(cells);
-    }
-  }
+  for (const cells of roomUnits(dims)) check(cells);
   return conflicts;
 }
 

@@ -19,6 +19,8 @@ import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.SudokuHinter
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuHinter
+import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
+import com.puzzleplatform.player.puzzle.ZigzagSudokuHinter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,7 +198,7 @@ class PlayViewModel(
 
     /**
      * Compute and show the next offline hint for Sudoku (type 1), combo sudoku (type 2),
-     * unequal sudoku (type 29) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
+     * unequal sudoku (type 29), zigzag sudoku (type 52) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
      * out (never the digit); Nonogram points at a line. No-op for types without a hinter.
      */
     fun requestHint() {
@@ -209,6 +211,7 @@ class PlayViewModel(
             SudokuEngine.puzzleType -> SudokuEngine
             ComboSudokuEngine.puzzleType -> ComboSudokuEngine
             UnequalSudokuEngine.puzzleType -> UnequalSudokuEngine
+            ZigzagSudokuEngine.puzzleType -> ZigzagSudokuEngine
             else -> return
         }
         val values = _state.value.userValues
@@ -218,6 +221,7 @@ class PlayViewModel(
         val conflicts = when (engine) {
             SudokuEngine -> SudokuEngine.findConflicts(puzzle, values)
             ComboSudokuEngine -> ComboSudokuEngine.findConflicts(puzzle, values)
+            ZigzagSudokuEngine -> ZigzagSudokuEngine.findConflicts(puzzle, values)
             else -> UnequalSudokuEngine.findConflicts(puzzle, values)
         }
         if (conflicts.isNotEmpty()) {
@@ -234,6 +238,8 @@ class PlayViewModel(
                     ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
             }
             ComboSudokuEngine -> ComboSudokuHinter.nextCell(puzzle, values)
+            ZigzagSudokuEngine -> ZigzagSudokuHinter.nextPlacement(puzzle, values)?.placement
+                ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
             else -> UnequalSudokuHinter.nextPlacement(puzzle, values)?.placement
                 ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
         }

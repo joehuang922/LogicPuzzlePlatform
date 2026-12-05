@@ -103,6 +103,7 @@ import com.puzzleplatform.player.ui.board.SlitherlinkBoard
 import com.puzzleplatform.player.ui.board.ComboSudokuBoard
 import com.puzzleplatform.player.ui.board.SudokuBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuBoard
+import com.puzzleplatform.player.ui.board.ZigzagSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
 import com.puzzleplatform.player.ui.board.KuralinBoard
@@ -198,10 +199,10 @@ fun PlayScreen(
                         onDismiss = { vm.selectCell(null) },
                     )
                 } else {
-                    // Only the sudokus (types 1, 2, 29) offer pencil-mark notes; a cell
+                    // Only the sudokus (types 1, 2, 29, 52) offer pencil-mark notes; a cell
                     // that already holds a committed answer can't take notes, so disable
                     // the toggle.
-                    val notesEnabled = type == 1 || type == 2 || type == 29
+                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52
                     val cellHasAnswer = (state.userValues[selected] ?: 0) > 0
                     // A sudoku above 9x9 takes digits up to N (16-30); the bar becomes a
                     // pad of 1..N, marking the selected cell's pencil marks in note mode.
@@ -404,6 +405,18 @@ fun PlayScreen(
                                 29 -> {
                                     val h = state.hint
                                     UnequalSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                52 -> {
+                                    val h = state.hint
+                                    ZigzagSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,

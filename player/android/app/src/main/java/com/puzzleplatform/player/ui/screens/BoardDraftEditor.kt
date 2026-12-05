@@ -67,6 +67,7 @@ import com.puzzleplatform.player.ui.board.SlitherlinkMiniBoard
 import com.puzzleplatform.player.ui.board.SudokuBoard
 import com.puzzleplatform.player.ui.board.SudokuMiniBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuMiniBoard
+import com.puzzleplatform.player.ui.board.ZigzagSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.TentaishowMiniBoard
 import com.puzzleplatform.player.ui.board.YajilinMiniBoard
 
@@ -463,6 +464,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(unequalSudoku = t(it.unequalSudoku)) } },
         )
+        AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuEditor(
+            draft = board.zigzagSudoku,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(zigzagSudoku = t(it.zigzagSudoku)) } },
+        )
         AuthoringType.HITORI -> ClueGridEditor(
             authoring = HitoriAuthoring,
             draft = board.hitori,
@@ -572,5 +579,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
             TentaishowMiniBoard(draft = board.tentaishow, hasProblems = hasProblems, size = size)
         AuthoringType.UNEQUAL_SUDOKU ->
             UnequalSudokuMiniBoard(draft = board.unequalSudoku, hasProblems = hasProblems, size = size)
+        AuthoringType.ZIGZAG_SUDOKU ->
+            ZigzagSudokuMiniBoard(draft = board.zigzagSudoku, hasProblems = hasProblems, size = size)
     }
 }

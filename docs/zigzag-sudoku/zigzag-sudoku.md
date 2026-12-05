@@ -2,7 +2,7 @@
 
 **Puzzle Type ID:** 52
 
-Japanese name: ジグザグナンプレ.
+Japanese name: ジグザグ数独.
 
 ## Question structure description
 
@@ -62,7 +62,8 @@ Sample board 1 (Question 179):
   walls split the board into exactly 9 rooms of exactly 9 cells each, and every wall
   separates two different rooms (no dangling wall segment inside a room).
 
-This sample has exactly one solution (checked by brute force).
+This sample has exactly one solution (checked by brute force). All three samples are
+pinned as `zigzag-sudoku-board-{1,2,3}.canon.json`; each has exactly one solution.
 
 ### Sample images
 
@@ -131,6 +132,10 @@ Same as sudoku:
 - The sudoku board look, with the 3x3 box lines replaced by the room walls: thin grid
   lines everywhere, thick lines on room walls and the perimeter. White cells.
 - Givens bold black, player digits grey (same as sudoku).
+- Implementation: `ZigzagSudokuBoard.tsx` is `SudokuBoard` with `edges`; the rooms
+  (`zigzagRooms` from `@puzzle/solver`) replace the boxes in `sudokuRules` (peers,
+  conflicts) and the hint asks the solver for type 52. Format problems and the room map
+  for the editor are in `zigzagSudokuRules.ts`.
 
 ### Progress calculation
 
@@ -144,6 +149,11 @@ The sudoku-family ladder runs over a 9x9 geometry whose box units are the rooms
 (a `jigsaw` geometry in `plugins/sudoku/units.ts`): singles, locked candidates
 (pointing/claiming between rooms and lines), naked pairs, contradiction. `solution_repr`
 is `{ hints }`, as sudoku, which drives the on-track check on web and Android.
+The gate model is the shared `UnitModel` (`plugins/sudoku/unitModel.ts`, also behind
+unequal sudoku) over that geometry. All three samples prove unique and play from empty
+to solved by hints alone (`model.test.ts`); Android's `ZigzagSudokuHinter` replays the
+TS sequence on all three (`ZigzagSudokuHinterTest`, fixture
+`zigzag_sudoku_hints.txt`).
 
 ## Puzzle Editor
 
@@ -173,6 +183,13 @@ is `{ hints }`, as sudoku, which drives the on-track check on web and Android.
   zero.
 - Validates: 9x9 hints 0-9, `edges.h` 8x9 and `edges.v` 9x8 of 0/1. A misread wall shows
   as a format problem in the editor.
+- On all three photos the warp cuts the board's top border off: the adaptive threshold
+  sees no line at the image edge, and the shared `_border_follow_ink` used to snap the
+  top line onto the first row's digit tops (0.1 cell low), so the OCR crop cut board 1's
+  top-left 8 into a 6. It now keeps the image edge when the inward peak has under half
+  a border line's ink (`grid_utils._BORDER_MIN_INK`), for every parser.
+- All three samples parse exactly (walls and givens) at full size and at the Android
+  upload size (2000px long side), pinned in `parsers/tests/test_zigzag_sudoku_parser.py`.
 
 ## Android
 

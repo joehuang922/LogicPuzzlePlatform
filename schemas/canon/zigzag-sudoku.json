@@ -1,0 +1,51 @@
+{
+  "title": "Zigzag Sudoku Canonical Representation",
+  "description": "9x9 sudoku whose 3x3 boxes are replaced by nine irregular rooms of 9 cells, outlined by thick walls. hints: 0 = empty, 1-9 = given. edges.h[r][c] = 1: wall between (r,c) and (r+1,c); edges.v[r][c] = 1: wall between (r,c) and (r,c+1). The board perimeter is an implicit wall.",
+  "type": "object",
+  "required": ["hints", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "minItems": 9,
+        "maxItems": 9
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "edges": {
+      "type": "object",
+      "required": ["h", "v"],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "8 x 9: h[r][c] = 1 is a wall between (r, c) and (r+1, c).",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0, "maximum": 1 },
+            "minItems": 9,
+            "maxItems": 9
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "v": {
+          "description": "9 x 8: v[r][c] = 1 is a wall between (r, c) and (r, c+1).",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0, "maximum": 1 },
+            "minItems": 8,
+            "maxItems": 8
+          },
+          "minItems": 9,
+          "maxItems": 9
+        }
+      }
+    }
+  }
+}

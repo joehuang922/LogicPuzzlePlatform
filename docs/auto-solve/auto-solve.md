@@ -195,9 +195,10 @@ VMTF decisions, EMA restarts, reason-side bumping, clause shrinking, tiered lear
 - The ladder is written over a unit geometry (`plugins/sudoku/units.ts`: cells, units,
   peers), not the 9x9 grid, so combo sudoku reuses it unchanged with its own geometry
   (`plugins/combo-sudoku/board.ts`), and unequal sudoku adds its signs to the 9x9
-  geometry (`withSigns`; `plugins/unequal-sudoku/board.ts`). Android mirrors this:
-  `UnitHinter` holds the ladder, `SudokuHinter`, `ComboSudokuHinter` and
-  `UnequalSudokuHinter` supply the geometry.
+  geometry (`withSigns`; `plugins/unequal-sudoku/board.ts`), and zigzag sudoku puts its
+  irregular rooms in as the box units (`plugins/zigzag-sudoku/board.ts`). Android mirrors
+  this: `UnitHinter` holds the ladder, `SudokuHinter`, `ComboSudokuHinter`,
+  `UnequalSudokuHinter` and `ZigzagSudokuHinter` supply the geometry.
 - Difficulty = max `depth` reached by `solve`-via-techniques (backtracking is the gate, not
   the difficulty measure).
 
@@ -224,7 +225,7 @@ validation_status VARCHAR(16) NULL    -- 'unique' | 'multiple' | 'none' | 'unsup
 | Ship solution | `PUZZLE_SELECT` + `mapRecord` in `puzzles.ts` | Include `solution_repr`, `validation_status` in the puzzle payload. |
 | Web hint UI | `player/frontend/src/renderers/sudoku.tsx` + `SudokuBoard.tsx` | "Hint" button → `nextHint(model, currentBoard)` → highlight `focusCells`, show `explanation`. Reuses existing `conflictCells` highlight machinery. |
 | Android hint | `SudokuEngine.kt` (+ board UI) | Port propagation + ladder; `nextHint` on device; reveal via shipped `solution_repr`. |
-| On-track check | `player/frontend/src/utils/solutionCheck.ts` + Play page; Android `PuzzleEngine.matchesSolution` (`puzzle/SolutionCheck.kt`) + play-screen chip | Opt-in toggle beside Undo/Redo, for every type with a stored solution (sudoku, combo sudoku, nurimaze, nuritwin, norinori, hitori, heyawake, nurikabe, corner chain, akari, fillomino, pencils, shikaku, slitherlink, masyu, yajilin, ripple effect, nonogram, kakuro, LITS, zebra rope, slalom, unequal sudoku, picto link, tile paint, shakashaka, number link, choco banana): "✓ On track" while every mark the player made agrees with `solution_repr` (digits equal; fills/shades/lines on, crosses/marks off), "✗ Off track" otherwise. Never says which cell; the player steps back with Undo until it turns green. Hidden when the puzzle has no stored solution. A new solver type adds its case to both. |
+| On-track check | `player/frontend/src/utils/solutionCheck.ts` + Play page; Android `PuzzleEngine.matchesSolution` (`puzzle/SolutionCheck.kt`) + play-screen chip | Opt-in toggle beside Undo/Redo, for every type with a stored solution (sudoku, combo sudoku, nurimaze, nuritwin, norinori, hitori, heyawake, nurikabe, corner chain, akari, fillomino, pencils, shikaku, slitherlink, masyu, yajilin, ripple effect, nonogram, kakuro, LITS, zebra rope, slalom, unequal sudoku, zigzag sudoku, picto link, tile paint, shakashaka, number link, choco banana): "✓ On track" while every mark the player made agrees with `solution_repr` (digits equal; fills/shades/lines on, crosses/marks off), "✗ Off track" otherwise. Never says which cell; the player steps back with Undo until it turns green. Hidden when the puzzle has no stored solution. A new solver type adds its case to both. |
 | Backfill | `player/api/src/lib/backfillSolver.ts`, run by the CLI `scripts/backfill-solver.ts` and by the `SolverBackfillHandler` Lambda that `deploy.yml` invokes after every deploy (`--commit --only-missing`) | Iterate registered types; write `validation_status` + `solution_repr`. A newly registered solver's existing puzzles are classified on the deploy that ships it. Puzzles stuck at `unknown` (timed out) are retried on demand by the manual **Solver rerun** workflow (`solver-rerun.yml`: optional puzzle type, per-puzzle budget), which invokes the same Lambda with `retryUnknown` and resumes it by cursor until done. The post-deploy call does **not** retry `unknown` rows. A write lands only if the row still holds the canon and verdict the run read (an edit saved during a long search keeps its own verdict). |
 | Editorial review | `player/frontend/src/pages/Admin.tsx` | Filter/flag list on `validation_status IN ('multiple','none')`. |
 

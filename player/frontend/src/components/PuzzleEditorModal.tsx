@@ -31,6 +31,7 @@ import HitoriEditor from "./HitoriEditor";
 import PictoLinkEditor from "./PictoLinkEditor";
 import KuralinEditor from "./KuralinEditor";
 import UnequalSudokuEditor from "./UnequalSudokuEditor";
+import ZigzagSudokuEditor from "./ZigzagSudokuEditor";
 import CornerChainEditor from "./CornerChainEditor";
 import SinkaminoEditor from "./SinkaminoEditor";
 import BalanceLinkEditor from "./BalanceLinkEditor";
@@ -62,7 +63,7 @@ export const EDITOR_TYPE_NAMES = [
   "tentaishow", "heyawake", "shikaku", "norinori", "nurikabe", "ripple-effect",
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
-  "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block",
+  "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -134,6 +135,7 @@ function CanonEditor({
     case "melon-pie": return <MelonPieEditor initialJson={canonRepr} onChange={onChange} />;
     case "tetro-chain-k": return <TetroChainKEditor initialJson={canonRepr} onChange={onChange} />;
     case "chain-block": return <ChainBlockEditor initialJson={canonRepr} onChange={onChange} />;
+    case "zigzag-sudoku": return <ZigzagSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     default: return null;
   }
 }

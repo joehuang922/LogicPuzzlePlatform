@@ -61,6 +61,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(29, { hints: [] }, { grid: sol }), {})).toBeNull();
   });
 
+  it("zigzag sudoku: digits must match the stored 9x9", () => {
+    const sol = sudokuGrid();
+    const p = puzzle(52, { hints: [], edges: { h: [], v: [] } }, { hints: sol });
+    expect(matchesSolution(p, { "4,7": sol[7][4], "n:0,0:5": 1 })).toBe(true);
+    expect(matchesSolution(p, { "4,7": (sol[7][4] % 9) + 1 })).toBe(false);
+  });
+
   it("combo sudoku: a global cell is checked against the board covering it", () => {
     // Boards at (0,0) and (2,2) sharing one room, both cut from one global pattern so
     // the shared cells agree (the check compares digits; it doesn't re-validate).

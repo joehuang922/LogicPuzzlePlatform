@@ -29,6 +29,7 @@ import { tilePaintPlugin } from "./plugins/tile-paint";
 import { shakashakaPlugin } from "./plugins/shakashaka";
 import { numberLinkPlugin } from "./plugins/number-link";
 import { chocoBananaPlugin } from "./plugins/choco-banana";
+import { zigzagSudokuPlugin } from "./plugins/zigzag-sudoku";
 
 // A registered plugin with its type parameters erased. The registry is the boundary where
 // per-type Canon/Board/Solution shapes meet the generic drivers, so `any` here is
@@ -74,6 +75,7 @@ register(tilePaintPlugin);
 register(shakashakaPlugin);
 register(numberLinkPlugin);
 register(chocoBananaPlugin);
+register(zigzagSudokuPlugin);
 
 export function getPlugin(puzzleType: number): AnyPlugin | undefined {
   return registry.get(puzzleType);
