@@ -91,6 +91,40 @@ At least one thick border exists AND all rules above are satisfied for every roo
 - Recognizes numbers in cells via EasyOCR or contour-based heuristic fallback.
 - Validates that all cells are [color, number] pairs with color in {0, 1} and number >= 0.
 
+## Solver
+
+`player/solver/src/plugins/double-choco` proves uniqueness at create/edit (the auto-solve
+gate) and stores the solution (the borders, as the answer's `{grids: {h, v}}`) for the
+on-track check. It searches over rooms, not cells or edges:
+
+- **Rooms.** A cell's candidate rooms are a connected half of its colour plus a congruent
+  half (any of the 8 rotations / reflections) of the other colour touching it, every clue
+  in either half equal to the half size. The halves grow in lockstep: for each symmetry
+  and each possible image of the cell, a cell joins one half only together with its image
+  in the other, so a shape with no mate is cut early (`model.ts`, `roomsOf`).
+- **Lists.** Every clue cell keeps its list of rooms, enumerated once (capped at a
+  million steps, so a big clue in a big one-colour area waits until the board around it
+  fills in) and inherited by each child minus the rooms that overlap the placed one,
+  through a cell-to-room index. A list with one room places it, an empty one is a
+  contradiction. The first free cell in reading order gets a list too (of rooms after it),
+  so unclued areas are covered.
+- **Areas.** Every connected area of free cells must hold as many white as grey cells and
+  at least N of each for a clue N in it; a room that would leave an unbalanced area next to
+  it never enters a list.
+- **Search** (`search.ts`): failed-room probing at every node (each clue cell with at most
+  50 rooms tries each room and drops the ones that propagate to a contradiction), then
+  each connected free area is solved on its own and the counts multiplied; inside one
+  area, branch on the cell with the shortest list.
+
+Verified against brute force (every partition into valid rooms) on 400 random boards of
+up to 12 cells. The 13 production boards up to 16x16 are all unique: the 10x10s in under
+0.1 s, the 16x16s in under 0.2 s except `39e618ef` (several 15 and 17 clues, about 1.4 s:
+its clue cells hold up to 19,000 rooms each). The 50x64 magazine board (`195d2e83`) is
+not settled: deduction and probing fill about two thirds of it and every small area
+left solves at once, but one area of about 850 cells still runs past 10 minutes, so it
+stays "unknown" (it may also hold a misread clue). The deadline is checked inside room
+enumeration, probing and propagation, so the gate stops on time on such a board.
+
 # Misc
 
 ## Coordinate convention

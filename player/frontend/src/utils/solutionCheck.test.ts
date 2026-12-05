@@ -166,6 +166,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(40, canon, { shaded: [[1, 0], [1, 1]] }), {})).toBeNull();
   });
 
+  it("double choco: placed borders must be room borders of the solution", () => {
+    const canon = { cells: [[[0, 0], [1, 0]], [[0, 0], [1, 0]]] };
+    // Two rooms: the top row and the bottom row.
+    const p = puzzle(4, canon, { grids: { h: [[1, 1]], v: [[0], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 1, "v:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:1,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(4, canon, { grids: { h: [[1, 1]] } }), {})).toBeNull();
+  });
+
   it("choco banana: shaded cells on, banana marks off the stored shading", () => {
     const p = puzzle(16, { cells: [[1, 0], [0, 0]] }, { states: [[1, 0], [0, 0]] });
     expect(matchesSolution(p, { "c:0,0": 1, "c:1,0": 2, "c:0,1": 0 })).toBe(true);

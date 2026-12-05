@@ -189,6 +189,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `double choco placed borders against the stored rooms`() {
+        val canon = """{"cells":[[[0,0],[1,0]],[[0,0],[1,0]]]}"""
+        val p = puzzle(4, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")
+        assertEquals(true, DoubleChocoEngine.matchesSolution(p, mapOf("h:0,0" to 1, "h:0,1" to 1, "v:0,0" to 0)))
+        assertEquals(false, DoubleChocoEngine.matchesSolution(p, mapOf("v:1,0" to 1)))
+        assertNull(DoubleChocoEngine.matchesSolution(puzzle(4, canon, """{"grids":{"h":[[1,1]]}}"""), emptyMap()))
+    }
+
+    @Test
     fun `choco banana shaded cells and banana marks against the stored grid`() {
         val p = puzzle(16, """{"cells":[[1,0],[0,0]]}""", """{"states":[[1,0],[0,0]]}""")
         assertEquals(true, ChocoBananaEngine.matchesSolution(p, mapOf("c:0,0" to 1, "c:1,0" to 2)))
