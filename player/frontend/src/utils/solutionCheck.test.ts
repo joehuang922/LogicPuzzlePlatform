@@ -61,6 +61,23 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(29, { hints: [] }, { grid: sol }), {})).toBeNull();
   });
 
+  it("unequal sudoku: a 6x6 mini checks against its 6x6 solution", () => {
+    const sol = [
+      [4, 2, 5, 3, 6, 1],
+      [2, 4, 6, 1, 3, 5],
+      [3, 1, 4, 5, 2, 6],
+      [6, 3, 1, 2, 5, 4],
+      [5, 6, 2, 4, 1, 3],
+      [1, 5, 3, 6, 4, 2],
+    ];
+    const hints = sol.map((row) => row.map(() => 0));
+    const p = puzzle(29, { boxes: false, hints, right: [], down: [] }, { hints: sol });
+    expect(matchesSolution(p, { "5,5": 2 })).toBe(true);
+    expect(matchesSolution(p, { "5,5": 3 })).toBe(false);
+    // A 9x9 solution doesn't fit a 6x6 canon.
+    expect(matchesSolution(puzzle(29, { boxes: false, hints, right: [], down: [] }, { hints: sudokuGrid() }), {})).toBeNull();
+  });
+
   it("zigzag sudoku: digits must match the stored 9x9", () => {
     const sol = sudokuGrid();
     const p = puzzle(52, { hints: [], edges: { h: [], v: [] } }, { hints: sol });

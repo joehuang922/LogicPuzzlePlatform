@@ -1,13 +1,17 @@
 // Print-style "gap grid" layout shared by sudoku variants whose clues sit between
 // neighbouring cells (unequal sudoku, and later variants): each cell is a separate
-// outlined square, the clue lives in the gap between two squares, and each 3x3 box
-// sits on a tinted backing plate (checkerboard of two tints) so boxes read as groups.
+// outlined square, the clue lives in the gap between two squares, and each box sits on
+// a tinted backing plate (checkerboard of two tints) so boxes read as groups. Any N x N
+// board (the 9x9, 6x6 minis, ...) with boxes of any rectangle, or none.
+
+import type { SudokuDims } from "@puzzle/solver";
 
 export const GAP_CELL = 40;
 export const GAP = 16;
 export const PITCH = GAP_CELL + GAP;
-// Size of the 9x9 board, from the first cell's outer edge to the last cell's.
-export const GAP_BOARD = 9 * GAP_CELL + 8 * GAP;
+
+/** Size of an N x N board, from the first cell's outer edge to the last cell's. */
+export const gapBoard = (n: number) => n * GAP_CELL + (n - 1) * GAP;
 
 export const cellX = (col: number) => col * PITCH;
 export const cellY = (row: number) => row * PITCH;
@@ -19,16 +23,35 @@ export const cellCy = (row: number) => row * PITCH + GAP_CELL / 2;
 const BOX_TINTS = ["#c9b8cf", "#f5f2f6"];
 const PLATE_MARGIN = GAP / 2;
 
-/** Tinted backing plates for the nine 3x3 boxes. Plates meet in the middle of the
- * gap between boxes; neighbouring plates differ in tint. */
-export function BoxPlates() {
+/** Tinted backing plates for the board's boxes. Plates meet in the middle of the gap
+ * between boxes; neighbouring plates differ in tint. A boxless board gets one light
+ * plate, so it reads as one board with no groups. */
+export function BoxPlates({ dims }: { dims: SudokuDims }) {
+  const n = dims.size;
+  const board = gapBoard(n);
+  if (!dims.boxes) {
+    return (
+      <g pointerEvents="none">
+        <rect
+          x={-PLATE_MARGIN}
+          y={-PLATE_MARGIN}
+          width={board + 2 * PLATE_MARGIN}
+          height={board + 2 * PLATE_MARGIN}
+          fill={BOX_TINTS[1]}
+        />
+      </g>
+    );
+  }
+  const { roomWidth: w, roomHeight: h } = dims;
+  const across = n / w;
+  const down = n / h;
   const plates: JSX.Element[] = [];
-  for (let br = 0; br < 3; br++) {
-    for (let bc = 0; bc < 3; bc++) {
-      const x = bc === 0 ? -PLATE_MARGIN : cellX(bc * 3) - GAP / 2;
-      const y = br === 0 ? -PLATE_MARGIN : cellY(br * 3) - GAP / 2;
-      const x2 = bc === 2 ? GAP_BOARD + PLATE_MARGIN : cellX(bc * 3 + 3) - GAP / 2;
-      const y2 = br === 2 ? GAP_BOARD + PLATE_MARGIN : cellY(br * 3 + 3) - GAP / 2;
+  for (let br = 0; br < down; br++) {
+    for (let bc = 0; bc < across; bc++) {
+      const x = bc === 0 ? -PLATE_MARGIN : cellX(bc * w) - GAP / 2;
+      const y = br === 0 ? -PLATE_MARGIN : cellY(br * h) - GAP / 2;
+      const x2 = bc === across - 1 ? board + PLATE_MARGIN : cellX(bc * w + w) - GAP / 2;
+      const y2 = br === down - 1 ? board + PLATE_MARGIN : cellY(br * h + h) - GAP / 2;
       plates.push(
         <rect
           key={`plate-${br}-${bc}`}

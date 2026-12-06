@@ -44,6 +44,40 @@ class UnequalSudokuAuthoringTest {
     }
 
     @Test
+    fun `a boxless 6x6 round-trips with its shape`() {
+        val mini = UnequalSudokuEngineTest.sampleCanon(3)
+        val draft = UnequalSudokuAuthoring.draftFromCanon(mini)
+        assertEquals(6, draft.size)
+        assertEquals(false, draft.dims.boxes)
+        assertEquals(5, draft.right[0].size)
+        assertEquals(5, draft.down.size)
+        assertEquals(mini, UnequalSudokuAuthoring.canonFromDraft(draft))
+        val board = BoardDraft.fromCanon(AuthoringType.UNEQUAL_SUDOKU, mini).toCanon(AuthoringType.UNEQUAL_SUDOKU)
+        assertEquals(CanonBoard(mini, 6, 6), board)
+        assertTrue(UnequalSudokuAuthoring.problems(draft).isEmpty())
+    }
+
+    @Test
+    fun `a mini can take boxes`() {
+        val draft = UnequalSudokuAuthoring.draftFromCanon(UnequalSudokuEngineTest.sampleCanon(3))
+        val options = UnequalSudokuAuthoring.boxOptions(6)
+        assertEquals(listOf(SudokuEngine.Dims.boxless(6), SudokuEngine.Dims(3, 2), SudokuEngine.Dims(2, 3)), options)
+        val boxed = UnequalSudokuAuthoring.setBoxes(draft, SudokuEngine.Dims(3, 2))
+        val canon = UnequalSudokuAuthoring.canonFromDraft(boxed)
+        assertEquals(null, canon["boxes"])
+        assertEquals("3", canon["room_width"].toString())
+        assertEquals("2", canon["room_height"].toString())
+        // A given repeating in a box (not a row or column) is a box repeat now.
+        val repeated = UnequalSudokuAuthoring.setGiven(boxed, "1,0", 4)
+        assertTrue(UnequalSudokuAuthoring.problems(repeated)[0].endsWith("in a row, column or box (red on the board)."))
+        // Boxes of the wrong size are refused.
+        assertEquals(draft, UnequalSudokuAuthoring.setBoxes(draft, SudokuEngine.Dims()))
+        // A 9x9 offers none or 3x3; a prime size only none.
+        assertEquals(listOf(SudokuEngine.Dims.boxless(9), SudokuEngine.Dims()), UnequalSudokuAuthoring.boxOptions(9))
+        assertEquals(listOf(SudokuEngine.Dims.boxless(7)), UnequalSudokuAuthoring.boxOptions(7))
+    }
+
+    @Test
     fun `misreads are listed`() {
         val draft = UnequalSudokuAuthoring.draftFromCanon(canon)
         // A second 6 in row 0: both 6s repeat.

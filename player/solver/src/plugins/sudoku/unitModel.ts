@@ -2,8 +2,8 @@ import { Branch, ConstraintModel } from "../../types";
 import { Geometry } from "./units";
 import { propagateSingles } from "./techniques";
 
-const N = 9;
-const FULL = 0b1111111110; // bits 1..9 (bit v = digit v)
+/** Bits 1..n set (bit v = digit v). */
+const fullMask = (n: number) => 2 ** (n + 1) - 2;
 const isSingle = (mask: number) => mask !== 0 && (mask & (mask - 1)) === 0;
 const onlyValue = (mask: number) => 31 - Math.clz32(mask);
 
@@ -14,8 +14,8 @@ function valuesOf(mask: number): number[] {
 }
 
 /**
- * Gate model for a 9x9 sudoku-family board on any unit geometry (unequal sudoku's signs,
- * zigzag sudoku's rooms): bitmask domains closed under the hint ladder's propagation
+ * Gate model for an N x N sudoku-family board (N = the geometry's digit count) on any
+ * unit geometry (unequal sudoku's signs and optional boxes, zigzag sudoku's rooms): bitmask domains closed under the hint ladder's propagation
  * (naked and hidden singles, and bounds across every sign), so units and signs prune
  * together. Immutable: `assign` copies the domains.
  */
@@ -27,11 +27,12 @@ export class UnitModel implements ConstraintModel {
   ) {}
 
   static fromGeometry(geo: Geometry, hints: number[][]): UnitModel {
-    const domains = new Array<number>(N * N).fill(FULL);
+    const n = geo.digits;
+    const domains = new Array<number>(geo.size).fill(fullMask(n));
     let alive = true;
-    for (let id = 0; id < N * N; id++) {
-      const v = hints[Math.floor(id / N)]?.[id % N] ?? 0;
-      if (v < 0 || v > N) alive = false;
+    for (let id = 0; id < geo.size; id++) {
+      const v = hints[Math.floor(id / n)]?.[id % n] ?? 0;
+      if (v < 0 || v > n) alive = false;
       else if (v !== 0) domains[id] = 1 << v;
     }
     alive = alive && propagateSingles(geo, domains, domains.map((_, id) => id));
@@ -72,9 +73,10 @@ export class UnitModel implements ConstraintModel {
   }
 
   solution(): number[][] {
-    return Array.from({ length: N }, (_, r) =>
-      Array.from({ length: N }, (_, c) => {
-        const mask = this.domains[r * N + c];
+    const n = this.geo.digits;
+    return Array.from({ length: n }, (_, r) =>
+      Array.from({ length: n }, (_, c) => {
+        const mask = this.domains[r * n + c];
         return isSingle(mask) ? onlyValue(mask) : 0;
       })
     );

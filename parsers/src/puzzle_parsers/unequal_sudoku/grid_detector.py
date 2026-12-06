@@ -1,8 +1,9 @@
-"""Unequal sudoku board detection: a 9x9 lattice of separate squares.
+"""Unequal sudoku board detection: an N x N lattice of separate squares.
 
 The print draws no grid lines. Each cell is its own outlined square and the
 inequality signs sit in the gaps between them, so instead of tracing lines we
-find the squares themselves and fit the 9x9 lattice to them:
+find the squares themselves and fit the N x N lattice to them (N from 4 to 9:
+the standard 9x9, or a 6x6 mini):
 
 1. Every near-square closed contour is a candidate. An outline yields an inner
    and an outer contour; the cell is measured by the inner one, padded by the
@@ -12,10 +13,13 @@ find the squares themselves and fit the 9x9 lattice to them:
    agree on within a tolerance) wins; the answer strip, the 1-9 number bar and
    squares cut off at the page edge are a different size and drop out.
 3. Squares one pitch apart horizontally or vertically are lattice neighbours.
-   A walk over that graph gives each square integer lattice coordinates, and
-   the parser keeps the fully populated 9x9 window of the largest component.
-   Neighbouring boards on the same page are separate components (or, if they
-   ever join, a window with missing squares).
+   A walk over that graph gives each square integer lattice coordinates. A
+   board's side N is its component's shorter extent (capped at 9), and the
+   parser keeps the fully populated N x N window of the largest component.
+   The window must span the component's full height or width, so a board with
+   a square missing fails rather than reading as a smaller board. Neighbouring
+   boards on the same page are separate components (or, if they ever join, one
+   wider component whose shorter side is still the board's).
 
 Each square keeps its own measured bounds, so mild perspective and page curl in
 photos need no warp: every cell and gap is read where it actually is.
@@ -29,7 +33,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-SIZE = 9
+MIN_SIZE = 4
+MAX_SIZE = 9
 # Candidates within this fraction of the dominant size are board cells.
 _SIZE_TOL = 0.15
 # Lattice neighbours sit one pitch apart, within this fraction of the pitch.
@@ -67,6 +72,11 @@ class SquareLattice:
     cell_size: float
     pitch: float
 
+    @property
+    def size(self) -> int:
+        """N, the board's side."""
+        return len(self.cells)
+
     def quad(self) -> NDArray:
         """Board corners (tl, tr, br, bl) in image coordinates."""
         tl, tr = self.cells[0][0], self.cells[0][-1]
@@ -88,8 +98,9 @@ def find_squares(gray: NDArray) -> list[Square]:
     candidates: list[Square] = []
     for contour in contours:
         x, y, w, h = cv2.boundingRect(contour)
-        # A 9x9 board fills at most the page; a cell is at least ~1/80 of it.
-        if min(w, h) < span / 80 or max(w, h) > span / 9:
+        # A board fills at most the page; a cell is at least ~1/80 of it, and at
+        # most ~1/4 (a 4x4 mini filling the page).
+        if min(w, h) < span / 80 or max(w, h) > span / 4:
             continue
         if not 0.8 < w / h < 1.25:
             continue
@@ -133,13 +144,14 @@ def _dominant_size(squares: list[Square]) -> float:
 
 
 def detect_lattice(gray: NDArray) -> SquareLattice:
-    """Find the 9x9 lattice of cell squares, or raise ValueError."""
+    """Find the N x N lattice of cell squares (4 <= N <= 9), or raise ValueError."""
     squares = find_squares(gray)
-    if len(squares) < SIZE * SIZE:
-        raise ValueError(f"unequal_sudoku: found {len(squares)} squares, need {SIZE * SIZE}")
+    least = MIN_SIZE * MIN_SIZE
+    if len(squares) < least:
+        raise ValueError(f"unequal_sudoku: found {len(squares)} squares, need at least {least}")
     size = _dominant_size(squares)
     cells = [s for s in squares if abs((s.w + s.h) / 2 - size) < _SIZE_TOL * size]
-    if len(cells) < SIZE * SIZE:
+    if len(cells) < least:
         raise ValueError(
             f"unequal_sudoku: only {len(cells)} squares of the board's cell size ({size:.0f}px)"
         )
@@ -154,6 +166,8 @@ def detect_lattice(gray: NDArray) -> SquareLattice:
     steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
     coords: dict[int, tuple[int, int]] = {}
     best: dict[tuple[int, int], int] = {}
+    best_side = 0
+    best_count = 0
     for start in range(len(cells)):
         if start in coords:
             continue
@@ -174,32 +188,43 @@ def detect_lattice(gray: NDArray) -> SquareLattice:
         by_pos: dict[tuple[int, int], int] = {}
         for idx, pos in component.items():
             by_pos.setdefault(pos, idx)
-        window = _full_window(by_pos)
-        if window is not None and (not best or len(by_pos) > len(best)):
+        side = _board_side(by_pos)
+        if side < MIN_SIZE:
+            continue
+        window = _full_window(by_pos, side)
+        if window is not None and len(by_pos) > best_count:
+            best_side, best_count = side, len(by_pos)
             best = {
                 (r, c): by_pos[(window[0] + r, window[1] + c)]
-                for r in range(SIZE)
-                for c in range(SIZE)
+                for r in range(side)
+                for c in range(side)
             }
 
     if not best:
-        raise ValueError("unequal_sudoku: no complete 9x9 lattice of cell squares found")
-    grid = [[cells[best[(r, c)]] for c in range(SIZE)] for r in range(SIZE)]
+        raise ValueError("unequal_sudoku: no complete square lattice of cell squares found")
+    grid = [[cells[best[(r, c)]] for c in range(best_side)] for r in range(best_side)]
     return SquareLattice(cells=grid, cell_size=size, pitch=pitch)
 
 
-def _full_window(by_pos: dict[tuple[int, int], int]) -> tuple[int, int] | None:
-    """Top-left of the 9x9 window holding the most squares, if one is complete."""
-    if len(by_pos) < SIZE * SIZE:
+def _board_side(by_pos: dict[tuple[int, int], int]) -> int:
+    """N for a component: its shorter extent, capped at the largest board."""
+    rows = [p[0] for p in by_pos]
+    cols = [p[1] for p in by_pos]
+    return min(max(rows) - min(rows) + 1, max(cols) - min(cols) + 1, MAX_SIZE)
+
+
+def _full_window(by_pos: dict[tuple[int, int], int], side: int) -> tuple[int, int] | None:
+    """Top-left of the side x side window holding the most squares, if one is complete."""
+    if len(by_pos) < side * side:
         return None
     rows = [p[0] for p in by_pos]
     cols = [p[1] for p in by_pos]
     best, best_count = None, -1
-    for r0 in range(min(rows), max(rows) - SIZE + 2):
-        for c0 in range(min(cols), max(cols) - SIZE + 2):
+    for r0 in range(min(rows), max(rows) - side + 2):
+        for c0 in range(min(cols), max(cols) - side + 2):
             count = sum(
-                (r0 + r, c0 + c) in by_pos for r in range(SIZE) for c in range(SIZE)
+                (r0 + r, c0 + c) in by_pos for r in range(side) for c in range(side)
             )
             if count > best_count:
                 best, best_count = (r0, c0), count
-    return best if best_count == SIZE * SIZE else None
+    return best if best_count == side * side else None

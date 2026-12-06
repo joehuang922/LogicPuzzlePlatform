@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useBoardUiState } from "../hooks/useBoardUiState";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { nextPlacement, cellLabel } from "@puzzle/solver";
+import { nextPlacement, cellLabel, sudokuDims, sudokuGeometry, SudokuDims } from "@puzzle/solver";
 import DigitBar from "./DigitBar";
 import RadialInput from "./RadialInput";
 import { UnequalSudokuCanon } from "../types/canon";
 import {
   GAP_CELL,
-  GAP_BOARD,
+  gapBoard,
   BoxPlates,
   InequalitySign,
   cellX,
@@ -44,10 +44,15 @@ export function signHolds(sign: number, a: number, b: number): boolean {
   return true;
 }
 
+/** The board's shape: N x N, boxes per room_width / room_height, or none. */
+export function unequalDims(canon: UnequalSudokuCanon): SudokuDims {
+  return sudokuDims(canon);
+}
+
 /**
- * Conflicts on a (partly) filled 9x9 grid: cells repeating a digit in a row, column or
- * box, or sitting on either side of a broken sign; and the broken signs themselves,
- * keyed "r:row,col" (right gap) / "d:row,col" (down gap).
+ * Conflicts on a (partly) filled N x N grid: cells repeating a digit in a row, column or
+ * box (if the board has boxes), or sitting on either side of a broken sign; and the
+ * broken signs themselves, keyed "r:row,col" (right gap) / "d:row,col" (down gap).
  */
 export function unequalSudokuConflicts(
   grid: number[][],
@@ -55,18 +60,13 @@ export function unequalSudokuConflicts(
 ): { cells: Set<string>; signs: Set<string> } {
   const cells = new Set<string>();
   const signs = new Set<string>();
-  const groups: [number, number][][] = [];
-  for (let i = 0; i < 9; i++) {
-    groups.push(Array.from({ length: 9 }, (_, j) => [i, j] as [number, number]));
-    groups.push(Array.from({ length: 9 }, (_, j) => [j, i] as [number, number]));
-    const br = Math.floor(i / 3) * 3;
-    const bc = (i % 3) * 3;
-    groups.push(Array.from({ length: 9 }, (_, j) => [br + Math.floor(j / 3), bc + (j % 3)] as [number, number]));
-  }
-  for (const group of groups) {
+  const dims = unequalDims(canon);
+  const n = dims.size;
+  for (const unit of sudokuGeometry(dims).units) {
     const seen = new Map<number, [number, number][]>();
-    for (const [r, c] of group) {
-      const v = grid[r][c];
+    for (const id of unit) {
+      const [r, c] = [Math.floor(id / n), id % n];
+      const v = grid[r]?.[c] ?? 0;
       if (!v) continue;
       if (!seen.has(v)) seen.set(v, []);
       seen.get(v)!.push([r, c]);
@@ -75,14 +75,14 @@ export function unequalSudokuConflicts(
       if (list.length > 1) list.forEach(([r, c]) => cells.add(`${c},${r}`));
     }
   }
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-      if (c < 8 && !signHolds(canon.right[r]?.[c] ?? 0, grid[r][c], grid[r][c + 1])) {
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (c < n - 1 && !signHolds(canon.right[r]?.[c] ?? 0, grid[r][c], grid[r][c + 1])) {
         signs.add(`r:${r},${c}`);
         cells.add(`${c},${r}`);
         cells.add(`${c + 1},${r}`);
       }
-      if (r < 8 && !signHolds(canon.down[r]?.[c] ?? 0, grid[r][c], grid[r + 1][c])) {
+      if (r < n - 1 && !signHolds(canon.down[r]?.[c] ?? 0, grid[r][c], grid[r + 1][c])) {
         signs.add(`d:${r},${c}`);
         cells.add(`${c},${r}`);
         cells.add(`${c},${r + 1}`);
@@ -92,11 +92,11 @@ export function unequalSudokuConflicts(
   return { cells, signs };
 }
 
-function notesFromInitial(initial?: Record<string, number[]>): Record<string, Set<number>> {
+function notesFromInitial(initial: Record<string, number[]> | undefined, n: number): Record<string, Set<number>> {
   const map: Record<string, Set<number>> = {};
   if (initial) {
     for (const [key, digits] of Object.entries(initial)) {
-      const set = new Set(digits.filter((d) => d >= 1 && d <= 9));
+      const set = new Set(digits.filter((d) => d >= 1 && d <= n));
       if (set.size > 0) map[key] = set;
     }
   }
@@ -114,11 +114,14 @@ export default function UnequalSudokuBoard({
 }: UnequalSudokuBoardProps) {
   const { hints } = canon;
   const isMobile = useIsMobile();
-  const width = GAP_BOARD + PAD * 2;
-  const height = GAP_BOARD + PAD * 2;
+  const dims = useMemo(() => unequalDims(canon), [canon]);
+  const n = dims.size;
+  const geo = useMemo(() => sudokuGeometry(dims), [dims]);
+  const width = gapBoard(n) + PAD * 2;
+  const height = gapBoard(n) + PAD * 2;
 
   const [userValues, setUserValues] = useState<Record<string, number>>(initialUserValues ?? {});
-  const [notes, setNotes] = useState<Record<string, Set<number>>>(() => notesFromInitial(initialNotes));
+  const [notes, setNotes] = useState<Record<string, Set<number>>>(() => notesFromInitial(initialNotes, n));
   const [noteMode, setNoteMode] = useBoardUiState("unequalSudoku.noteMode", false);
   const [activeCell, setActiveCell] = useState<string | null>(null);
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
@@ -135,20 +138,20 @@ export default function UnequalSudokuBoard({
 
   const hintCells = useMemo(() => {
     const set = new Set<string>();
-    for (let row = 0; row < 9; row++)
-      for (let col = 0; col < 9; col++) if (hints[row]?.[col] > 0) set.add(`${col},${row}`);
+    for (let row = 0; row < n; row++)
+      for (let col = 0; col < n; col++) if (hints[row]?.[col] > 0) set.add(`${col},${row}`);
     return set;
-  }, [hints]);
+  }, [hints, n]);
 
   const grid = useMemo(
     () =>
-      Array.from({ length: 9 }, (_, row) =>
-        Array.from({ length: 9 }, (_, col) => {
+      Array.from({ length: n }, (_, row) =>
+        Array.from({ length: n }, (_, col) => {
           const hint = hints[row]?.[col] ?? 0;
           return hint > 0 ? hint : userValues[`${col},${row}`] ?? 0;
         })
       ),
-    [hints, userValues]
+    [hints, userValues, n]
   );
 
   const conflicts = useMemo(() => unequalSudokuConflicts(grid, canon), [grid, canon]);
@@ -176,12 +179,12 @@ export default function UnequalSudokuBoard({
     const step = nextPlacement(29, canon, userValues);
     if (step?.placement) {
       const id = step.placement.cell;
-      setHint({ kind: "cell", key: `${id % 9},${Math.floor(id / 9)}`, label: cellLabel(id) });
+      setHint({ kind: "cell", key: `${id % n},${Math.floor(id / n)}`, label: cellLabel(id, n) });
       return;
     }
     const complete = grid.every((row) => row.every((v) => v > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflicts, canon, userValues, grid]);
+  }, [conflicts, canon, userValues, grid, n]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -195,16 +198,10 @@ export default function UnequalSudokuBoard({
     const set = new Set<string>();
     if (!highlightSource) return set;
     const [col, row] = highlightSource.split(",").map(Number);
-    const br = Math.floor(row / 3) * 3;
-    const bc = Math.floor(col / 3) * 3;
-    for (let i = 0; i < 9; i++) {
-      set.add(`${i},${row}`);
-      set.add(`${col},${i}`);
-      set.add(`${bc + (i % 3)},${br + Math.floor(i / 3)}`);
-    }
-    set.delete(highlightSource);
+    // Peers: the cell's row, column and box (if any).
+    for (const peer of geo.peers[row * n + col] ?? []) set.add(geo.key(peer));
     return set;
-  }, [highlightSource]);
+  }, [highlightSource, geo, n]);
 
   const activeHasAnswer = activeCell != null && (userValues[activeCell] ?? 0) > 0;
   const effectiveNoteMode = noteMode && !activeHasAnswer;
@@ -259,7 +256,7 @@ export default function UnequalSudokuBoard({
     if (!activeCell) return;
     function handleKey(e: KeyboardEvent) {
       const digit = parseInt(e.key, 10);
-      if (digit >= 1 && digit <= 9) enterValue(digit);
+      if (digit >= 1 && digit <= n) enterValue(digit);
       else if (e.key === "Backspace" || e.key === "Delete") clearValue();
       else if (e.key === "Escape") setActiveCell(null);
       else if (e.key === "n" || e.key === "N") {
@@ -268,7 +265,7 @@ export default function UnequalSudokuBoard({
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [activeCell, activeHasAnswer, enterValue, clearValue, setNoteMode]);
+  }, [activeCell, activeHasAnswer, enterValue, clearValue, setNoteMode, n]);
 
   function handleCellClick(key: string) {
     if (readonly || hintCells.has(key)) return;
@@ -356,12 +353,12 @@ export default function UnequalSudokuBoard({
         }}
       >
         <g transform={`translate(${PAD},${PAD})`}>
-          <BoxPlates />
+          <BoxPlates dims={dims} />
 
           {/* Cells: white squares with a thin outline; also the click targets. */}
-          {Array.from({ length: 81 }, (_, i) => {
-            const col = i % 9;
-            const row = Math.floor(i / 9);
+          {Array.from({ length: n * n }, (_, i) => {
+            const col = i % n;
+            const row = Math.floor(i / n);
             const key = `${col},${row}`;
             const isHint = hintCells.has(key);
             return (
@@ -387,8 +384,8 @@ export default function UnequalSudokuBoard({
           })}
 
           {/* Inequality signs */}
-          {Array.from({ length: 9 }, (_, r) =>
-            Array.from({ length: 8 }, (_, c) => {
+          {Array.from({ length: n }, (_, r) =>
+            Array.from({ length: n - 1 }, (_, c) => {
               const { x, y } = rightGapCenter(r, c);
               return (
                 <InequalitySign
@@ -402,8 +399,8 @@ export default function UnequalSudokuBoard({
               );
             })
           )}
-          {Array.from({ length: 8 }, (_, r) =>
-            Array.from({ length: 9 }, (_, c) => {
+          {Array.from({ length: n - 1 }, (_, r) =>
+            Array.from({ length: n }, (_, c) => {
               const { x, y } = downGapCenter(r, c);
               return (
                 <InequalitySign
@@ -504,6 +501,7 @@ export default function UnequalSudokuBoard({
                   noteMode={effectiveNoteMode}
                   onToggleMode={() => setNoteMode((m) => !m)}
                   modeDisabled={activeHasAnswer}
+                  max={n}
                 />
               );
             })()}
@@ -512,6 +510,7 @@ export default function UnequalSudokuBoard({
 
       {activeCell && isMobile && (
         <DigitBar
+          max={n}
           onDigit={enterValue}
           onClear={clearValue}
           onDismiss={() => setActiveCell(null)}

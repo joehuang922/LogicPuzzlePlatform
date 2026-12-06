@@ -1,6 +1,9 @@
 """Unequal sudoku (不等号ナンプレ) parser.
 
-The board is a fixed 9x9 lattice of separate squares (see ``grid_detector``).
+The board is an N x N lattice of separate squares (see ``grid_detector``): the
+standard 9x9 with 3x3 boxes, or a smaller mini (6x6 in variety books) printed
+without boxes, so a board below 9x9 is read as boxless. The box layout is not
+printed in a way the parser reads; the reviewer changes it in the editor.
 Givens are read with the shared EasyOCR cell reader. The inequality signs in the
 gaps are read geometrically: a chevron is narrow at its tip and wide at its open
 end, so whichever end of the ink has the smaller spread across the gap is the
@@ -21,7 +24,12 @@ from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.cell_ocr import crop_cell, read_cells
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.models import PuzzleData
-from puzzle_parsers.unequal_sudoku.grid_detector import SIZE, SquareLattice, detect_lattice
+from puzzle_parsers.unequal_sudoku.grid_detector import (
+    MAX_SIZE,
+    MIN_SIZE,
+    SquareLattice,
+    detect_lattice,
+)
 from puzzle_parsers.unequal_sudoku.models import UnequalSudokuBoard
 
 if TYPE_CHECKING:
@@ -84,7 +92,7 @@ class UnequalSudokuParser(PuzzleParser):
     def _parse(self, image: Image.Image) -> PuzzleData:
         img_array = cv2.cvtColor(np.array(image.convert("RGB")), cv2.COLOR_RGB2BGR)
         board = self._parse_image(img_array, report_board=True)
-        return PuzzleData(puzzle_type=self.puzzle_type, grid=board.model_dump())
+        return PuzzleData(puzzle_type=self.puzzle_type, grid=board.canon())
 
     def parse_file(
         self, image_path: str | Path, debug_dir: str | None = None
@@ -110,11 +118,13 @@ class UnequalSudokuParser(PuzzleParser):
             [crop_cell(gray, s.y, s.bottom, s.x, s.right) for s in row]
             for row in lattice.cells
         ]
-        hints = read_cells(self._ocr, rois, allow_multi_digits=False)
+        hints = read_cells(self._ocr, rois, allow_multi_digits=False, max_value=lattice.size)
 
         ink = _ink_mask(gray, lattice)
         right, down = _read_signs(ink, lattice)
-        board = UnequalSudokuBoard(hints=hints, right=right, down=down)
+        board = UnequalSudokuBoard(
+            hints=hints, right=right, down=down, boxes=lattice.size == MAX_SIZE
+        )
 
         if debug_dir:
             _save_debug(img_array, lattice, board, Path(debug_dir))
@@ -133,10 +143,17 @@ class UnequalSudokuParser(PuzzleParser):
                 len(r) == cols and all(0 <= v <= hi for v in r) for r in grid
             )
 
+        n = board.size
+        boxes_ok = (
+            not board.boxes
+            or board.room_width * board.room_height == n
+        )
         return (
-            shaped(board.hints, SIZE, SIZE, 9)
-            and shaped(board.right, SIZE, SIZE - 1, 2)
-            and shaped(board.down, SIZE - 1, SIZE, 2)
+            MIN_SIZE <= n <= MAX_SIZE
+            and boxes_ok
+            and shaped(board.hints, n, n, n)
+            and shaped(board.right, n, n - 1, 2)
+            and shaped(board.down, n - 1, n, 2)
         )
 
 
@@ -156,18 +173,19 @@ def _ink_mask(gray: NDArray, lattice: SquareLattice) -> NDArray:
 
 def _read_signs(ink: NDArray, lattice: SquareLattice) -> tuple[list[list[int]], list[list[int]]]:
     cells = lattice.cells
-    right = [[0] * (SIZE - 1) for _ in range(SIZE)]
-    down = [[0] * SIZE for _ in range(SIZE - 1)]
-    for r in range(SIZE):
-        for c in range(SIZE - 1):
+    n = lattice.size
+    right = [[0] * (n - 1) for _ in range(n)]
+    down = [[0] * n for _ in range(n - 1)]
+    for r in range(n):
+        for c in range(n - 1):
             a, b = cells[r][c], cells[r][c + 1]
             mask = crop_cell(
                 ink, max(a.y, b.y), min(a.bottom, b.bottom), a.right, b.x,
                 margin=(_GAP_MARGIN_ACROSS, _GAP_MARGIN_ALONG),
             )
             right[r][c] = sign_direction(mask, horizontal=True)
-    for r in range(SIZE - 1):
-        for c in range(SIZE):
+    for r in range(n - 1):
+        for c in range(n):
             a, b = cells[r][c], cells[r + 1][c]
             mask = crop_cell(
                 ink, a.bottom, b.y, max(a.x, b.x), min(a.right, b.right),
@@ -181,23 +199,24 @@ _SIGN_GLYPH = {(True, 1): "<", (True, 2): ">", (False, 1): "^", (False, 2): "v"}
 
 
 def _save_debug(image: NDArray, lattice: SquareLattice, board: UnequalSudokuBoard, out: Path) -> None:
-    """``04_cells.png``: the lattice as a 17x17 grid of alternating cell and gap
-    bands (median edges per lattice row / column), each cell labelled with its
-    given and each gap with its sign."""
+    """``04_cells.png``: the lattice as a (2N-1) x (2N-1) grid of alternating cell
+    and gap bands (median edges per lattice row / column), each cell labelled with
+    its given and each gap with its sign."""
     cells = lattice.cells
+    n = lattice.size
     v_lines: list[int] = []
     h_lines: list[int] = []
-    for i in range(SIZE):
+    for i in range(n):
         v_lines += [int(np.median([row[i].x for row in cells])), int(np.median([row[i].right for row in cells]))]
         h_lines += [int(np.median([s.y for s in cells[i]])), int(np.median([s.bottom for s in cells[i]]))]
-    span = 2 * SIZE - 1
+    span = 2 * n - 1
     labels: list[list[str | None]] = [[None] * span for _ in range(span)]
-    for r in range(SIZE):
-        for c in range(SIZE):
+    for r in range(n):
+        for c in range(n):
             labels[2 * r][2 * c] = str(board.hints[r][c]) if board.hints[r][c] else None
-            if c < SIZE - 1:
+            if c < n - 1:
                 labels[2 * r][2 * c + 1] = _SIGN_GLYPH.get((True, board.right[r][c]), "?")
-            if r < SIZE - 1:
+            if r < n - 1:
                 labels[2 * r + 1][2 * c] = _SIGN_GLYPH.get((False, board.down[r][c]), "?")
     grid = BoardGrid(warped=image, h_lines=h_lines, v_lines=v_lines)
     save_cell_labels(grid, labels, out / "04_cells.png")

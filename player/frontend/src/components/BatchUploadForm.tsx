@@ -45,7 +45,11 @@ interface BatchItem {
 }
 
 function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?: number; h?: number } {
-  if (typeId === 1 || typeId === 29 || typeId === 52) return { w: 9, h: 9 };
+  // Sudoku family: N x N, N = the hints' side (9 by default; 6x6 minis, 16x16 ...).
+  if (typeId === 1 || typeId === 29 || typeId === 52) {
+    const n = Array.isArray(canon.hints) ? (canon.hints as unknown[]).length : 9;
+    return { w: n, h: n };
+  }
   if (typeId === 2 && canon.subboards) {
     const subs = canon.subboards as { x: number; y: number }[];
     return {

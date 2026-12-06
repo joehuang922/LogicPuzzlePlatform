@@ -1,7 +1,7 @@
 import { SolverPlugin } from "../../types";
 import { SudokuModel, SudokuCanon } from "./model";
 import { SudokuBoard, cellLabel, sudokuGeometry } from "./board";
-import { SudokuDims, MAX_SUDOKU_SIZE, sudokuDims } from "./dims";
+import { SudokuDims, SudokuShapeFields, MAX_SUDOKU_SIZE, sudokuDims, sudokuShapeFields, boxlessDims, boxShapes } from "./dims";
 import { SUDOKU_TECHNIQUES } from "./techniques";
 
 export const sudokuPlugin: SolverPlugin<SudokuCanon, SudokuBoard> = {
@@ -15,5 +15,5 @@ export const sudokuPlugin: SolverPlugin<SudokuCanon, SudokuBoard> = {
   describePlacement: (board, cell, value) => `${board.geo.cellLabel(cell)} is ${value}.`,
 };
 
-export type { SudokuCanon, SudokuDims };
-export { SudokuModel, SudokuBoard, cellLabel, sudokuGeometry, sudokuDims, MAX_SUDOKU_SIZE };
+export type { SudokuCanon, SudokuDims, SudokuShapeFields };
+export { SudokuModel, SudokuBoard, cellLabel, sudokuGeometry, sudokuDims, sudokuShapeFields, boxlessDims, boxShapes, MAX_SUDOKU_SIZE };

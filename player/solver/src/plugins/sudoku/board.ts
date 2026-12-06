@@ -5,12 +5,14 @@ import { Geometry, UnitBoard, geometry } from "./units";
 
 /**
  * Row/col/box units for an N x N board with `roomWidth` x `roomHeight` boxes: N rows,
- * then N columns, then N boxes in reading order (cell id = row * N + col).
+ * then N columns, then N boxes in reading order (cell id = row * N + col). A boxless
+ * board has the rows and columns only.
  */
-export function sudokuUnits({ roomWidth, roomHeight, size: n }: SudokuDims): number[][] {
+export function sudokuUnits({ roomWidth, roomHeight, size: n, boxes }: SudokuDims): number[][] {
   const units: number[][] = [];
   for (let r = 0; r < n; r++) units.push(Array.from({ length: n }, (_, c) => r * n + c));
   for (let c = 0; c < n; c++) units.push(Array.from({ length: n }, (_, r) => r * n + c));
+  if (!boxes) return units;
   for (let br = 0; br < n; br += roomHeight)
     for (let bc = 0; bc < n; bc += roomWidth) {
       const box: number[] = [];
@@ -28,9 +30,9 @@ export function cellLabel(id: number, size = 9): string {
 
 const geometries = new Map<string, Geometry>();
 
-/** The (cached) hint geometry of a board with the given room size. */
+/** The (cached) hint geometry of a board with the given shape. */
 export function sudokuGeometry(dims: SudokuDims): Geometry {
-  const cacheKey = `${dims.roomWidth}x${dims.roomHeight}`;
+  const cacheKey = dims.boxes ? `${dims.roomWidth}x${dims.roomHeight}` : `${dims.size} boxless`;
   const cached = geometries.get(cacheKey);
   if (cached) return cached;
   const n = dims.size;

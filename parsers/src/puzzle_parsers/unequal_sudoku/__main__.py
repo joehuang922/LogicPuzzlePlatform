@@ -59,7 +59,7 @@ def main() -> None:
     sudoku_parser = UnequalSudokuParser(ocr_backend=backend)
     board = sudoku_parser.parse_file(image_path, debug_dir=args.debug)
 
-    output_json = json.dumps(board.model_dump(), indent=4)
+    output_json = json.dumps(board.canon(), indent=4)
 
     if args.output:
         output_path = Path(args.output)

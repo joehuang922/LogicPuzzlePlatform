@@ -20,8 +20,8 @@ object SudokuHinter {
     private val geometries = HashMap<SudokuEngine.Dims, UnitHinter.Geometry>()
 
     /**
-     * Units: N rows, then N columns, then N rooms in reading order, matching the TS
-     * sudokuUnits order. Cached per room size.
+     * Units: N rows, then N columns, then N rooms in reading order (none on a boxless
+     * board), matching the TS sudokuUnits order. Cached per shape.
      */
     fun geometry(dims: SudokuEngine.Dims): UnitHinter.Geometry = synchronized(geometries) {
         geometries.getOrPut(dims) {
@@ -30,14 +30,14 @@ object SudokuHinter {
             val units = buildList {
                 for (r in 0 until n) add(IntArray(n) { c -> r * n + c })
                 for (c in 0 until n) add(IntArray(n) { r -> r * n + c })
-                for (br in 0 until n step h) {
+                if (dims.boxes) for (br in 0 until n step h) {
                     for (bc in 0 until n step w) add(IntArray(n) { k -> (br + k / w) * n + bc + k % w })
                 }
             }
             UnitHinter.Geometry(
                 size = n * n,
                 units = units,
-                kinds = List(3 * n) { u -> if (u < n) UnitHinter.Kind.ROW else if (u < 2 * n) UnitHinter.Kind.COL else UnitHinter.Kind.BOX },
+                kinds = List(units.size) { u -> if (u < n) UnitHinter.Kind.ROW else if (u < 2 * n) UnitHinter.Kind.COL else UnitHinter.Kind.BOX },
                 key = { id -> cellKey(id, n) },
                 cellLabel = { id -> cellLabel(id, n) },
                 unitLabel = { u ->

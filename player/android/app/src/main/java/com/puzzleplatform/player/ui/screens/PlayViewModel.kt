@@ -240,8 +240,11 @@ class PlayViewModel(
             ComboSudokuEngine -> ComboSudokuHinter.nextCell(puzzle, values)
             ZigzagSudokuEngine -> ZigzagSudokuHinter.nextPlacement(puzzle, values)?.placement
                 ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
-            else -> UnequalSudokuHinter.nextPlacement(puzzle, values)?.placement
-                ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
+            else -> {
+                val n = UnequalSudokuEngine.size(puzzle)
+                UnequalSudokuHinter.nextPlacement(puzzle, values)?.placement
+                    ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
+            }
         }
         val hint = when {
             next != null -> HintView.NextCell(next.first, next.second)

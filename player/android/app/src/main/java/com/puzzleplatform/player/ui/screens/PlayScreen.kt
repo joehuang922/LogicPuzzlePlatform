@@ -204,11 +204,12 @@ fun PlayScreen(
                     // the toggle.
                     val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52
                     val cellHasAnswer = (state.userValues[selected] ?: 0) > 0
-                    // A sudoku above 9x9 takes digits up to N (16-30); the bar becomes a
+                    // A sudoku takes digits up to N (an unequal sudoku mini 1-6, a big
+                    // sudoku up to 30); above 9 the bar becomes a
                     // pad of 1..N, marking the selected cell's pencil marks in note mode.
                     // Minus Room takes 1..max, the puzzle's own range.
                     val maxDigit = when (type) {
-                        1 -> state.puzzle?.let { SudokuEngine.dims(it).size } ?: 9
+                        1, 29 -> state.puzzle?.let { SudokuEngine.dims(it).size } ?: 9
                         39 -> state.puzzle?.let { MinusRoomEngine.parseBoard(it).max } ?: 9
                         else -> 9
                     }

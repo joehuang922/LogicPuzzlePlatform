@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.UnequalSudokuDraft
 
-private const val SIZE = 9
 private val MINI_TINTS = listOf(Color(0xFFC9B8CF), Color(0xFFF5F2F6))
 private val MINI_INK = Color(0xFF3A2430)
 private val PROBLEM_TINT = Color(0x33D32F2F)
@@ -31,13 +30,12 @@ fun UnequalSudokuMiniBoard(
     size: Dp = 104.dp,
 ) {
     Canvas(modifier.size(size)) {
+        val n = draft.size
         val board = minOf(this.size.width, this.size.height)
-        val slot = board / SIZE
+        val slot = board / n
         val inset = slot * SLOT_INSET
         val square = slot - 2 * inset
-        for (br in 0 until 3) for (bc in 0 until 3) {
-            drawRect(MINI_TINTS[(br + bc) % 2], Offset(bc * 3 * slot, br * 3 * slot), Size(3 * slot, 3 * slot))
-        }
+        drawBoxPlates(draft.dims, slot, MINI_TINTS)
         val paint = android.graphics.Paint().apply {
             color = Color.Black.toArgb()
             textSize = square * 0.7f
@@ -45,22 +43,22 @@ fun UnequalSudokuMiniBoard(
             isAntiAlias = true
         }
         val fm = paint.fontMetrics
-        for (r in 0 until SIZE) for (c in 0 until SIZE) {
+        for (r in 0 until n) for (c in 0 until n) {
             val topLeft = Offset(c * slot + inset, r * slot + inset)
             drawRect(Color.White, topLeft, Size(square, square))
             drawRect(MINI_INK, topLeft, Size(square, square), style = Stroke(0.5.dp.toPx()))
             val v = draft.givens["$c,$r"] ?: 0
-            if (v in 1..9) {
+            if (v in 1..n) {
                 drawContext.canvas.nativeCanvas.drawText(
                     v.toString(), c * slot + slot / 2, r * slot + slot / 2 - (fm.ascent + fm.descent) / 2, paint,
                 )
             }
         }
         val gapPx = 2 * inset
-        for (r in 0 until SIZE) for (c in 0 until SIZE - 1) {
+        for (r in 0 until n) for (c in 0 until n - 1) {
             drawSign(draft.right[r][c], true, (c + 1) * slot, r * slot + slot / 2, gapPx, MINI_INK)
         }
-        for (r in 0 until SIZE - 1) for (c in 0 until SIZE) {
+        for (r in 0 until n - 1) for (c in 0 until n) {
             drawSign(draft.down[r][c], false, c * slot + slot / 2, (r + 1) * slot, gapPx, MINI_INK)
         }
         if (hasProblems) drawRect(PROBLEM_TINT, size = Size(board, board))

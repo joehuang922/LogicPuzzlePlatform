@@ -28,15 +28,17 @@ class UnequalSudokuHinterTest {
     )
 
     @Test
-    fun `plays both samples from empty to solved exactly like the TS engine`() {
-        for (sample in 0..1) {
+    fun `plays every sample from empty to solved exactly like the TS engine`() {
+        // 0, 1: the 9x9 boards; 2: the boxless 6x6 mini.
+        for (sample in 0..2) {
             val puzzle = puzzle(sample)
+            val n = UnequalSudokuEngine.size(puzzle)
             val expected = fixture[2 * sample + 1].split(" ")
             val values = mutableMapOf<String, Int>()
             val seen = mutableListOf<String>()
             while (true) {
                 val step = UnequalSudokuHinter.nextPlacement(puzzle, values) ?: break
-                val key = SudokuHinter.cellKey(step.placement!!.cell)
+                val key = SudokuHinter.cellKey(step.placement!!.cell, n)
                 seen += "$key=${step.placement!!.value}@${step.depth}"
                 values[key] = step.placement!!.value
             }

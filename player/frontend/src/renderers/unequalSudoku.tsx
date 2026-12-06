@@ -6,8 +6,9 @@ import UnequalSudokuBoard from "../components/UnequalSudokuBoard";
 function extractUserValues(hints: number[][], answer: number[][] | undefined): Record<string, number> {
   if (!answer) return {};
   const values: Record<string, number> = {};
-  for (let row = 0; row < 9; row++) {
-    for (let col = 0; col < 9; col++) {
+  const n = hints.length;
+  for (let row = 0; row < n; row++) {
+    for (let col = 0; col < n; col++) {
       const ansVal = answer[row]?.[col] ?? 0;
       if ((hints[row]?.[col] ?? 0) === 0 && ansVal > 0) values[`${col},${row}`] = ansVal;
     }
@@ -18,11 +19,12 @@ function extractUserValues(hints: number[][], answer: number[][] | undefined): R
 function extractNotes(hints: number[][], notes: number[][][] | undefined): Record<string, number[]> {
   if (!notes) return {};
   const result: Record<string, number[]> = {};
-  for (let row = 0; row < 9; row++) {
-    for (let col = 0; col < 9; col++) {
+  const n = hints.length;
+  for (let row = 0; row < n; row++) {
+    for (let col = 0; col < n; col++) {
       const cell = notes[row]?.[col];
       if ((hints[row]?.[col] ?? 0) === 0 && Array.isArray(cell) && cell.length > 0) {
-        result[`${col},${row}`] = cell.filter((d) => d >= 1 && d <= 9);
+        result[`${col},${row}`] = cell.filter((d) => d >= 1 && d <= n);
       }
     }
   }

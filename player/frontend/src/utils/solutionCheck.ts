@@ -78,10 +78,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, n, n);
     return sol && digits(sol, n);
   },
-  // Unequal sudoku: { hints: 9x9 }, as sudoku.
-  29: (_canon, s) => {
-    const sol = grid(s.hints, 9, 9);
-    return sol && digits(sol);
+  // Unequal sudoku: { hints: N x N }, N the canon hints' side (9, or a 6x6 mini, ...).
+  29: (canon, s) => {
+    const n = (Array.isArray(canon.hints) && (canon.hints as unknown[]).length) || 9;
+    const sol = grid(s.hints, n, n);
+    return sol && digits(sol, n);
   },
   // Zigzag sudoku: { hints: 9x9 }, as sudoku.
   52: (_canon, s) => {

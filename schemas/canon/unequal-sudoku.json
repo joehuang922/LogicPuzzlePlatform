@@ -1,19 +1,22 @@
 {
   "title": "Unequal Sudoku Canonical Representation",
-  "description": "9x9 sudoku with inequality signs between adjacent cells. hints: 0 = empty, 1-9 = given. right[r][c]: sign between (r,c) and (r,c+1). down[r][c]: sign between (r,c) and (r+1,c). 0 = none, 1 = this cell smaller (< or ∧), 2 = this cell larger (> or ∨).",
+  "description": "N x N sudoku (4 <= N <= 9) with inequality signs between adjacent cells. Every row and column holds 1..N once. Boxes are room_width x room_height (default 3x3, the standard 9x9) and N = room_width * room_height; \"boxes\": false drops them (rows and columns only, as the boxless 6x6 minis) and N is the side of hints. hints: 0 = empty, 1..N = given. right[r][c] (N x N-1): sign between (r,c) and (r,c+1). down[r][c] (N-1 x N): sign between (r,c) and (r+1,c). 0 = none, 1 = this cell smaller (< or ∧), 2 = this cell larger (> or ∨). Shapes that JSON schema can't tie together are checked by the API.",
   "type": "object",
   "required": ["hints", "right", "down"],
   "additionalProperties": false,
   "properties": {
+    "room_width": { "type": "integer", "minimum": 2, "maximum": 4, "default": 3 },
+    "room_height": { "type": "integer", "minimum": 2, "maximum": 4, "default": 3 },
+    "boxes": { "type": "boolean", "default": true },
     "hints": {
       "type": "array",
       "items": {
         "type": "array",
         "items": { "type": "integer", "minimum": 0, "maximum": 9 },
-        "minItems": 9,
+        "minItems": 4,
         "maxItems": 9
       },
-      "minItems": 9,
+      "minItems": 4,
       "maxItems": 9
     },
     "right": {
@@ -21,10 +24,10 @@
       "items": {
         "type": "array",
         "items": { "type": "integer", "minimum": 0, "maximum": 2 },
-        "minItems": 8,
+        "minItems": 3,
         "maxItems": 8
       },
-      "minItems": 9,
+      "minItems": 4,
       "maxItems": 9
     },
     "down": {
@@ -32,10 +35,10 @@
       "items": {
         "type": "array",
         "items": { "type": "integer", "minimum": 0, "maximum": 2 },
-        "minItems": 9,
+        "minItems": 4,
         "maxItems": 9
       },
-      "minItems": 8,
+      "minItems": 3,
       "maxItems": 8
     }
   }

@@ -31,6 +31,34 @@ const ANSWER_1 = [
 
 const empty = () => Array.from({ length: 9 }, () => Array(9).fill(0));
 
+/** The 6x6 boxless sample (board 3, Question 73) solved. */
+const ANSWER_3 = [
+  [4, 2, 5, 3, 6, 1],
+  [2, 4, 6, 1, 3, 5],
+  [3, 1, 4, 5, 2, 6],
+  [6, 3, 1, 2, 5, 4],
+  [5, 6, 2, 4, 1, 3],
+  [1, 5, 3, 6, 4, 2],
+];
+
+/** Every row and column holds 1..N, every given kept, every sign holds (boxes: see assertValid). */
+function assertLatin(canon: UnequalSudokuCanon, g: number[][]) {
+  const n = canon.hints.length;
+  const want = Array.from({ length: n }, (_, i) => i + 1);
+  for (let i = 0; i < n; i++) {
+    expect([...g[i]].sort()).toEqual(want);
+    expect(g.map((row) => row[i]).sort()).toEqual(want);
+  }
+  const holds = (sign: number, a: number, b: number) => sign === 0 || (sign === 1 ? a < b : a > b);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (canon.hints[r][c]) expect(g[r][c]).toBe(canon.hints[r][c]);
+      if (c < n - 1) expect(holds(canon.right[r][c], g[r][c], g[r][c + 1])).toBe(true);
+      if (r < n - 1) expect(holds(canon.down[r][c], g[r][c], g[r + 1][c])).toBe(true);
+    }
+  }
+}
+
 /** Every row, column and box holds 1-9, every given kept, every sign holds. */
 function assertValid(canon: UnequalSudokuCanon, g: number[][]) {
   const all = (cells: number[]) => expect([...cells].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -87,6 +115,65 @@ describe("unequal sudoku gate", () => {
     expect(classify(UnequalSudokuModel.fromCanon(canon))).toBe("multiple");
     canon.right[1][0] = 2; // c > d: c < a < b < d < c
     expect(classify(UnequalSudokuModel.fromCanon(canon))).toBe("none");
+  });
+});
+
+describe("unequal sudoku sizes", () => {
+  it("proves the 6x6 boxless sample unique", () => {
+    const canon = sample(3);
+    expect(canon.boxes).toBe(false);
+    const result = gate(29, canon)!;
+    expect(result.verdict).toBe("unique");
+    const grid = (result.solution as { hints: number[][] }).hints;
+    assertLatin(canon, grid);
+    expect(grid).toEqual(ANSWER_3);
+  });
+
+  it("a boxless board has no box rule: the 6x6 answer breaks 3x2 boxes", () => {
+    // Box (rows 1-2, cols 1-3) of the answer holds 4 2 5 / 2 4 6: 2 and 4 repeat, so the
+    // same board with 3x2 boxes has no solution.
+    const { boxes: _boxes, ...rest } = sample(3);
+    const boxed: UnequalSudokuCanon = { ...rest, room_width: 3, room_height: 2 };
+    expect(classify(UnequalSudokuModel.fromCanon(boxed))).toBe("none");
+  });
+
+  it("a boxed 6x6 (3x2 boxes) solves to a grid with valid boxes", () => {
+    // A valid 6x6 sudoku with 3x2 boxes; its signs come from the solution itself.
+    const sol = [
+      [1, 2, 3, 4, 5, 6],
+      [4, 5, 6, 1, 2, 3],
+      [2, 3, 1, 5, 6, 4],
+      [5, 6, 4, 2, 3, 1],
+      [3, 1, 2, 6, 4, 5],
+      [6, 4, 5, 3, 1, 2],
+    ];
+    const sign = (a: number, b: number) => (a < b ? 1 : 2);
+    const canon: UnequalSudokuCanon = {
+      room_width: 3,
+      room_height: 2,
+      hints: sol.map((row) => row.map(() => 0)),
+      right: sol.map((row) => row.slice(1).map((v, c) => sign(row[c], v))),
+      down: sol.slice(1).map((row, r) => row.map((v, c) => sign(sol[r][c], v))),
+    };
+    const result = gate(29, canon)!;
+    expect(result.verdict).toBe("unique");
+    expect((result.solution as { hints: number[][] }).hints).toEqual(sol);
+  });
+
+  it("walks the 6x6 sample from empty to solved, every step correct", () => {
+    const canon = sample(3);
+    const n = 6;
+    const values: Record<string, number> = {};
+    const open = canon.hints.flat().filter((v) => v === 0).length;
+    for (let k = 0; k < open; k++) {
+      const step = nextPlacement(29, canon, values);
+      expect(step, `stuck after ${k} placements`).not.toBeNull();
+      const { cell, value } = step!.placement!;
+      const [r, c] = [Math.floor(cell / n), cell % n];
+      expect(value).toBe(ANSWER_3[r][c]);
+      values[`${c},${r}`] = value;
+    }
+    expect(nextHint(29, canon, values)).toBeNull();
   });
 });
 

@@ -1,0 +1,50 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { validateCanon } from "./schema";
+
+const sample = (i: number) =>
+  JSON.parse(
+    readFileSync(join(__dirname, `../../../../docs/unequal-sudoku/unequal-sudoku-board-${i}.canon.json`), "utf8")
+  );
+
+const zeros = (rows: number, cols: number) => Array.from({ length: rows }, () => Array(cols).fill(0));
+const board = (n: number, extra: Record<string, unknown> = {}) => ({
+  ...extra,
+  hints: zeros(n, n),
+  right: zeros(n, n - 1),
+  down: zeros(n - 1, n),
+});
+
+describe("unequal sudoku canon (type 29)", () => {
+  it("accepts the 9x9 samples and the boxless 6x6", () => {
+    for (const i of [1, 2, 3]) expect(() => validateCanon(29, sample(i))).not.toThrow();
+  });
+
+  it("accepts a 6x6 with 3x2 boxes", () => {
+    expect(() => validateCanon(29, board(6, { room_width: 3, room_height: 2 }))).not.toThrow();
+  });
+
+  it("rejects a 6x6 that keeps the default 3x3 boxes", () => {
+    expect(() => validateCanon(29, board(6))).toThrow(/3x3 boxes need a 9x9 board/);
+  });
+
+  it("rejects room sizes on a boxless board", () => {
+    expect(() => validateCanon(29, board(6, { boxes: false, room_width: 3, room_height: 2 }))).toThrow(/no room_width/);
+  });
+
+  it("rejects sign grids of the wrong shape", () => {
+    const b = board(6, { boxes: false });
+    b.right = zeros(6, 4);
+    expect(() => validateCanon(29, b)).toThrow(/right signs must be 6x5/);
+    const c = board(6, { boxes: false });
+    c.down = zeros(6, 6);
+    expect(() => validateCanon(29, c)).toThrow(/down signs must be 5x6/);
+  });
+
+  it("rejects a digit above N", () => {
+    const b = board(6, { boxes: false });
+    b.hints[2][3] = 7;
+    expect(() => validateCanon(29, b)).toThrow(/R3C4 is 7, but digits run 1-6/);
+  });
+});

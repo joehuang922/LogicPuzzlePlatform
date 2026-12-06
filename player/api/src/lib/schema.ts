@@ -121,6 +121,42 @@ export function validateCanon(puzzleType: number, data: unknown): void {
   semanticChecks[puzzleType]?.(data);
 }
 
+export function checkUnequalSudoku(data: {
+  room_width?: number;
+  room_height?: number;
+  boxes?: boolean;
+  hints: number[][];
+  right: number[][];
+  down: number[][];
+}): void {
+  const n = data.hints.length;
+  if (data.boxes === false) {
+    if (data.room_width !== undefined || data.room_height !== undefined) {
+      throw new Error("Invalid unequal sudoku: a board without boxes takes no room_width / room_height");
+    }
+  } else {
+    const rw = data.room_width ?? 3;
+    const rh = data.room_height ?? 3;
+    if (rw * rh !== n) {
+      throw new Error(`Invalid unequal sudoku: ${rw}x${rh} boxes need a ${rw * rh}x${rw * rh} board, not ${n}x${n}`);
+    }
+  }
+  if (data.hints.some((row) => row.length !== n)) {
+    throw new Error(`Invalid unequal sudoku: hints must be ${n}x${n}`);
+  }
+  if (data.right.length !== n || data.right.some((row) => row.length !== n - 1)) {
+    throw new Error(`Invalid unequal sudoku: right signs must be ${n}x${n - 1} on a ${n}x${n} board`);
+  }
+  if (data.down.length !== n - 1 || data.down.some((row) => row.length !== n)) {
+    throw new Error(`Invalid unequal sudoku: down signs must be ${n - 1}x${n} on a ${n}x${n} board`);
+  }
+  data.hints.forEach((row, r) =>
+    row.forEach((v, c) => {
+      if (v > n) throw new Error(`Invalid unequal sudoku: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
+    })
+  );
+}
+
 // Cheap consistency checks a JSON schema can't express, run after it passes. Unlike the
 // solver gate these need no solver: they reject canons that are impossible on their face
 // (typically a mis-parse) for types the gate doesn't cover.
@@ -143,6 +179,11 @@ const semanticChecks: Record<number, (data: any) => void> = {
       })
     );
   },
+  // Unequal sudoku: an N x N board (4..9) with boxes room_width x room_height (default
+  // 3x3) and N = their product, or `boxes: false` (rows and columns only) with N the
+  // hints' side. The sign grids are N x N-1 (right) and N-1 x N (down); digits 1..N.
+  29: (data: { room_width?: number; room_height?: number; boxes?: boolean; hints: number[][]; right: number[][]; down: number[][] }) =>
+    checkUnequalSudoku(data),
   // Nonogram
   6: (data: { rowClues: number[][]; colClues: number[][] }) => {
     const { rowClues, colClues } = data;

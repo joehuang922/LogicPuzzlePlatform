@@ -398,21 +398,26 @@ export interface KuralinAnswer {
   };
 }
 
-// Unequal sudoku (type 29). Sign codes: 0 = none, 1 = this cell smaller (< / ∧),
-// 2 = this cell larger (> / ∨).
+// Unequal sudoku (type 29): an N x N board (4..9). Sign codes: 0 = none, 1 = this cell
+// smaller (< / ∧), 2 = this cell larger (> / ∨).
 export interface UnequalSudokuCanon {
-  // 9x9, 0 = empty, 1-9 = given
+  // Boxes are room_width x room_height (default 3x3, the 9x9) with N their product;
+  // `boxes: false` drops them (rows and columns only) and N is the side of `hints`.
+  room_width?: number;
+  room_height?: number;
+  boxes?: boolean;
+  // N x N, 0 = empty, 1-N = given
   hints: number[][];
-  // 9x8: sign between (row, col) and (row, col + 1)
+  // N x (N-1): sign between (row, col) and (row, col + 1)
   right: number[][];
-  // 8x9: sign between (row, col) and (row + 1, col)
+  // (N-1) x N: sign between (row, col) and (row + 1, col)
   down: number[][];
 }
 
 export interface UnequalSudokuAnswer {
-  // 9x9 committed answers (givens merged with the player's entries)
+  // N x N committed answers (givens merged with the player's entries)
   hints: number[][];
-  // 9x9 pencil-mark candidates, as in SudokuAnswer
+  // N x N pencil-mark candidates, as in SudokuAnswer
   notes?: number[][][];
 }
 

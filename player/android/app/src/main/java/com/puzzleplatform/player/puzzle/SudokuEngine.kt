@@ -30,14 +30,35 @@ import kotlinx.serialization.json.jsonPrimitive
 object SudokuEngine : PuzzleEngine {
     override val puzzleType: Int = 1
 
-    /** Room size (default 3x3) and N, the board's side and largest digit. */
-    data class Dims(val roomWidth: Int = 3, val roomHeight: Int = 3) {
-        val size: Int get() = roomWidth * roomHeight
+    /**
+     * Board shape: room (box) size (default 3x3) and N, the board's side and largest
+     * digit. A boxless board ([boxes] false, as the 6x6 minis of variants like unequal
+     * sudoku) has rows and columns only; its N is [side] and the room size is unused (0).
+     * Port of the solver's sudoku/dims.ts.
+     */
+    data class Dims(
+        val roomWidth: Int = 3,
+        val roomHeight: Int = 3,
+        val boxes: Boolean = true,
+        private val side: Int = roomWidth * roomHeight,
+    ) {
+        val size: Int get() = if (boxes) roomWidth * roomHeight else side
+
+        companion object {
+            /** An N x N board with no boxes. */
+            fun boxless(size: Int) = Dims(0, 0, boxes = false, side = size)
+        }
     }
 
-    /** The puzzle's room size from its canon (port of frontend sudokuRules.sudokuSize). */
-    fun dims(puzzle: Puzzle): Dims {
-        fun int(key: String) = (puzzle.canonRepr[key] as? JsonPrimitive)?.content?.toIntOrNull()
+    /** The puzzle's shape from its canon (port of the solver's sudokuDims). */
+    fun dims(puzzle: Puzzle): Dims = dims(puzzle.canonRepr)
+
+    /** The shape from a canon: `boxes: false` is boxless with N the hints' side. */
+    fun dims(canon: JsonObject): Dims {
+        fun int(key: String) = (canon[key] as? JsonPrimitive)?.content?.toIntOrNull()
+        if ((canon["boxes"] as? JsonPrimitive)?.content == "false") {
+            return Dims.boxless((canon["hints"] as? JsonArray)?.size ?: 9)
+        }
         return Dims(int("room_width") ?: 3, int("room_height") ?: 3)
     }
 
@@ -178,8 +199,8 @@ object SudokuEngine : PuzzleEngine {
             }
             seen.values.filter { it.size > 1 }.forEach { rows -> rows.forEach { conflicts.add("$col,$it") } }
         }
-        // Rooms: roomWidth columns by roomHeight rows
-        for (r0 in 0 until n step d.roomHeight) {
+        // Rooms: roomWidth columns by roomHeight rows (none on a boxless board)
+        if (d.boxes) for (r0 in 0 until n step d.roomHeight) {
             for (c0 in 0 until n step d.roomWidth) {
                 val seen = HashMap<Int, MutableList<String>>()
                 for (r in r0 until r0 + d.roomHeight) {

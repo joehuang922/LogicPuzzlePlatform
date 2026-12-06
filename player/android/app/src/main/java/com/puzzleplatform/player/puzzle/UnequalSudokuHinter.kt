@@ -3,36 +3,40 @@ package com.puzzleplatform.player.puzzle
 import com.puzzleplatform.player.data.model.Puzzle
 
 /**
- * Offline hints for unequal sudoku (type 29): the shared [UnitHinter] ladder over the 9x9
- * sudoku geometry with the canon's signs, the port of
+ * Offline hints for unequal sudoku (type 29): the shared [UnitHinter] ladder over the
+ * board's sudoku geometry (N x N, boxed or boxless) with the canon's signs, the port of
  * player/solver/src/plugins/unequal-sudoku/board.ts. The signs add the inequality rung and
- * bound the contradiction rung's trials. Cell ids are `row * 9 + col`, as sudoku.
+ * bound the contradiction rung's trials. Cell ids are `row * N + col`, as sudoku.
  */
 object UnequalSudokuHinter {
 
-    private const val N = UnequalSudokuEngine.SIZE
-
-    /** Sudoku's 9x9 geometry with each sign as a (smaller, larger) cell pair. */
-    fun geometry(signs: UnequalSudokuEngine.Signs): UnitHinter.Geometry {
+    /** The board's sudoku geometry with each sign as a (smaller, larger) cell pair. */
+    fun geometry(
+        signs: UnequalSudokuEngine.Signs,
+        dims: SudokuEngine.Dims = SudokuEngine.Dims(),
+    ): UnitHinter.Geometry {
+        val n = dims.size
         val less = mutableListOf<Pair<Int, Int>>()
         fun add(a: Int, b: Int, sign: Int) {
             if (sign == 1) less += a to b else if (sign == 2) less += b to a
         }
-        for (r in 0 until N) {
-            for (c in 0 until N) {
-                val id = r * N + c
-                if (c < N - 1) add(id, id + 1, signs.right[r][c])
-                if (r < N - 1) add(id, id + N, signs.down[r][c])
+        for (r in 0 until n) {
+            for (c in 0 until n) {
+                val id = r * n + c
+                if (c < n - 1) add(id, id + 1, signs.right[r][c])
+                if (r < n - 1) add(id, id + n, signs.down[r][c])
             }
         }
-        return SudokuHinter.GEOMETRY.withSigns(less)
+        return SudokuHinter.geometry(dims).withSigns(less)
     }
 
     /** Givens win; otherwise the player's entry keyed "col,row" ("n:" notes ignored). */
     private fun board(puzzle: Puzzle, userValues: Map<String, Int>): UnitHinter.Board {
+        val dims = UnequalSudokuEngine.dims(puzzle)
+        val n = dims.size
         val grid = UnequalSudokuEngine.grid(UnequalSudokuEngine.parseHints(puzzle), userValues)
-        val values = IntArray(N * N) { id -> grid[id / N][id % N] }
-        return UnitHinter.Board.build(geometry(UnequalSudokuEngine.parseSigns(puzzle)), values)
+        val values = IntArray(n * n) { id -> grid[id / n][id % n] }
+        return UnitHinter.Board.build(geometry(UnequalSudokuEngine.parseSigns(puzzle), dims), values)
     }
 
     /** The shallowest rung that fires on the player's board, or null. */

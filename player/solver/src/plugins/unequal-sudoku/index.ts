@@ -6,8 +6,9 @@ import { UnequalSudokuCanon, buildUnequalBoard, unequalGeometry } from "./board"
 
 /**
  * Unequal sudoku (type 29): the registration gate, and hints on the sudoku ladder over
- * the 9x9 geometry with the canon's signs (which add the inequality rung and bound the
- * contradiction rung's trials). Cell ids are row * 9 + col, as sudoku. solution_repr is
+ * the board's geometry (N x N, boxed or boxless) with the canon's signs (which add the
+ * inequality rung and bound the contradiction rung's trials). Cell ids are row * N + col,
+ * as sudoku. solution_repr is
  * `{ hints }`, the answer's shape, as sudoku.
  */
 export const unequalSudokuPlugin: SolverPlugin<UnequalSudokuCanon, UnitBoard> = {

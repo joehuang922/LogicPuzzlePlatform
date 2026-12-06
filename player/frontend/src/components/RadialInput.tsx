@@ -1,12 +1,16 @@
 const RADIAL_RADIUS = 44;
 const CIRCLE_RADIUS = 13;
 
-// Ten slots evenly around the ring: index 0 is the erase button (top),
-// indices 1-9 are the digits going clockwise.
-const positions = Array.from({ length: 10 }, (_, i) => {
-  const angle = (i * 36 - 90) * (Math.PI / 180);
-  return { x: Math.cos(angle) * RADIAL_RADIUS, y: Math.sin(angle) * RADIAL_RADIUS };
-});
+// max + 1 slots evenly around the ring: index 0 is the erase button (top),
+// indices 1..max are the digits going clockwise.
+function ringPositions(max: number) {
+  const slots = max + 1;
+  return Array.from({ length: slots }, (_, i) => {
+    const angle = ((i * 360) / slots - 90) * (Math.PI / 180);
+    return { x: Math.cos(angle) * RADIAL_RADIUS, y: Math.sin(angle) * RADIAL_RADIUS };
+  });
+}
+const RING_9 = ringPositions(9);
 
 interface RadialInputProps {
   // Center of the dial, in the parent SVG group's coordinate space.
@@ -23,12 +27,16 @@ interface RadialInputProps {
   noteMode?: boolean;
   onToggleMode?: () => void;
   modeDisabled?: boolean;
+  // Largest digit (default 9; a 6x6 board offers 1-6). At most 9: bigger boards use
+  // the DigitBar number pad.
+  max?: number;
 }
 
-// A contextual radial digit picker (1-9 + erase), rendered as an SVG <g> so it
+// A contextual radial digit picker (1..max + erase), rendered as an SVG <g> so it
 // can overlay a board at a chosen cell. Shared by Sudoku, Combo Sudoku, and
 // Kakuro. The parent decides when to show it and where its center sits.
-export default function RadialInput({ cx, cy, backdrop, onDigit, onErase, onDismiss, noteMode, onToggleMode, modeDisabled }: RadialInputProps) {
+export default function RadialInput({ cx, cy, backdrop, onDigit, onErase, onDismiss, noteMode, onToggleMode, modeDisabled, max = 9 }: RadialInputProps) {
+  const positions = max === 9 ? RING_9 : ringPositions(max);
   return (
     <g>
       <rect

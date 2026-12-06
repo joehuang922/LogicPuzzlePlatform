@@ -230,8 +230,8 @@ data class BoardDraft(
             CanonBoard(TentaishowAuthoring.canonFromDraft(tentaishow), tentaishow.cols, tentaishow.rows)
         AuthoringType.UNEQUAL_SUDOKU -> CanonBoard(
             UnequalSudokuAuthoring.canonFromDraft(unequalSudoku),
-            UnequalSudokuEngine.SIZE,
-            UnequalSudokuEngine.SIZE,
+            unequalSudoku.size,
+            unequalSudoku.size,
         )
         AuthoringType.ZIGZAG_SUDOKU -> CanonBoard(
             ZigzagSudokuAuthoring.canonFromDraft(zigzagSudoku),

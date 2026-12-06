@@ -11,38 +11,51 @@ import kotlinx.serialization.json.JsonPrimitive
  *  - progress from frontend/src/progress/unequalSudoku.ts
  *  - conflict/completion logic from frontend/src/components/UnequalSudokuBoard.tsx
  *
- * canonRepr: { hints: number[][], right: number[][], down: number[][] }
- *   - hints 9x9 (0 = empty), right 9x8 (sign between (r,c) and (r,c+1)),
- *     down 8x9 (sign between (r,c) and (r+1,c)). Sign: 0 none, 1 = this cell smaller
- *     (< / ∧), 2 = this cell larger (> / ∨).
+ * canonRepr: { room_width?, room_height?, boxes?, hints, right, down }
+ *   - an N x N board (4..9): hints N x N (0 = empty), right N x N-1 (sign between (r,c)
+ *     and (r,c+1)), down N-1 x N (sign between (r,c) and (r+1,c)). Sign: 0 none,
+ *     1 = this cell smaller (< / ∧), 2 = this cell larger (> / ∨).
+ *   - boxes room_width x room_height (default 3x3, the 9x9); `boxes: false` drops them
+ *     (rows and columns only, the 6x6 minis). See [SudokuEngine.Dims].
  * answer: { hints, notes } exactly as sudoku's.
  *
  * The answer, progress and saved-answer restore only read `hints`, so they are
- * [SudokuEngine]'s (same "col,row" digits and "n:col,row:digit" notes). On top of
- * sudoku's row/column/box conflicts, a sign whose two filled cells break it is a
+ * [SudokuEngine]'s (same "col,row" digits and "n:col,row:digit" notes), which reads the
+ * same shape fields. On top of sudoku's row/column/box conflicts, a sign whose two filled cells break it is a
  * conflict, for both cells and the sign itself.
  */
 object UnequalSudokuEngine : PuzzleEngine {
     override val puzzleType: Int = 29
 
+    /** The standard board's side; a mini is smaller (see [size]). */
     const val SIZE = 9
+    const val MIN_SIZE = 4
 
     /** A sign between two neighbouring cells: [horizontal] = the right gap of (row, col), else the down gap. */
     data class Gap(val horizontal: Boolean, val row: Int, val col: Int)
 
-    /** The puzzle's signs: right 9x8, down 8x9. */
+    /** The puzzle's signs: right N x N-1, down N-1 x N. */
     data class Signs(val right: Array<IntArray>, val down: Array<IntArray>) {
         fun at(gap: Gap): Int = if (gap.horizontal) right[gap.row][gap.col] else down[gap.row][gap.col]
     }
+
+    /** The board's shape (N, boxes) from its canon. */
+    fun dims(puzzle: Puzzle): SudokuEngine.Dims = SudokuEngine.dims(puzzle)
+
+    /** N, the board's side. */
+    fun size(puzzle: Puzzle): Int = dims(puzzle).size
 
     fun parseHints(puzzle: Puzzle): Array<IntArray> = SudokuEngine.parseHints(puzzle)
 
     fun parseSigns(puzzle: Puzzle): Signs = parseSigns(puzzle.canonRepr)
 
-    fun parseSigns(canon: JsonObject): Signs = Signs(
-        right = parseGrid(canon["right"], SIZE, SIZE - 1),
-        down = parseGrid(canon["down"], SIZE - 1, SIZE),
-    )
+    fun parseSigns(canon: JsonObject): Signs {
+        val n = SudokuEngine.dims(canon).size
+        return Signs(
+            right = parseGrid(canon["right"], n, n - 1),
+            down = parseGrid(canon["down"], n - 1, n),
+        )
+    }
 
     /** Does `a <sign> b` hold? 1: a < b, 2: a > b. An empty cell (0) never breaks it. */
     fun signHolds(sign: Int, a: Int, b: Int): Boolean = when {
@@ -52,24 +65,27 @@ object UnequalSudokuEngine : PuzzleEngine {
         else -> true
     }
 
-    /** The merged hint + entered grid (pencil marks ignored). */
-    fun grid(hints: Array<IntArray>, userValues: Map<String, Int>): Array<IntArray> =
-        Array(SIZE) { row ->
-            IntArray(SIZE) { col ->
+    /** The merged hint + entered grid (pencil marks ignored); N is the hints' side. */
+    fun grid(hints: Array<IntArray>, userValues: Map<String, Int>): Array<IntArray> {
+        val n = hints.size
+        return Array(n) { row ->
+            IntArray(n) { col ->
                 val hint = hints[row][col]
-                if (hint > 0) hint else (userValues["$col,$row"] ?: 0).coerceIn(0, 9)
+                if (hint > 0) hint else (userValues["$col,$row"] ?: 0).coerceIn(0, n)
             }
         }
+    }
 
     /** Signs broken by two filled cells. */
     fun brokenSigns(grid: Array<IntArray>, signs: Signs): Set<Gap> {
         val broken = mutableSetOf<Gap>()
-        for (r in 0 until SIZE) {
-            for (c in 0 until SIZE) {
-                if (c < SIZE - 1 && !signHolds(signs.right[r][c], grid[r][c], grid[r][c + 1])) {
+        val n = grid.size
+        for (r in 0 until n) {
+            for (c in 0 until n) {
+                if (c < n - 1 && !signHolds(signs.right[r][c], grid[r][c], grid[r][c + 1])) {
                     broken.add(Gap(true, r, c))
                 }
-                if (r < SIZE - 1 && !signHolds(signs.down[r][c], grid[r][c], grid[r + 1][c])) {
+                if (r < n - 1 && !signHolds(signs.down[r][c], grid[r][c], grid[r + 1][c])) {
                     broken.add(Gap(false, r, c))
                 }
             }
@@ -101,7 +117,7 @@ object UnequalSudokuEngine : PuzzleEngine {
     override fun restoreUserValues(puzzle: Puzzle, answer: JsonObject): Map<String, Int> =
         SudokuEngine.restoreUserValues(puzzle, answer)
 
-    /** All 81 cells filled, no repeats, every sign holds. */
+    /** All N x N cells filled, no repeats, every sign holds. */
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val g = grid(parseHints(puzzle), userValues)
         if (g.any { row -> row.any { it == 0 } }) return false

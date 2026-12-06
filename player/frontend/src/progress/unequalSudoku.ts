@@ -13,8 +13,9 @@ export const computeUnequalSudokuProgress: ProgressCalculator = {
     let totalEmpty = 0;
     let filled = 0;
 
-    for (let row = 0; row < 9; row++) {
-      for (let col = 0; col < 9; col++) {
+    const n = canonRepr.hints.length;
+    for (let row = 0; row < n; row++) {
+      for (let col = 0; col < n; col++) {
         const hint = canonRepr.hints[row]?.[col] ?? 0;
         if (hint === 0) {
           totalEmpty++;

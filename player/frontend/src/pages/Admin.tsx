@@ -482,8 +482,9 @@ function QuestionForm({
       let w: number | undefined;
       let h: number | undefined;
       if (typeId === 1 || typeId === 29 || typeId === 52) {
-        w = 9;
-        h = 9;
+        // Sudoku family: N x N, N = the hints' side (9 by default).
+        w = Array.isArray(canon.hints) ? canon.hints.length : 9;
+        h = w;
       } else if (typeId === 2 && canon.subboards) {
         w = Math.max(...canon.subboards.map((b: { x: number }) => b.x)) + 9;
         h = Math.max(...canon.subboards.map((b: { y: number }) => b.y)) + 9;

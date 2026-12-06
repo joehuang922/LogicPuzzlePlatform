@@ -15,10 +15,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine.Gap
-
-private const val SIZE = 9
 
 /** Gap between neighbouring squares, as a fraction of a square (as on web: 16 / 40). */
 internal const val GAP_RATIO = 0.4f
@@ -42,10 +41,11 @@ private val HINT_FOCUS_FILL = Color(0xFFFFF59D)
 /**
  * Compose Canvas renderer for unequal sudoku (type 29), the analog of
  * frontend/src/components/UnequalSudokuBoard.tsx, laid out like the print: each cell a
- * separate outlined square, the inequality signs in the gaps, and each 3x3 box on a
- * tinted backing plate (checkerboard of two tints).
+ * separate outlined square, the inequality signs in the gaps, and each box on a
+ * tinted backing plate (checkerboard of two tints); a boxless board (a 6x6 mini) sits on
+ * one light plate. Any N x N board, 4 to 9.
  *
- * On [ZoomableBoard]'s 9x9 grid each slot is one square plus half a gap on every side,
+ * On [ZoomableBoard]'s N x N grid each slot is one square plus half a gap on every side,
  * so the signs sit on the slot boundaries and a tap anywhere in a slot is that cell.
  *
  * Play: tapping a non-given cell selects it (the caller shows a [DigitBar]). With
@@ -66,6 +66,8 @@ fun UnequalSudokuBoard(
     hintCell: String? = null,
     onTapGap: ((Gap) -> Unit)? = null,
 ) {
+    val dims = remember(puzzle.id, puzzle.canonRepr) { UnequalSudokuEngine.dims(puzzle) }
+    val n = dims.size
     val hints = remember(puzzle.id, puzzle.canonRepr) { UnequalSudokuEngine.parseHints(puzzle) }
     val signs = remember(puzzle.id, puzzle.canonRepr) { UnequalSudokuEngine.parseSigns(puzzle) }
     val conflicts = if (liveValidate) UnequalSudokuEngine.findConflicts(puzzle, userValues) else emptySet()
@@ -78,37 +80,31 @@ fun UnequalSudokuBoard(
     }
 
     ZoomableBoard(
-        cols = SIZE,
-        rows = SIZE,
+        cols = n,
+        rows = n,
         resetKey = puzzle.id,
         modifier = modifier,
         onTapCell = { col, row -> if (onTapGap == null) tapCell(col, row) },
         onTapPrecise = if (onTapGap == null) null else { fc, fr ->
-            val gap = gapAt(fc, fr)
-            if (gap != null) onTapGap(gap) else tapCell(fc.toInt().coerceIn(0, SIZE - 1), fr.toInt().coerceIn(0, SIZE - 1))
+            val gap = gapAt(fc, fr, n)
+            if (gap != null) onTapGap(gap) else tapCell(fc.toInt().coerceIn(0, n - 1), fr.toInt().coerceIn(0, n - 1))
         },
     ) { slot ->
-        val board = SIZE * slot
+        val board = n * slot
         val inset = slot * SLOT_INSET
         val square = slot - 2 * inset
         drawRect(PAGE_BG, size = Size(board, board))
-        for (br in 0 until 3) for (bc in 0 until 3) {
-            drawRect(
-                BOX_TINTS[(br + bc) % 2],
-                topLeft = Offset(bc * 3 * slot, br * 3 * slot),
-                size = Size(3 * slot, 3 * slot),
-            )
-        }
+        drawBoxPlates(dims, slot, BOX_TINTS)
 
         val selected = selectedCell?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }
         val outline = 1.2.dp.toPx()
-        for (row in 0 until SIZE) {
-            for (col in 0 until SIZE) {
+        for (row in 0 until n) {
+            for (col in 0 until n) {
                 val key = "$col,$row"
                 val fill = when {
                     selected != null && selected[0] == col && selected[1] == row -> SELECT_FILL
                     hintCell == key -> HINT_FOCUS_FILL
-                    selected != null && isPeer(col, row, selected[0], selected[1]) -> PEER_FILL
+                    selected != null && isPeer(col, row, selected[0], selected[1], dims) -> PEER_FILL
                     else -> CELL_BG
                 }
                 val topLeft = Offset(col * slot + inset, row * slot + inset)
@@ -119,19 +115,19 @@ fun UnequalSudokuBoard(
 
         // Signs on the slot boundaries.
         val gapPx = 2 * inset
-        for (r in 0 until SIZE) for (c in 0 until SIZE - 1) {
+        for (r in 0 until n) for (c in 0 until n - 1) {
             val gap = Gap(true, r, c)
             drawSign(signs.at(gap), true, (c + 1) * slot, r * slot + slot / 2, gapPx, if (gap in brokenSigns) CONFLICT_COLOR else SIGN)
         }
-        for (r in 0 until SIZE - 1) for (c in 0 until SIZE) {
+        for (r in 0 until n - 1) for (c in 0 until n) {
             val gap = Gap(false, r, c)
             drawSign(signs.at(gap), false, c * slot + slot / 2, (r + 1) * slot, gapPx, if (gap in brokenSigns) CONFLICT_COLOR else SIGN)
         }
 
         // Digits and pencil marks.
         val textSize = square * 0.58f
-        for (row in 0 until SIZE) {
-            for (col in 0 until SIZE) {
+        for (row in 0 until n) {
+            for (col in 0 until n) {
                 val key = "$col,$row"
                 val cx = col * slot + slot / 2
                 val cy = row * slot + slot / 2
@@ -146,7 +142,7 @@ fun UnequalSudokuBoard(
                     continue
                 }
                 val third = square / 3f
-                for (digit in 1..9) {
+                for (digit in 1..n) {
                     if (userValues["n:$key:$digit"] != 1) continue
                     val sub = digit - 1
                     drawDigit(
@@ -164,24 +160,44 @@ fun UnequalSudokuBoard(
 }
 
 /**
- * The gap a fractional tap (in slot units) lands on, or null for a cell tap. A tap
- * within [GAP_TAP_ZONE] of an interior slot boundary is that gap's; near a corner the
- * closer boundary wins.
+ * The backing plates: each box a rectangle of slots, neighbouring boxes in alternating
+ * [tints]; a boxless board is one plate in the light tint.
  */
-internal fun gapAt(fc: Float, fr: Float): Gap? {
-    val col = fc.toInt().coerceIn(0, SIZE - 1)
-    val row = fr.toInt().coerceIn(0, SIZE - 1)
+internal fun DrawScope.drawBoxPlates(dims: SudokuEngine.Dims, slot: Float, tints: List<Color>) {
+    val n = dims.size
+    if (!dims.boxes) {
+        drawRect(tints[1], size = Size(n * slot, n * slot))
+        return
+    }
+    val (w, h) = dims.roomWidth to dims.roomHeight
+    for (br in 0 until n / h) for (bc in 0 until n / w) {
+        drawRect(
+            tints[(br + bc) % 2],
+            topLeft = Offset(bc * w * slot, br * h * slot),
+            size = Size(w * slot, h * slot),
+        )
+    }
+}
+
+/**
+ * The gap a fractional tap (in slot units) on an N x N board lands on, or null for a
+ * cell tap. A tap within [GAP_TAP_ZONE] of an interior slot boundary is that gap's; near
+ * a corner the closer boundary wins.
+ */
+internal fun gapAt(fc: Float, fr: Float, n: Int = UnequalSudokuEngine.SIZE): Gap? {
+    val col = fc.toInt().coerceIn(0, n - 1)
+    val row = fr.toInt().coerceIn(0, n - 1)
     val fx = fc - col
     val fy = fr - row
     // Distance to the nearest interior vertical / horizontal boundary, and that gap.
     val vertical: Pair<Float, Gap>? = when {
         fx < 0.5f && col > 0 -> fx to Gap(true, row, col - 1)
-        fx >= 0.5f && col < SIZE - 1 -> (1f - fx) to Gap(true, row, col)
+        fx >= 0.5f && col < n - 1 -> (1f - fx) to Gap(true, row, col)
         else -> null
     }
     val horizontal: Pair<Float, Gap>? = when {
         fy < 0.5f && row > 0 -> fy to Gap(false, row - 1, col)
-        fy >= 0.5f && row < SIZE - 1 -> (1f - fy) to Gap(false, row, col)
+        fy >= 0.5f && row < n - 1 -> (1f - fy) to Gap(false, row, col)
         else -> null
     }
     val best = listOfNotNull(vertical, horizontal).minByOrNull { it.first } ?: return null
@@ -192,8 +208,9 @@ internal fun gapAt(fc: Float, fr: Float): Gap? {
  * itself plus a margin into the squares, since the gap alone is a thin target. */
 internal const val GAP_TAP_ZONE = 0.24f
 
-private fun isPeer(col: Int, row: Int, selCol: Int, selRow: Int): Boolean =
-    col == selCol || row == selRow || (col / 3 == selCol / 3 && row / 3 == selRow / 3)
+private fun isPeer(col: Int, row: Int, selCol: Int, selRow: Int, dims: SudokuEngine.Dims): Boolean =
+    col == selCol || row == selRow ||
+        (dims.boxes && col / dims.roomWidth == selCol / dims.roomWidth && row / dims.roomHeight == selRow / dims.roomHeight)
 
 /**
  * A chevron centred at ([cx], [cy]) in a gap [gapPx] wide. [horizontal] gaps hold < / >,
