@@ -433,6 +433,30 @@ export interface ZigzagSudokuCanon {
   };
 }
 
+// Chain sudoku (type 53): an N x N boxless sudoku (4..9) whose chains of linked cells
+// take the place of boxes. Link styles: 0 = none, 1 = black, 2 = grey, 3 = white.
+export interface ChainSudokuCanon {
+  // N x N, 0 = empty, 1-N = given
+  hints: number[][];
+  links: {
+    // N x (N-1): link between (row, col) and (row, col + 1)
+    h: number[][];
+    // (N-1) x N: link between (row, col) and (row + 1, col)
+    v: number[][];
+    // (N-1) x (N-1): link between (row, col) and (row + 1, col + 1)
+    dr: number[][];
+    // (N-1) x (N-1): link between (row, col + 1) and (row + 1, col)
+    dl: number[][];
+  };
+}
+
+export interface ChainSudokuAnswer {
+  // N x N committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // N x N pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}
+
 export interface ZigzagSudokuAnswer {
   // 9x9 committed answers (givens merged with the player's entries)
   hints: number[][];

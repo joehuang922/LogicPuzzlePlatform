@@ -21,6 +21,7 @@ from puzzle_parsers.yajilin.models import YajilinBoard
 from puzzle_parsers.picto_link.models import PictoLinkBoard
 from puzzle_parsers.kuralin.models import KuralinBoard
 from puzzle_parsers.unequal_sudoku.models import UnequalSudokuBoard
+from puzzle_parsers.chain_sudoku.models import ChainSudokuBoard
 from puzzle_parsers.corner_chain.models import CornerChainBoard
 from puzzle_parsers.sinkamino.models import SinkaminoBoard
 from puzzle_parsers.balance_link.models import BalanceLinkBoard
@@ -63,6 +64,7 @@ MODELS = {
     "picto-link": PictoLinkBoard,
     "kuralin": KuralinBoard,
     "unequal-sudoku": UnequalSudokuBoard,
+    "chain-sudoku": ChainSudokuBoard,
     "corner-chain": CornerChainBoard,
     "sinkamino": SinkaminoBoard,
     "balance-link": BalanceLinkBoard,

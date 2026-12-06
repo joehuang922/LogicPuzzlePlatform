@@ -1,0 +1,99 @@
+{
+  "title": "Chain Sudoku Canonical Representation",
+  "description": "N x N sudoku (4 <= N <= 9) without boxes whose extra groups are chains: the cells joined by links of one style. hints: 0 = empty, 1..N = given; N is the side of hints. links: one grid per direction, 0 = no link, 1 = black, 2 = grey, 3 = white. h (N x N-1): link between (r,c) and (r,c+1). v (N-1 x N): between (r,c) and (r+1,c). dr (N-1 x N-1): between (r,c) and (r+1,c+1). dl (N-1 x N-1): between (r,c+1) and (r+1,c). Shapes and the chains (every cell in exactly one chain of N cells) are checked by the API.",
+  "type": "object",
+  "required": [
+    "hints",
+    "links"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "minItems": 4,
+        "maxItems": 9
+      },
+      "minItems": 4,
+      "maxItems": 9
+    },
+    "links": {
+      "type": "object",
+      "required": [
+        "h",
+        "v",
+        "dr",
+        "dl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "minItems": 3,
+            "maxItems": 9
+          },
+          "minItems": 3,
+          "maxItems": 9
+        },
+        "v": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "minItems": 3,
+            "maxItems": 9
+          },
+          "minItems": 3,
+          "maxItems": 9
+        },
+        "dr": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "minItems": 3,
+            "maxItems": 9
+          },
+          "minItems": 3,
+          "maxItems": 9
+        },
+        "dl": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "minItems": 3,
+            "maxItems": 9
+          },
+          "minItems": 3,
+          "maxItems": 9
+        }
+      }
+    }
+  }
+}

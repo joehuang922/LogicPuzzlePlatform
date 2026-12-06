@@ -51,6 +51,27 @@ export { unequalSudokuPlugin, UnequalSudokuModel, unequalGeometry } from "./plug
 export type { UnequalSudokuCanon } from "./plugins/unequal-sudoku";
 export { zigzagSudokuPlugin, ZigzagSudokuModel, zigzagGeometry, zigzagRooms } from "./plugins/zigzag-sudoku";
 export type { ZigzagSudokuCanon } from "./plugins/zigzag-sudoku";
+export {
+  chainSudokuPlugin,
+  ChainSudokuModel,
+  CHAIN_STYLES,
+  CHAIN_STYLE_NAMES,
+  chainGeometry,
+  chainIds,
+  chainLinks,
+  chainSudokuFormatProblems,
+  linkCells,
+  linkShape,
+  sudokuChains,
+} from "./plugins/chain-sudoku";
+export type {
+  ChainSudokuCanon,
+  ChainLinks,
+  ChainLink,
+  ChainLinkDir,
+  Chain,
+  ChainFormatProblem,
+} from "./plugins/chain-sudoku";
 export { UnitModel } from "./plugins/sudoku/unitModel";
 export { pictoLinkPlugin, PictoLinkModel } from "./plugins/picto-link";
 export type { PictoLinkCanon, PictoLinkSolution } from "./plugins/picto-link";

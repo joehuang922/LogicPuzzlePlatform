@@ -2,7 +2,7 @@
 
 **Puzzle Type ID:** 53
 
-Japanese name: チェーンナンプレ (to confirm).
+Japanese name: 数鎖数独.
 
 ## Question structure description
 
@@ -90,7 +90,9 @@ Sample board 1 (Question 29):
   2. every cell has at least one link (no cell outside every chain);
   3. every chain has exactly N cells.
 
-This sample has exactly one solution (checked by brute force).
+This sample has exactly one solution (checked by brute force). All four samples are
+pinned as `chain-sudoku-board-{1,2,3,4}.canon.json`; each proves unique in the solver and
+plays from empty to solved by hints alone.
 
 ### Sample images
 
@@ -172,8 +174,13 @@ count; a cell counts once it holds any digit 1-N.
 
 `player/solver/src/plugins/chain-sudoku/` (type 53): gate, stored solution and hints.
 The sudoku-family ladder and the shared `UnitModel` run over a boxless N x N geometry
-whose extra units are the chains (kind `chain`, labelled "chain 1..N" in reading order
-of their first cell). `solution_repr` is `{ hints }`, as sudoku.
+whose extra units are the chains (unit kind `box`, so locked candidates work between
+chains and lines; labelled "chain 1..N" in reading order of their first cell).
+`solution_repr` is `{ hints }`, as sudoku. The chains (`sudokuChains`) and the format
+rules (`chainSudokuFormatProblems`) live in the plugin and are shared by the web editor
+and the API's `semanticChecks[53]`; Android's `ChainSudokuAuthoring` ports them.
+`ChainSudokuHinter` replays the TS sequence on all four samples
+(`ChainSudokuHinterTest`, fixture `chain_sudoku_hints.txt`).
 
 ## Puzzle Editor
 
@@ -202,22 +209,21 @@ of their first cell). `solution_repr` is `{ hints }`, as sudoku.
   is.
 - Givens: `cell_ocr.crop_cell` per square and `read_cells` with
   `allow_multi_digits=False`, `max_value=N`, no zero.
-- Links: the style of the ink in each gap, read geometrically (no OCR / Gemini):
-  - side gaps (`h`, `v`): the band between two squares' facing edges, across the
-    middle of the squares;
-  - corner gaps (`dr`, `dl`): a band along each diagonal between the two squares'
-    facing corners.
-  A band with no bar is `0`. A bar is black when its interior is as dark as its
-  outline, grey when the interior is mid grey and white when the interior is as light
-  as the page, both with dark edges along the bar. Darkness is measured against the
-  board's own ink and paper levels, so photo exposure doesn't matter.
-- Hazards: a crossing diagonal runs through the other's band (only the middle of the
-  band is shared, so it reads from the parts nearer the squares); neighbouring boards'
+- Links: the style of the ink in each gap, read geometrically (no OCR / Gemini). Each
+  slot is a segment: between two squares' facing edges through their centres (`h`,
+  `v`), or between their facing corners (`dr`, `dl`). Across the segment the parser
+  takes a darkness profile (median along it), normalised between the board's ink and
+  paper levels. No dark run is `0`; otherwise the middle third of the bar, measured against
+  the gap's own background, is black (>= 0.6; the samples read 0.8-1.0), grey (> 0.09;
+  0.17-0.43) or white (about 0).
+- Hazards: a crossing diagonal runs through the other's band (a diagonal is sampled
+  on 10-33% and 67-90% of its length, away from the crossing); neighbouring boards'
   squares at the page edges; page curl (sample 4).
 - Validates: N x N hints 0-N, link grids of the right shapes with values 0-3. A misread
   link shows as a format problem in the editor.
-- All samples pinned in `parsers/tests/test_chain_sudoku_parser.py` at full size and at
-  the Android upload size (2000px long side); each sample has exactly one solution.
+- All four samples' links pinned in `parsers/tests/test_chain_sudoku_parser.py` at full
+  size, 1080px wide and the Android upload size (2000px long side). Givens need EasyOCR
+  and are not pinned there (as unequal sudoku); the canons' givens are hand-checked.
 
 ## Android
 

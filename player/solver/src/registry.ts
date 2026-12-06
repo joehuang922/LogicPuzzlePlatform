@@ -31,6 +31,7 @@ import { numberLinkPlugin } from "./plugins/number-link";
 import { chocoBananaPlugin } from "./plugins/choco-banana";
 import { zigzagSudokuPlugin } from "./plugins/zigzag-sudoku";
 import { doubleChocoPlugin } from "./plugins/double-choco";
+import { chainSudokuPlugin } from "./plugins/chain-sudoku";
 
 // A registered plugin with its type parameters erased. The registry is the boundary where
 // per-type Canon/Board/Solution shapes meet the generic drivers, so `any` here is
@@ -78,6 +79,7 @@ register(numberLinkPlugin);
 register(chocoBananaPlugin);
 register(zigzagSudokuPlugin);
 register(doubleChocoPlugin);
+register(chainSudokuPlugin);
 
 export function getPlugin(puzzleType: number): AnyPlugin | undefined {
   return registry.get(puzzleType);

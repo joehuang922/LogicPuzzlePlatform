@@ -48,3 +48,30 @@ describe("unequal sudoku canon (type 29)", () => {
     expect(() => validateCanon(29, b)).toThrow(/R3C4 is 7, but digits run 1-6/);
   });
 });
+
+describe("chain sudoku canon (type 53)", () => {
+  const chainSample = () =>
+    JSON.parse(readFileSync(join(__dirname, "../../../../docs/chain-sudoku/chain-sudoku-board-1.canon.json"), "utf8"));
+
+  it("accepts the sample", () => {
+    expect(() => validateCanon(53, chainSample())).not.toThrow();
+  });
+
+  it("rejects link grids of the wrong shape", () => {
+    const c = chainSample();
+    c.links.dr = zeros(5, 4);
+    expect(() => validateCanon(53, c)).toThrow(/dr links must be 5x5/);
+  });
+
+  it("rejects a digit above N", () => {
+    const c = chainSample();
+    c.hints[0][0] = 7;
+    expect(() => validateCanon(53, c)).toThrow(/R1C1 is 7, but digits run 1-6/);
+  });
+
+  it("rejects format problems", () => {
+    const c = chainSample();
+    c.links.h[1][1] = 0;
+    expect(() => validateCanon(53, c)).toThrow(/Invalid chain sudoku: .*linked into a chain|6 cells/);
+  });
+});

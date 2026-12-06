@@ -84,6 +84,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, n, n);
     return sol && digits(sol, n);
   },
+  // Chain sudoku: { hints: N x N }, N the canon hints' side.
+  53: (canon, s) => {
+    const n = (Array.isArray(canon.hints) && (canon.hints as unknown[]).length) || 6;
+    const sol = grid(s.hints, n, n);
+    return sol && digits(sol, n);
+  },
   // Zigzag sudoku: { hints: 9x9 }, as sudoku.
   52: (_canon, s) => {
     const sol = grid(s.hints, 9, 9);

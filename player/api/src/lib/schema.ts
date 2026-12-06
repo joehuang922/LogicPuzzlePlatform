@@ -1,4 +1,5 @@
 import Ajv, { ValidateFunction } from "ajv";
+import { chainSudokuFormatProblems, linkShape } from "@puzzle/solver";
 import sudokuSchema from "../../../../schemas/canon/sudoku.json";
 import comboSudokuSchema from "../../../../schemas/canon/combo-sudoku.json";
 import nurimazeSchema from "../../../../schemas/canon/nurimaze.json";
@@ -51,6 +52,7 @@ import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
+import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 
 const ajv = new Ajv();
 
@@ -107,6 +109,7 @@ const validators: Record<number, ValidateFunction> = {
   50: ajv.compile(tetroChainKSchema),
   51: ajv.compile(chainBlockSchema),
   52: ajv.compile(zigzagSudokuSchema),
+  53: ajv.compile(chainSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -157,6 +160,37 @@ export function checkUnequalSudoku(data: {
   );
 }
 
+/**
+ * Chain sudoku (type 53): an N x N board (hints' side), link grids of the matching
+ * shapes, digits 1..N, and the editors' format rules: no cell with links of two styles,
+ * every cell in a chain, every chain N cells.
+ */
+export function checkChainSudoku(data: {
+  hints: number[][];
+  links: { h: number[][]; v: number[][]; dr: number[][]; dl: number[][] };
+}): void {
+  const n = data.hints.length;
+  if (data.hints.some((row) => row.length !== n)) {
+    throw new Error(`Invalid chain sudoku: hints must be ${n}x${n}`);
+  }
+  for (const dir of ["h", "v", "dr", "dl"] as const) {
+    const [rows, cols] = linkShape(dir, n);
+    const grid = data.links[dir];
+    if (grid.length !== rows || grid.some((row) => row.length !== cols)) {
+      throw new Error(`Invalid chain sudoku: ${dir} links must be ${rows}x${cols} on a ${n}x${n} board`);
+    }
+  }
+  data.hints.forEach((row, r) =>
+    row.forEach((v, c) => {
+      if (v > n) throw new Error(`Invalid chain sudoku: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
+    })
+  );
+  const problems = chainSudokuFormatProblems(data);
+  if (problems.length > 0) {
+    throw new Error(`Invalid chain sudoku: ${problems.map((p) => p.message).join("; ")}`);
+  }
+}
+
 // Cheap consistency checks a JSON schema can't express, run after it passes. Unlike the
 // solver gate these need no solver: they reject canons that are impossible on their face
 // (typically a mis-parse) for types the gate doesn't cover.
@@ -184,6 +218,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // hints' side. The sign grids are N x N-1 (right) and N-1 x N (down); digits 1..N.
   29: (data: { room_width?: number; room_height?: number; boxes?: boolean; hints: number[][]; right: number[][]; down: number[][] }) =>
     checkUnequalSudoku(data),
+  // Chain sudoku: shapes, digits 1..N and the chain format rules.
+  53: (data: { hints: number[][]; links: { h: number[][]; v: number[][]; dr: number[][]; dl: number[][] } }) =>
+    checkChainSudoku(data),
   // Nonogram
   6: (data: { rowClues: number[][]; colClues: number[][] }) => {
     const { rowClues, colClues } = data;
