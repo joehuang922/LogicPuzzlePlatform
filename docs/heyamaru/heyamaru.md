@@ -119,6 +119,13 @@ This is the Heyawake editor.
 - Clues are read with EasyOCR through `cell_ocr` (`allow_multi_digits=True`). A
   room's clue is the number read in its top-left cell. If a number turns up in another
   cell of the room, the room still takes that number.
+- Each photo is a page of small boards: the example, its answer, and the two puzzles.
+  At the Android size the dark-pixel projection box spans several of them, with
+  partly inked edges. The shared border finder then takes a fully inked board contour
+  inside that box (`_board_inside_box` in `grid_utils.py`), the one this puzzle needs.
+  Across every sample photo in `docs/`, at full and Android size, this changes only
+  the two Heyamaru boards and one combo sudoku page, which combo sudoku's own
+  detection handles.
 - The example photo shows the question and its answer side by side, so the border
   finder doesn't isolate the question. It is kept as a rules sample and not parsed.
   Puzzle 1 and puzzle 2 are the parse samples, pinned at full size and at 2000px.

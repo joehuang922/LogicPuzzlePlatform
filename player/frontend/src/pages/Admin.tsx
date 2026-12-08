@@ -545,7 +545,7 @@ function QuestionForm({
       } else if (typeId === 20 && canon.width && canon.height) {
         w = canon.width;
         h = canon.height;
-      } else if (typeId === 21 && canon.width && canon.height) {
+      } else if ((typeId === 21 || typeId === 55) && canon.width && canon.height) {
         w = canon.width;
         h = canon.height;
       } else if (typeId === 22 && canon.cells) {

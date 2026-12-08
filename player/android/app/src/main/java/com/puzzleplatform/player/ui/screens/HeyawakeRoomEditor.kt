@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.HeyawakeAuthoring
 import com.puzzleplatform.player.puzzle.HeyawakeDraft
+import com.puzzleplatform.player.puzzle.HeyawakeRegion
 import com.puzzleplatform.player.puzzle.WallSide
 import com.puzzleplatform.player.ui.board.HeyawakeDraftBoard
 
@@ -34,6 +35,9 @@ import com.puzzleplatform.player.ui.board.HeyawakeDraftBoard
  * Walls toggle one cell side at a time with no checks, so a room can be L-shaped or
  * half-split on the way to the right layout. Those format problems are listed (and
  * tinted on the board) and block creating the question until they're fixed.
+ *
+ * Heyamaru shares the board and passes its own [formatProblems], [problems] and
+ * [maxClue] (its clue counts circles, so a room may carry up to twice its cells).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,11 +46,14 @@ fun HeyawakeRoomEditor(
     selectedCell: String?,
     onSelectCell: (String?) -> Unit,
     onChange: ((HeyawakeDraft) -> HeyawakeDraft) -> Unit,
+    formatProblems: (HeyawakeDraft) -> List<String> = HeyawakeAuthoring::formatProblems,
+    problems: (HeyawakeDraft) -> List<String> = HeyawakeAuthoring::problems,
+    maxClue: (HeyawakeRegion) -> Int = { HeyawakeAuthoring.maxClue(it.w, it.h) },
 ) {
     val selected = selectedCell?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }
     val selCol = selected?.get(0)
     val selRow = selected?.get(1)
-    val formatProblems = HeyawakeAuthoring.formatProblems(draft)
+    val format = formatProblems(draft)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -54,15 +61,15 @@ fun HeyawakeRoomEditor(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (formatProblems.isNotEmpty()) {
+        if (format.isNotEmpty()) {
             Text(
-                "Fix before creating — rooms must be rectangles with at most one clue:",
+                "Fix before creating — these rooms can't be stored:",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        for (problem in HeyawakeAuthoring.problems(draft)) {
+        for (problem in problems(draft)) {
             Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
 
@@ -87,7 +94,7 @@ fun HeyawakeRoomEditor(
             // One panel per cell: a new selection builds it afresh, so its wall chips read
             // and toggle the newly selected cell, never the one picked before.
             key(selCol, selRow) {
-                SelectedCellPanel(draft, selCol, selRow, onSelectCell, onChange)
+                SelectedCellPanel(draft, selCol, selRow, onSelectCell, onChange, maxClue)
             }
         }
 
@@ -110,11 +117,12 @@ private fun SelectedCellPanel(
     row: Int,
     onSelectCell: (String?) -> Unit,
     onChange: ((HeyawakeDraft) -> HeyawakeDraft) -> Unit,
+    maxClue: (HeyawakeRegion) -> Int,
 ) {
     Text("Row ${row + 1}, column ${col + 1}", fontWeight = FontWeight.Medium)
     val room = draft.regionAt(col, row)
     if (room != null) {
-        val max = HeyawakeAuthoring.maxClue(room.w, room.h)
+        val max = maxClue(room)
         val size = if (room.isRectangle) "${room.w}×${room.h}" else "${room.cells.size} cells, not a rectangle"
         // Re-key per room so a wall edit that changes the room restarts the field from its clue.
         key(room.cells.first()) {

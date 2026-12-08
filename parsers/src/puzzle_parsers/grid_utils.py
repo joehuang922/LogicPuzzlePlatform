@@ -117,7 +117,8 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
     box_support = _edge_support(gray, box)
     if best is None or box_support > best_support:
         if box_support >= _BORDER_SUPPORT_MIN:
-            return _interior_within(gray, box)
+            inner = _board_inside_box(gray, box, box_support)
+            return inner if inner is not None else _interior_within(gray, box)
         best, best_support = box, box_support
 
     for close_k in (1, 3, 5, 7):
@@ -135,6 +136,37 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
         return quad
 
     return best if best is not None else fallback
+
+
+# A projection box with weaker support than this may span several boards, and a
+# board contour inside it this well inked (step 3's search) is taken instead.
+_SPANNING_BOX_SUPPORT_MAX = 0.95
+_INNER_BOARD_SUPPORT_MIN = 0.98
+
+
+def _board_inside_box(gray: NDArray, box: NDArray, box_support: float) -> NDArray | None:
+    """A fully inked board inside a projection box that spans several boards.
+
+    On a page of small boards (heyamaru: the example, its answer and two
+    puzzles) the projection box runs from one board's edge to another's across
+    blank paper, so some of its edges are only partly inked. A board-sized
+    contour inside it whose edges are all ink is the board; boxes that fit their
+    board are inked all round and are kept.
+    """
+    if box_support >= _SPANNING_BOX_SUPPORT_MAX:
+        return None
+    (x0, y0), (x1, y1) = box.min(axis=0) - 2, box.max(axis=0) + 2
+    for close_k in (1, 3, 5, 7):
+        quad = _find_border_via_contours(gray, close_k, min_span=0.3, min_area=0.08)
+        if (
+            quad is not None
+            and np.all(quad >= (x0, y0))
+            and np.all(quad <= (x1, y1))
+            and _edge_support(gray, quad) >= _INNER_BOARD_SUPPORT_MIN
+            and _holds_grid(gray, quad)
+        ):
+            return quad
+    return None
 
 
 # A box holds a grid when the cell-pitch estimate finds at least this many

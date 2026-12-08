@@ -4,6 +4,12 @@ import { HeyawakeCanon, HeyawakeRoom } from "../types/canon";
 interface HeyawakeEditorProps {
   initialJson: string;
   onChange: (json: string) => void;
+  /**
+   * Heyamaru shares Heyawake's rooms, but its clue counts circles (○ 1, ◎ 2): the clue
+   * cycles up to twice the room's cells, a bigger one is a format problem, and a board
+   * without clues is warned about.
+   */
+  variant?: "heyawake" | "heyamaru";
 }
 
 const CELL_SIZE = 36;
@@ -86,7 +92,7 @@ function layoutFromCanon(canon: HeyawakeCanon): Layout {
 }
 
 // Flood-fill cells into regions across edges without a wall, numbered in reading order.
-function analyze(layout: Layout) {
+function analyze(layout: Layout, variant: "heyawake" | "heyamaru") {
   const { width, height, hWall, vWall, clues } = layout;
   const ids = Array.from({ length: height }, () => Array<number>(width).fill(-1));
   const regions: Region[] = [];
@@ -139,8 +145,15 @@ function analyze(layout: Layout) {
     if (room.cells.length !== room.w * room.h) { problems.push(`Room at ${at} isn't a rectangle`); bad.add(id); }
     if (room.clueCells.length > 1) { problems.push(`Room at ${at} has ${room.clueCells.length} clues`); bad.add(id); }
     if (dangling.has(id)) { problems.push(`Room at ${at} has a wall that doesn't close off a room`); bad.add(id); }
+    const clue = room.clueCells.length ? clues[room.clueCells[0]] : null;
+    if (variant === "heyamaru" && clue !== null && clue > 2 * room.cells.length) {
+      problems.push(`Room at ${at} has clue ${clue}, more than twice its ${room.cells.length} cells`);
+      bad.add(id);
+    }
   });
-  return { ids, regions, bad, problems };
+  const warnings: string[] = [];
+  if (variant === "heyamaru" && Object.keys(clues).length === 0) warnings.push("No clues");
+  return { ids, regions, bad, problems, warnings };
 }
 
 // Each room as its region's bounding box. Only right when there are no problems: an
@@ -159,6 +172,7 @@ function canonFromLayout(layout: Layout, regions: Region[]): HeyawakeCanon {
 export default function HeyawakeEditor({
   initialJson,
   onChange,
+  variant = "heyawake",
 }: HeyawakeEditorProps) {
   // The raw text only matters while it doesn't parse (the fallback textarea).
   const [jsonText, setJsonText] = useState(initialJson);
@@ -166,28 +180,29 @@ export default function HeyawakeEditor({
     const canon = parseCanon(initialJson);
     return canon ? layoutFromCanon(canon) : null;
   });
-  const analysis = useMemo(() => (layout ? analyze(layout) : null), [layout]);
+  const analysis = useMemo(() => (layout ? analyze(layout, variant) : null), [layout, variant]);
 
   useEffect(() => {
     if (layout && analysis) onChange(JSON.stringify(canonFromLayout(layout, analysis.regions), null, 2));
     else onChange(jsonText);
   }, [layout, analysis, jsonText, onChange]);
 
-  // Cycle the clue of the room containing (r,c): none -> 0 -> 1 -> ... -> area -> none.
+  // Cycle the clue of the room containing (r,c): none -> 0 -> 1 -> ... -> max -> none, where
+  // max is the room's area (Heyawake) or twice it (Heyamaru).
   // The room keeps one clue, on the cell that held one, else its first cell.
   const cycleClue = useCallback(
     (r: number, c: number) => {
       if (!layout || !analysis) return;
       const room = analysis.regions[analysis.ids[r][c]];
       const cur = room.clueCells.length ? layout.clues[room.clueCells[0]] : null;
-      const area = room.cells.length;
-      const next = cur === null ? 0 : cur >= area ? null : cur + 1;
+      const max = (variant === "heyamaru" ? 2 : 1) * room.cells.length;
+      const next = cur === null ? 0 : cur >= max ? null : cur + 1;
       const clues = { ...layout.clues };
       for (const k of room.clueCells) delete clues[k];
       if (next !== null) clues[room.clueCells[0] ?? `${room.cells[0][0]},${room.cells[0][1]}`] = next;
       setLayout({ ...layout, clues });
     },
-    [layout, analysis]
+    [layout, analysis, variant]
   );
 
   // Flip one wall segment; any interim shape is allowed.
@@ -209,7 +224,7 @@ export default function HeyawakeEditor({
     return (
       <div style={{ border: "2px solid #c33", borderRadius: 8, padding: "1rem", background: "#fff8f8" }}>
         <p style={{ color: "#c33", margin: "0 0 1rem" }}>
-          Invalid heyawake JSON. Fix the textarea below or create a new grid.
+          Invalid {variant} JSON. Fix the textarea below or create a new grid.
         </p>
         <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
           <button onClick={() => setLayout(makeEmptyLayout(10, 10))}>Create 10x10 grid</button>
@@ -228,7 +243,7 @@ export default function HeyawakeEditor({
   }
 
   const { width, height, hWall, vWall, clues } = layout;
-  const { ids, bad, problems } = analysis;
+  const { ids, bad, problems, warnings } = analysis;
   const svgWidth = width * CELL_SIZE + PAD * 2;
   const svgHeight = height * CELL_SIZE + PAD * 2;
 
@@ -338,9 +353,21 @@ export default function HeyawakeEditor({
 
       {problems.length > 0 && (
         <div style={{ color: "#c33", fontSize: "0.8rem", marginBottom: "0.75rem" }}>
-          <strong>Fix before saving — rooms must be rectangles with at most one clue:</strong>
+          <strong>
+            Fix before saving — rooms must be rectangles with at most one clue
+            {variant === "heyamaru" ? ", each at most twice its room's cells" : ""}:
+          </strong>
           <ul style={{ margin: "0.25rem 0 0", paddingLeft: "1.25rem" }}>
             {problems.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {warnings.length > 0 && (
+        <div style={{ color: "#a60", fontSize: "0.8rem", marginBottom: "0.75rem" }}>
+          <strong>Check:</strong>
+          <ul style={{ margin: "0.25rem 0 0", paddingLeft: "1.25rem" }}>
+            {warnings.map((p) => <li key={p}>{p}</li>)}
           </ul>
         </div>
       )}

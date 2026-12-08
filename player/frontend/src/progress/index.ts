@@ -53,6 +53,7 @@ import { computeMelonPieProgress } from "./melonPie";
 import { computeTetroChainKProgress } from "./tetroChainK";
 import { computeChainBlockProgress } from "./chainBlock";
 import { computeNikuzukeProgress } from "./nikuzuke";
+import { computeHeyamaruProgress } from "./heyamaru";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -119,6 +120,7 @@ register(computeMelonPieProgress);
 register(computeTetroChainKProgress);
 register(computeChainBlockProgress);
 register(computeNikuzukeProgress);
+register(computeHeyamaruProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

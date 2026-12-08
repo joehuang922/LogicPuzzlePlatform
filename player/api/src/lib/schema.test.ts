@@ -104,3 +104,27 @@ describe("nikuzuke canon (type 54)", () => {
     expect(() => validateCanon(54, tiny([[[0, 1], [1, 2]], [[0, 2], [1, 1]]]))).not.toThrow();
   });
 });
+
+describe("heyamaru canon (type 55)", () => {
+  const heyamaru = (name: string) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/heyamaru/${name}.canon.json`), "utf8"));
+
+  it("accepts the samples", () => {
+    for (const name of ["example", "board-heyamaru-1", "board-heyamaru-2"]) {
+      expect(() => validateCanon(55, heyamaru(name))).not.toThrow();
+    }
+  });
+
+  it("rejects rooms that don't tile the grid", () => {
+    const gap = { width: 2, height: 1, rooms: [{ r: 0, c: 0, w: 1, h: 1, clue: null }] };
+    expect(() => validateCanon(55, gap)).toThrow(/Invalid heyamaru: R1C2 is in no room/);
+    const overlap = { width: 2, height: 1, rooms: [{ r: 0, c: 0, w: 2, h: 1 }, { r: 0, c: 1, w: 1, h: 1 }] };
+    expect(() => validateCanon(55, overlap)).toThrow(/overlap/);
+  });
+
+  it("allows a clue up to twice the room's cells", () => {
+    const board = (clue: number) => ({ width: 2, height: 1, rooms: [{ r: 0, c: 0, w: 2, h: 1, clue }] });
+    expect(() => validateCanon(55, board(4))).not.toThrow();
+    expect(() => validateCanon(55, board(5))).toThrow(/more than twice/);
+  });
+});

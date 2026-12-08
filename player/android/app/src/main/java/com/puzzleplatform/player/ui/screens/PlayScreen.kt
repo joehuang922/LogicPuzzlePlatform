@@ -70,6 +70,7 @@ import com.puzzleplatform.player.ui.board.LocalBoardMaxSide
 import com.puzzleplatform.player.ui.board.LocalEntryFocus
 import com.puzzleplatform.player.ui.board.DoubleChocoBoard
 import com.puzzleplatform.player.ui.board.NikuzukeBoard
+import com.puzzleplatform.player.ui.board.HeyamaruBoard
 import com.puzzleplatform.player.ui.board.FillominoBoard
 import com.puzzleplatform.player.ui.board.FillominoMode
 import com.puzzleplatform.player.ui.board.groupGestures
@@ -825,6 +826,13 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Heyamaru: a tap cycles unset -> ○ -> ◎ -> dot -> unset.
+                                55 -> HeyamaruBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onSetCell = vm::putUserValue,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Nikuzuke: a tap toggles the border on the nearest interior line.

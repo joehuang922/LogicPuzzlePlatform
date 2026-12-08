@@ -345,6 +345,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "numbers or ? clues and phantom lines, and set its title. A red tile has " +
                                         "no clues, clues side by side or a number bigger than the board."
+                                AuthoringType.HEYAMARU ->
+                                    "Tap a tile to review its photo and rooms side by side, fix mis-read " +
+                                        "clues, walls or phantom lines, and set its title. A red tile has " +
+                                        "rooms that can't be right, a clue over twice its room, or no clues."
                                 AuthoringType.NIKUZUKE ->
                                     "Tap a tile to review its photo and board side by side, fix mis-read " +
                                         "clues, skeletons or phantom lines, and set its title. A red tile has no " +
@@ -699,6 +703,9 @@ private fun ReviewScreen(
                     AuthoringType.CHAIN_BLOCK ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
                             "block size or set it to ?, delete a phantom line, or add a missed one."
+                    AuthoringType.HEYAMARU ->
+                        "Compare the photo with the rooms — pinch to zoom the photo, tap a cell to fix " +
+                            "its room's clue (up to twice its cells) or walls, delete a phantom line, or add a missed one."
                     AuthoringType.NIKUZUKE ->
                         "Compare the photo with the grid — pinch to zoom the photo. In Clues, tap a cell to " +
                             "type its number or delete its row or column; in Skeletons, drag from a cell centre " +

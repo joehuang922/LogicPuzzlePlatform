@@ -53,6 +53,7 @@ import { melonPieExtractor } from "./melonPie";
 import { tetroChainKExtractor } from "./tetroChainK";
 import { chainBlockExtractor } from "./chainBlock";
 import { nikuzukeExtractor } from "./nikuzuke";
+import { heyamaruExtractor } from "./heyamaru";
 
 const extractorRegistry = new Map<number, AnswerExtractor>();
 
@@ -114,6 +115,7 @@ registerExtractor(melonPieExtractor);
 registerExtractor(tetroChainKExtractor);
 registerExtractor(chainBlockExtractor);
 registerExtractor(nikuzukeExtractor);
+registerExtractor(heyamaruExtractor);
 
 export function getExtractor(puzzleType: number): AnswerExtractor | undefined {
   return extractorRegistry.get(puzzleType);

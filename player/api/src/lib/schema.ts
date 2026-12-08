@@ -21,6 +21,7 @@ import akariSchema from "../../../../schemas/canon/akari.json";
 import hellGolfSchema from "../../../../schemas/canon/hell-golf.json";
 import tentaishowSchema from "../../../../schemas/canon/tentaishow.json";
 import heyawakeSchema from "../../../../schemas/canon/heyawake.json";
+import heyamaruSchema from "../../../../schemas/canon/heyamaru.json";
 import shikakuSchema from "../../../../schemas/canon/shikaku.json";
 import norinoriSchema from "../../../../schemas/canon/norinori.json";
 import nurikabeSchema from "../../../../schemas/canon/nurikabe.json";
@@ -112,6 +113,7 @@ const validators: Record<number, ValidateFunction> = {
   52: ajv.compile(zigzagSudokuSchema),
   53: ajv.compile(chainSudokuSchema),
   54: ajv.compile(nikuzukeSchema),
+  55: ajv.compile(heyamaruSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -196,6 +198,51 @@ export function checkChainSudoku(data: {
 // Cheap consistency checks a JSON schema can't express, run after it passes. Unlike the
 // solver gate these need no solver: they reject canons that are impossible on their face
 // (typically a mis-parse) for types the gate doesn't cover.
+interface RoomTiling {
+  width: number;
+  height: number;
+  rooms: { r: number; c: number; w: number; h: number; clue?: number | null }[];
+}
+
+// Rectangular rooms (Heyawake, Heyamaru) are the board's format, so they must tile the
+// grid exactly: every cell in exactly one room. Editors may hold interim layouts that
+// don't; this keeps one from ever being stored.
+export function checkRoomTiling(name: string, data: RoomTiling): void {
+  const { width, height, rooms } = data;
+  const cover = Array.from({ length: height }, () => Array<number>(width).fill(0));
+  for (const room of rooms) {
+    if (room.r + room.h > height || room.c + room.w > width) {
+      throw new Error(
+        `Invalid ${name}: room at R${room.r + 1}C${room.c + 1} (${room.w}x${room.h}) runs off the ${width}x${height} grid`
+      );
+    }
+    for (let r = room.r; r < room.r + room.h; r++) {
+      for (let c = room.c; c < room.c + room.w; c++) {
+        if (cover[r][c]++ > 0) {
+          throw new Error(`Invalid ${name}: rooms overlap at R${r + 1}C${c + 1}`);
+        }
+      }
+    }
+  }
+  for (let r = 0; r < height; r++) {
+    for (let c = 0; c < width; c++) {
+      if (cover[r][c] === 0) throw new Error(`Invalid ${name}: R${r + 1}C${c + 1} is in no room`);
+    }
+  }
+}
+
+/** Heyamaru (type 55) format problems; see semanticChecks[55]. */
+export function checkHeyamaru(data: RoomTiling): void {
+  checkRoomTiling("heyamaru", data);
+  for (const room of data.rooms) {
+    if (room.clue != null && room.clue > 2 * room.w * room.h) {
+      throw new Error(
+        `Invalid heyamaru: room at R${room.r + 1}C${room.c + 1} has clue ${room.clue}, more than twice its ${room.w * room.h} cells`
+      );
+    }
+  }
+}
+
 /** Nikuzuke (type 54) format problems; see semanticChecks[54]. */
 export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][] }): void {
   const rows = data.cells.length;
@@ -309,29 +356,7 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Heyawake: the rooms are the board's format, so they must tile the grid exactly —
   // every cell in exactly one room. Editors may hold interim layouts that don't; this
   // keeps one from ever being stored.
-  21: (data: { width: number; height: number; rooms: { r: number; c: number; w: number; h: number }[] }) => {
-    const { width, height, rooms } = data;
-    const cover = Array.from({ length: height }, () => Array<number>(width).fill(0));
-    for (const room of rooms) {
-      if (room.r + room.h > height || room.c + room.w > width) {
-        throw new Error(
-          `Invalid heyawake: room at R${room.r + 1}C${room.c + 1} (${room.w}x${room.h}) runs off the ${width}x${height} grid`
-        );
-      }
-      for (let r = room.r; r < room.r + room.h; r++) {
-        for (let c = room.c; c < room.c + room.w; c++) {
-          if (cover[r][c]++ > 0) {
-            throw new Error(`Invalid heyawake: rooms overlap at R${r + 1}C${c + 1}`);
-          }
-        }
-      }
-    }
-    for (let r = 0; r < height; r++) {
-      for (let c = 0; c < width; c++) {
-        if (cover[r][c] === 0) throw new Error(`Invalid heyawake: R${r + 1}C${c + 1} is in no room`);
-      }
-    }
-  },
+  21: (data: RoomTiling) => checkRoomTiling("heyawake", data),
   // Skeleton Puzzle: every word fills one slot, so slots and words must match by length;
   // words are kana (and ー) of 2+ letters; marks sit on cells. Editors block on the same list.
   35: (data: { cells: number[][]; words: { word: string }[]; marks?: { r: number; c: number }[] }) =>
@@ -575,6 +600,8 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // segment twice, no skeleton crossing itself or passing through two clues. Mirrors
   // nikuzukeFormatProblems in frontend/src/components/nikuzukeRules.ts.
   54: (data: { cells: number[][]; skeletons: number[][][] }) => checkNikuzuke(data),
+  // Heyamaru: Heyawake's rooms; a clue counts circles (○ 1, ◎ 2), so at most twice the room.
+  55: (data: RoomTiling) => checkHeyamaru(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

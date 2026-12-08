@@ -287,6 +287,14 @@ export interface HeyawakeAnswer {
   states: number[][];
 }
 
+// Heyamaru: Heyawake's rooms; a clue is the room's circle total (○ 1, ◎ 2).
+export type HeyamaruCanon = HeyawakeCanon;
+
+export interface HeyamaruAnswer {
+  // height x width; 0 = unset, 1 = ○, 2 = ◎, 3 = dot (no circle)
+  states: number[][];
+}
+
 export interface ShikakuCanon {
   // rows x cols; 0 = empty (no clue), positive integer = area clue
   cells: number[][];
