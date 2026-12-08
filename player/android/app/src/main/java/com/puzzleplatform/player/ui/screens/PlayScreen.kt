@@ -69,6 +69,7 @@ import com.puzzleplatform.player.ui.board.EntryFocus
 import com.puzzleplatform.player.ui.board.LocalBoardMaxSide
 import com.puzzleplatform.player.ui.board.LocalEntryFocus
 import com.puzzleplatform.player.ui.board.DoubleChocoBoard
+import com.puzzleplatform.player.ui.board.NikuzukeBoard
 import com.puzzleplatform.player.ui.board.FillominoBoard
 import com.puzzleplatform.player.ui.board.FillominoMode
 import com.puzzleplatform.player.ui.board.groupGestures
@@ -824,6 +825,13 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Nikuzuke: a tap toggles the border on the nearest interior line.
+                                54 -> NikuzukeBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onSetEdge = vm::setUserValue,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Tetro Chain K: a tap cycles unset -> shaded -> dot (shared cycle).

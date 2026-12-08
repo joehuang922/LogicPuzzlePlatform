@@ -40,8 +40,9 @@ class AuthoringTypeTest {
                 AuthoringType.WHIMSICAL_KNIGHT, AuthoringType.OMINO_TREE, AuthoringType.MINUS_ROOM,
                 AuthoringType.PERFECT_L_RING, AuthoringType.MANNEQUIN_GATE_2, AuthoringType.YAJILIX,
                 AuthoringType.MAJORITY_YAJILIX, AuthoringType.MELON_PIE, AuthoringType.TETRO_CHAIN_K,
+                AuthoringType.NIKUZUKE,
             ),
-            ordered.takeLast(9),
+            ordered.takeLast(10),
         )
     }
 }

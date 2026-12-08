@@ -53,6 +53,7 @@ import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
+import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
 
 const ajv = new Ajv();
 
@@ -110,6 +111,7 @@ const validators: Record<number, ValidateFunction> = {
   51: ajv.compile(chainBlockSchema),
   52: ajv.compile(zigzagSudokuSchema),
   53: ajv.compile(chainSudokuSchema),
+  54: ajv.compile(nikuzukeSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -194,6 +196,60 @@ export function checkChainSudoku(data: {
 // Cheap consistency checks a JSON schema can't express, run after it passes. Unlike the
 // solver gate these need no solver: they reject canons that are impossible on their face
 // (typically a mis-parse) for types the gate doesn't cover.
+/** Nikuzuke (type 54) format problems; see semanticChecks[54]. */
+export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][] }): void {
+  const rows = data.cells.length;
+  const cols = data.cells[0].length;
+  const fail = (msg: string) => {
+    throw new Error(`Invalid nikuzuke: ${msg}`);
+  };
+  if (data.cells.some((row) => row.length !== cols)) fail("cells must be rectangular");
+  const at = (p: number[]) => `R${p[0] + 1}C${p[1] + 1}`;
+  const segs = new Map<string, [number[], number[]]>();
+  data.skeletons.forEach((path, i) => {
+    for (const p of path) if (p[0] >= rows || p[1] >= cols) fail(`skeleton ${i + 1} leaves the board at ${at(p)}`);
+    for (let j = 1; j < path.length; j++) {
+      const [a, b] = [path[j - 1], path[j]];
+      const dr = Math.abs(a[0] - b[0]);
+      const dc = Math.abs(a[1] - b[1]);
+      if (dr > 1 || dc > 1 || dr + dc === 0) fail(`skeleton ${i + 1} jumps from ${at(a)} to ${at(b)}`);
+      const [x, y] = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? [a, b] : [b, a];
+      const key = `${x[0]},${x[1]}-${y[0]},${y[1]}`;
+      if (segs.has(key)) fail(`the segment ${at(a)}-${at(b)} is drawn twice`);
+      segs.set(key, [x, y]);
+    }
+  });
+  // Skeleton groups: cells joined by segments.
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    let x = k;
+    while (parent.get(x) !== x) x = parent.get(x)!;
+    return x;
+  };
+  const node = (p: number[]) => {
+    const k = `${p[0]},${p[1]}`;
+    if (!parent.has(k)) parent.set(k, k);
+    return k;
+  };
+  for (const [a, b] of segs.values()) parent.set(find(node(a)), find(node(b)));
+  const corners = new Map<string, number[][]>();
+  for (const [a, b] of segs.values()) {
+    if (a[0] === b[0] || a[1] === b[1]) continue;
+    const k = `${Math.max(a[0], b[0])},${Math.max(a[1], b[1])}`;
+    if (corners.has(k)) {
+      if (find(node(corners.get(k)![0])) === find(node(a))) fail(`a skeleton crosses itself at ${at(a)}-${at(b)}`);
+    } else corners.set(k, [a, b]);
+  }
+  const clueOf = new Map<string, string>();
+  for (const k of parent.keys()) {
+    const [r, c] = k.split(",").map(Number);
+    if (data.cells[r][c] <= 0) continue;
+    const g = find(k);
+    if (clueOf.has(g)) fail(`one skeleton passes through two clues (${clueOf.get(g)}, R${r + 1}C${c + 1})`);
+    clueOf.set(g, `R${r + 1}C${c + 1}`);
+  }
+}
+
 const semanticChecks: Record<number, (data: any) => void> = {
   // Sudoku: rooms are room_width x room_height (default 3x3) and the board is N x N with
   // N = room_width * room_height <= 30 (the solver's candidate bit masks), digits 1..N.
@@ -515,6 +571,10 @@ const semanticChecks: Record<number, (data: any) => void> = {
       );
     }
   },
+  // Nikuzuke: a rectangular clue grid; skeleton paths of 8-way steps on the board, no
+  // segment twice, no skeleton crossing itself or passing through two clues. Mirrors
+  // nikuzukeFormatProblems in frontend/src/components/nikuzukeRules.ts.
+  54: (data: { cells: number[][]; skeletons: number[][][] }) => checkNikuzuke(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

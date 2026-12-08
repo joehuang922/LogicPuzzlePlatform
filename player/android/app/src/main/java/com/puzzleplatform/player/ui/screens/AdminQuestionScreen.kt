@@ -345,6 +345,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "numbers or ? clues and phantom lines, and set its title. A red tile has " +
                                         "no clues, clues side by side or a number bigger than the board."
+                                AuthoringType.NIKUZUKE ->
+                                    "Tap a tile to review its photo and board side by side, fix mis-read " +
+                                        "clues, skeletons or phantom lines, and set its title. A red tile has no " +
+                                        "clues, clues that don't add up to the board, or a skeleton through two clues."
                                 AuthoringType.SINKAMINO ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "black cells, squares or arrows, and set its title. A red tile has " +
@@ -695,6 +699,10 @@ private fun ReviewScreen(
                     AuthoringType.CHAIN_BLOCK ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
                             "block size or set it to ?, delete a phantom line, or add a missed one."
+                    AuthoringType.NIKUZUKE ->
+                        "Compare the photo with the grid — pinch to zoom the photo. In Clues, tap a cell to " +
+                            "type its number or delete its row or column; in Skeletons, drag from a cell centre " +
+                            "to a neighbour (diagonals too) to draw or erase a gray segment."
                     AuthoringType.SINKAMINO ->
                         "Compare the photo with the grid — pinch to zoom the photo. In Cells, tap a cell to " +
                             "cycle white, black and given square; in Arrows, drag from tail to head to draw an " +

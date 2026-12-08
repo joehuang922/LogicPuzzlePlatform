@@ -150,6 +150,7 @@ enum class AuthoringType(
     MAJORITY_YAJILIX("Majority Yajilix", "多数派ヤジリックス", MajorityYajilixAuthoring.PUZZLE_TYPE, incubating = true),
     MELON_PIE("Melon Pie", "メロンパイ", MelonPieAuthoring.PUZZLE_TYPE, incubating = true),
     TETRO_CHAIN_K("Tetro Chain K", "テトロチェーンK", TetroChainKAuthoring.PUZZLE_TYPE, incubating = true),
+    NIKUZUKE("Nikuzuke", "にくづけ", NikuzukeAuthoring.PUZZLE_TYPE, incubating = true),
     ;
 
     companion object {

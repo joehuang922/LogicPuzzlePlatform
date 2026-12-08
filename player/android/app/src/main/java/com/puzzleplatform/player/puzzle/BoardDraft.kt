@@ -71,6 +71,7 @@ data class BoardDraft(
     val melonPie: MelonPieEngine.Board = MelonPieEngine.Board(0, 0, emptyList()),
     val tetroChainK: KuralinDraft = KuralinDraft(),
     val chainBlock: ChainBlockDraft = ChainBlockDraft(),
+    val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
 ) {
     /**
      * What the type's misread check finds wrong with this board — the list that turns
@@ -128,6 +129,7 @@ data class BoardDraft(
         AuthoringType.MELON_PIE -> MelonPieAuthoring.problems(melonPie)
         AuthoringType.TETRO_CHAIN_K -> TetroChainKAuthoring.problems(tetroChainK)
         AuthoringType.CHAIN_BLOCK -> ChainBlockAuthoring.problems(chainBlock)
+        AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.problems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.problems(irregularNonogram)
     }
@@ -167,6 +169,7 @@ data class BoardDraft(
         AuthoringType.MELON_PIE -> MelonPieAuthoring.formatProblems(melonPie)
         AuthoringType.TETRO_CHAIN_K -> TetroChainKAuthoring.formatProblems(tetroChainK)
         AuthoringType.CHAIN_BLOCK -> ChainBlockAuthoring.formatProblems(chainBlock)
+        AuthoringType.NIKUZUKE -> NikuzukeAuthoring.formatProblems(nikuzuke)
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuAuthoring.formatProblems(zigzagSudoku)
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
@@ -286,6 +289,8 @@ data class BoardDraft(
             CanonBoard(TetroChainKAuthoring.canonFromDraft(tetroChainK), tetroChainK.cols, tetroChainK.rows)
         AuthoringType.CHAIN_BLOCK ->
             CanonBoard(ChainBlockAuthoring.canonFromDraft(chainBlock), chainBlock.cols, chainBlock.rows)
+        AuthoringType.NIKUZUKE ->
+            CanonBoard(NikuzukeAuthoring.canonFromDraft(nikuzuke), nikuzuke.cols, nikuzuke.rows)
         AuthoringType.HALF_FULL_PAINT ->
             CanonBoard(HalfFullPaintAuthoring.canonFromDraft(halfFullPaint), halfFullPaint.cols, halfFullPaint.rows)
         AuthoringType.MAJORITY_YAJILIX -> CanonBoard(
@@ -364,6 +369,7 @@ data class BoardDraft(
             AuthoringType.MELON_PIE -> BoardDraft(melonPie = MelonPieAuthoring.draftFromCanon(canon))
             AuthoringType.TETRO_CHAIN_K -> BoardDraft(tetroChainK = TetroChainKAuthoring.draftFromCanon(canon))
             AuthoringType.CHAIN_BLOCK -> BoardDraft(chainBlock = ChainBlockAuthoring.draftFromCanon(canon))
+            AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.PICTURESQUE_MAZE ->
                 BoardDraft(picturesqueMaze = PicturesqueMazeAuthoring.draftFromCanon(canon))
             AuthoringType.IRREGULAR_NONOGRAM ->

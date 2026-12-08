@@ -875,3 +875,22 @@ export interface ChainBlockAnswer {
   // rows x cols; 0 unset, 1 shaded, 2 dot (marked unshaded); clue cells are 1
   states: number[][];
 }
+
+// Nikuzuke (type 54). Number clues and gray skeletons (cell-centre paths, 8-way steps);
+// the player draws borders into blocks, each one clue = its size, a skeleton's cells in one
+// block, crossing skeletons in different blocks.
+export interface NikuzukeCanon {
+  // height x width; 0 = no clue, n > 0 = clue n
+  cells: number[][];
+  // each a path of [row, col] cells, consecutive cells 8-neighbours
+  skeletons: [number, number][][];
+}
+
+export interface NikuzukeAnswer {
+  grids: {
+    // (height-1) x width: 1 = border between (r,c) and (r+1,c)
+    h: number[][];
+    // height x (width-1): 1 = border between (r,c) and (r,c+1)
+    v: number[][];
+  };
+}

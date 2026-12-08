@@ -32,6 +32,7 @@ from puzzle_parsers.half_full_paint.models import HalfFullPaintBoard
 from puzzle_parsers.melon_pie.models import MelonPieBoard
 from puzzle_parsers.tetro_chain_k.models import TetroChainKBoard
 from puzzle_parsers.chain_block.models import ChainBlockBoard
+from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.zigzag_sudoku.models import ZigzagSudokuBoard
 from puzzle_parsers.perfect_l_ring.models import PerfectLRingBoard
 from puzzle_parsers.mannequin_gate_2.models import MannequinGate2Board
@@ -75,6 +76,7 @@ MODELS = {
     "melon-pie": MelonPieBoard,
     "tetro-chain-k": TetroChainKBoard,
     "chain-block": ChainBlockBoard,
+    "nikuzuke": NikuzukeBoard,
     "zigzag-sudoku": ZigzagSudokuBoard,
     "perfect-l-ring": PerfectLRingBoard,
     "mannequin-gate-2": MannequinGate2Board,

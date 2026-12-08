@@ -27,9 +27,9 @@ The example ([example.jpg](example.jpg)):
     [0, 0, 7, 4]
   ],
   "skeletons": [
-    [[2, 0], [1, 1]],
     [[0, 1], [1, 2], [2, 3]],
     [[0, 3], [1, 3], [2, 2]],
+    [[1, 1], [2, 0]],
     [[3, 0], [3, 1]]
   ]
 }
@@ -57,7 +57,8 @@ The example ([example.jpg](example.jpg)):
   top rows.
 - [rule.jpg](rule.jpg): rules 1-3.
 
-Puzzles 1, 2 and the example are pinned as `<sample>.canon.json`. Under the rules below
+Puzzles 1 and 2 (`board-nikuzuke-1/2.canon.json`) and the example (`example.canon.json`)
+are pinned as canons. Under the rules below
 each has exactly one solution (`<sample>.solution.json`), proved with CP-SAT over cells:
 each cell takes one clue's block, a block is connected through orthogonal neighbours and
 skeleton segments (a parent tree rooted at its clue), sizes are exact, a skeleton's cells
@@ -160,21 +161,29 @@ The undrawn board is one block with every clue and scores 0.
 
 `parsers/src/puzzle_parsers/nikuzuke/`.
 
-- **Board and grid:** `rectify_board` (which flattens) → `auto_detect_grid_lines` (the
-  inner lines are dashed). Each photo holds more than one board (the example, its answer
-  and cut-off neighbours); the border finder must take the one whole big board.
-- **Skeletons:** for each pair of 8-neighbouring cells, sample the warped image along the
-  centre-to-centre segment, skipping its middle (where an orthogonal segment crosses a
-  dashed line and a diagonal one the corner). A segment is present when the samples are
-  mid-gray all along: darker than the paper, lighter than the black ink (digits, dashes).
-  Both diagonals of a corner present is a crossing. Segments become paths as in the
-  editor.
-- **Clue OCR:** `cell_ocr.read_grid_clues`, `allow_multi_digits=True` (12 occurs). A
-  skeleton runs over some digits (the example's 3, puzzle 2's 8, puzzle 1's 10), so the
-  parser whitens the mid-gray skeleton pixels in each crop before OCR, keeping the
-  black digit. The type id is in `_OCR_TYPES`.
-- Every sample reads exactly its pinned canon at full size and at 2000px
-  (`tests/test_nikuzuke_parser.py`).
+- **Board and grid:** `rectify_board` (which flattens) → `find_grid_lines` (it handles
+  the dashed inner lines, as Shikaku). Each photo holds more than one board (the example,
+  its answer and cut-off neighbours); the border finder takes the one whole big board.
+- **Skeletons** (`find_segments`): for each pair of 8-neighbouring cells, sample the
+  blurred board at 12 points along the centre-to-centre segment, at 0.15-0.4 and 0.6-0.85
+  of the way (clear of the centres, where a skeleton may end, and of the middle, where an
+  orthogonal step crosses a dashed line and a diagonal one the corner). The segment is
+  present when every sample is darker than 40% of the way from paper to ink: a skeleton
+  covers the whole segment, a digit or a dash a few samples at most. On both photos every
+  true segment samples at most 135 gray and every other at least 254. Both diagonals of a
+  corner found is a crossing. Segments become paths with `segments_to_paths`, the same
+  walk as the editor's `segmentsToPaths`.
+- **Clue OCR:** `cell_ocr.read_cells` on `crop_cell` crops, `allow_multi_digits=True`
+  (12 occurs). A skeleton runs over some digits (puzzle 1's 10, puzzle 2's 8), and its
+  dark rims and crossings read as ghost digits, so the crops come from a cleaned board
+  (`remove_skeletons`): every pixel within 0.16 cell of a found segment is whitened,
+  except black ink (30% of the way from ink to paper) of a component that lies mostly
+  outside that band (a digit) and within 0.22 cell of the component's visible part. The
+  type id is in `_OCR_TYPES`.
+- Both puzzle photos read exactly their pinned canons at full size and at 2000px
+  (`tests/test_nikuzuke_parser.py`: grid size and skeletons always; clues with EasyOCR
+  installed). `example.canon.json` is a rules sample only: the photo is a page of small
+  boards (the border finder takes the page).
 
 ## Android port
 

@@ -52,6 +52,7 @@ import { computeHalfFullPaintProgress } from "./halfFullPaint";
 import { computeMelonPieProgress } from "./melonPie";
 import { computeTetroChainKProgress } from "./tetroChainK";
 import { computeChainBlockProgress } from "./chainBlock";
+import { computeNikuzukeProgress } from "./nikuzuke";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -117,6 +118,7 @@ register(computeHalfFullPaintProgress);
 register(computeMelonPieProgress);
 register(computeTetroChainKProgress);
 register(computeChainBlockProgress);
+register(computeNikuzukeProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

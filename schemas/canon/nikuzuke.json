@@ -1,0 +1,33 @@
+{
+  "title": "Nikuzuke Canonical Representation",
+  "description": "Rectangular grid with number clues and gray skeleton lines. Each skeleton is a path from cell centre to cell centre stepping to any of the 8 neighbouring cells; two diagonal steps through the same corner cross. The solver draws borders to divide the board into blocks: every block holds one number equal to its size, all cells of a skeleton share a block, and two crossing skeletons are in different blocks.",
+  "type": "object",
+  "required": ["cells", "skeletons"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "height x width grid of integers. 0 = no clue, n > 0 = the clue n (the size of its block).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0 },
+        "minItems": 1
+      },
+      "minItems": 1
+    },
+    "skeletons": {
+      "description": "Skeleton paths. Each is a list of at least two [row, col] cells, each one of the 8 neighbours of the one before. A segment (step) appears once in the whole list; paths sharing a cell are one skeleton.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    }
+  }
+}

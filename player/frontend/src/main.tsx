@@ -56,6 +56,7 @@ import { halfFullPaintRenderer } from "./renderers/halfFullPaint";
 import { melonPieRenderer } from "./renderers/melonPie";
 import { tetroChainKRenderer } from "./renderers/tetroChainK";
 import { chainBlockRenderer } from "./renderers/chainBlock";
+import { nikuzukeRenderer } from "./renderers/nikuzuke";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -110,6 +111,7 @@ registerRenderer(halfFullPaintRenderer);
 registerRenderer(melonPieRenderer);
 registerRenderer(tetroChainKRenderer);
 registerRenderer(chainBlockRenderer);
+registerRenderer(nikuzukeRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

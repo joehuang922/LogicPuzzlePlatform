@@ -75,3 +75,32 @@ describe("chain sudoku canon (type 53)", () => {
     expect(() => validateCanon(53, c)).toThrow(/Invalid chain sudoku: .*linked into a chain|6 cells/);
   });
 });
+
+describe("nikuzuke canon (type 54)", () => {
+  const nikuzuke = (name: string) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/nikuzuke/${name}.canon.json`), "utf8"));
+  const tiny = (skeletons: number[][][], cells = [[2, 0, 0], [0, 0, 0], [0, 0, 7]]) => ({ cells, skeletons });
+
+  it("accepts the samples", () => {
+    for (const name of ["example", "board-nikuzuke-1", "board-nikuzuke-2"]) {
+      expect(() => validateCanon(54, nikuzuke(name))).not.toThrow();
+    }
+  });
+
+  it("rejects a ragged grid, jumps, off-board cells and repeated segments", () => {
+    expect(() => validateCanon(54, tiny([], [[1, 0], [0]]))).toThrow(/rectangular/);
+    expect(() => validateCanon(54, tiny([[[0, 0], [2, 2]]]))).toThrow(/jumps/);
+    expect(() => validateCanon(54, tiny([[[0, 2], [0, 3]]]))).toThrow(/leaves the board/);
+    expect(() => validateCanon(54, tiny([[[0, 1], [0, 2]], [[0, 2], [0, 1]]]))).toThrow(/drawn twice/);
+    expect(() => validateCanon(54, tiny([[[0, 0]]]))).toThrow(/Invalid canonRepr/);
+  });
+
+  it("rejects a skeleton crossing itself or through two clues", () => {
+    expect(() => validateCanon(54, tiny([[[0, 1], [1, 2], [1, 1], [0, 2]]]))).toThrow(/crosses itself/);
+    expect(() => validateCanon(54, tiny([[[0, 0], [1, 1]], [[1, 1], [2, 2]]]))).toThrow(/two clues/);
+  });
+
+  it("accepts two different skeletons crossing", () => {
+    expect(() => validateCanon(54, tiny([[[0, 1], [1, 2]], [[0, 2], [1, 1]]]))).not.toThrow();
+  });
+});
