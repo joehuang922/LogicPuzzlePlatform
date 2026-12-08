@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 from scipy.signal import find_peaks
 
 from puzzle_parsers.board_grid import BoardGrid
+from puzzle_parsers.errors import BoardNotFoundError
 
 
 # Minimum fraction of a quad's weakest edge that must run along dark ink for
@@ -587,6 +588,7 @@ def rectify_board(
         quad = (find_quadrilateral_border(crop) + np.float32([cx0, cy0])).astype(np.float32)
     else:
         quad = find_quadrilateral_border(gray)
+    _check_board_shape(quad)
     native, _, _ = warp_to_rectangle(image, quad)
     board = RectifiedBoard(warped=normalize_cell_scale(native), quad=quad, native=native)
     if not flatten:
@@ -594,6 +596,24 @@ def rectify_board(
     from puzzle_parsers.flatten import flatten_board  # flatten imports this module
 
     return flatten_board(image, board, line_image=border_image, debug_dir=debug_dir)
+
+
+# A found "board" whose shorter side is under this fraction of its longer side, or
+# under _BOARD_MIN_SIDE px, is not a board: on a kuralin photo whose left border
+# was washed out by glare and leaned, the search settled on the right border
+# line alone (12 x 1576 px), and grid finding then crashed on a 12 px image.
+_BOARD_MIN_ASPECT = 0.05
+_BOARD_MIN_SIDE = 20
+
+
+def _check_board_shape(quad: NDArray) -> None:
+    """Raise :class:`BoardNotFoundError` when ``quad`` can't be a board."""
+    q = np.float32(quad)
+    w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3]))
+    h = max(np.linalg.norm(q[3] - q[0]), np.linalg.norm(q[2] - q[1]))
+    short, long_ = min(w, h), max(w, h)
+    if short < _BOARD_MIN_SIDE or short < _BOARD_MIN_ASPECT * long_:
+        raise BoardNotFoundError(f"best guess was a {w:.0f} x {h:.0f} px strip")
 
 
 @dataclass

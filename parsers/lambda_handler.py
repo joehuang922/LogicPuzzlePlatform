@@ -6,6 +6,8 @@ import os
 import sys
 import traceback
 
+from puzzle_parsers.errors import ParseError
+
 print("=== Lambda handler module loading ===")
 print(f"Python: {sys.version}")
 print(f"LAMBDA_TASK_ROOT: {os.environ.get('LAMBDA_TASK_ROOT', '?')}")
@@ -420,14 +422,23 @@ def handler(event, context):
             }),
         }
 
+    except ParseError as e:
+        # The photo can't be read (no board found, ...): the message says why
+        # and what to retake, and is shown to the uploader as-is.
+        print(f"=== PARSE ERROR: {e} ===")
+        return {"statusCode": 422, "headers": HEADERS, "body": json.dumps({"error": str(e)})}
+
     except Exception as e:
+        # A crash inside the parser: say so plainly, keeping the raw message
+        # (and the trace) for debugging.
         print(f"=== ERROR: {e} ===")
         traceback.print_exc()
         return {
             "statusCode": 500,
             "headers": HEADERS,
             "body": json.dumps({
-                "error": str(e),
+                "error": f"The parser failed on this photo ({type(e).__name__}: {e}). "
+                "Try retaking it; if it keeps failing, report the photo.",
                 "trace": traceback.format_exc(),
             }),
         }

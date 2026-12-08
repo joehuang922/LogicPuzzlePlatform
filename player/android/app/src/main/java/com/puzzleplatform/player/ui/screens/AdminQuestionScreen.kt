@@ -822,7 +822,10 @@ private fun ReviewScreen(
             )
 
             item.error?.let {
-                Text("Rejected: $it", color = MaterialTheme.colorScheme.error)
+                // A parse failure is about the photo; "Rejected" is the server's
+                // create gate turning the board down.
+                val label = if (item.status == ItemStatus.PARSE_FAILED) "Parse failed" else "Rejected"
+                Text("$label: $it", color = MaterialTheme.colorScheme.error)
             }
             // The solver only timed out (it couldn't prove or disprove uniqueness):
             // let the admin register the board anyway; it stays flagged for review.
