@@ -1,6 +1,6 @@
 # Ore Dango (おれだんご)
 
-**Puzzle Type ID:** 56 (incubating: a reader-invented type, 仮題, from one magazine
+**Puzzle Type ID:** 58 (incubating: a reader-invented type, 仮題, from one magazine
 appearance)
 
 ## Question structure description
