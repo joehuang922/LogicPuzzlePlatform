@@ -436,6 +436,11 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "walls or numbers, and set its title. A red tile has a wall that ends " +
                                         "inside a room, two numbers in one room or a number too big for its room."
+                                AuthoringType.DUMBBELL ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "walls or numbers, and set its title. A red tile has a wall that ends " +
+                                        "inside a room, two numbers in one room, a number under 3 or a room " +
+                                        "that can't hold a dumbbell."
                                 AuthoringType.PICTURESQUE_MAZE ->
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
@@ -793,6 +798,10 @@ private fun ReviewScreen(
                             "then pick its letter (or Empty), its arrow, and step its number. Add or remove a " +
                             "row or column at the edge."
                     AuthoringType.COUNTRY_ROAD ->
+                        "Compare the photo with the grid — pinch to zoom the photo. In Walls, tap a line " +
+                            "between two cells to toggle its wall; in Numbers, tap a cell and type its number. " +
+                            "Add or remove a row or column at the edge."
+                    AuthoringType.DUMBBELL ->
                         "Compare the photo with the grid — pinch to zoom the photo. In Walls, tap a line " +
                             "between two cells to toggle its wall; in Numbers, tap a cell and type its number. " +
                             "Add or remove a row or column at the edge."

@@ -55,6 +55,7 @@ import { computeChainBlockProgress } from "./chainBlock";
 import { computeNikuzukeProgress } from "./nikuzuke";
 import { computeHeyamaruProgress } from "./heyamaru";
 import { computeThreeWayRoadProgress } from "./threeWayRoad";
+import { computeDumbbellProgress } from "./dumbbell";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -123,6 +124,7 @@ register(computeChainBlockProgress);
 register(computeNikuzukeProgress);
 register(computeHeyamaruProgress);
 register(computeThreeWayRoadProgress);
+register(computeDumbbellProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

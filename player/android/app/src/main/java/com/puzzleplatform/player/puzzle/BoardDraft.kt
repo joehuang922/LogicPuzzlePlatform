@@ -74,6 +74,7 @@ data class BoardDraft(
     val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
     val heyamaru: HeyawakeDraft = HeyawakeDraft(),
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
+    val dumbbell: CountryRoadEngine.Board = CountryRoadEngine.Board(emptyList(), emptyList(), emptyList()),
 ) {
     /**
      * What the type's misread check finds wrong with this board — the list that turns
@@ -134,6 +135,7 @@ data class BoardDraft(
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.problems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
+        AuthoringType.DUMBBELL -> DumbbellAuthoring.problems(dumbbell)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.problems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.problems(irregularNonogram)
     }
@@ -176,6 +178,7 @@ data class BoardDraft(
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.formatProblems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.formatProblems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.formatProblems(threeWayRoad)
+        AuthoringType.DUMBBELL -> DumbbellAuthoring.formatProblems(dumbbell)
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuAuthoring.formatProblems(zigzagSudoku)
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
@@ -301,6 +304,8 @@ data class BoardDraft(
             CanonBoard(HeyamaruAuthoring.canonFromDraft(heyamaru), heyamaru.width, heyamaru.height)
         AuthoringType.THREE_WAY_ROAD ->
             CanonBoard(ThreeWayRoadAuthoring.canonFromDraft(threeWayRoad), threeWayRoad.cols, threeWayRoad.rows)
+        AuthoringType.DUMBBELL ->
+            CanonBoard(DumbbellAuthoring.canonFromDraft(dumbbell), dumbbell.cols, dumbbell.rows)
         AuthoringType.HALF_FULL_PAINT ->
             CanonBoard(HalfFullPaintAuthoring.canonFromDraft(halfFullPaint), halfFullPaint.cols, halfFullPaint.rows)
         AuthoringType.MAJORITY_YAJILIX -> CanonBoard(
@@ -382,6 +387,7 @@ data class BoardDraft(
             AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAMARU -> BoardDraft(heyamaru = HeyamaruAuthoring.draftFromCanon(canon))
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))
+            AuthoringType.DUMBBELL -> BoardDraft(dumbbell = DumbbellAuthoring.draftFromCanon(canon))
             AuthoringType.PICTURESQUE_MAZE ->
                 BoardDraft(picturesqueMaze = PicturesqueMazeAuthoring.draftFromCanon(canon))
             AuthoringType.IRREGULAR_NONOGRAM ->

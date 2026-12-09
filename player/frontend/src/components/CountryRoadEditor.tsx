@@ -1,11 +1,17 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { CountryRoadCanon } from "../types/canon";
+import type { CountryRoadProblem } from "./countryRoadRules";
 import { CountryRoadGrid, COUNTRY_ROAD_CELL, COUNTRY_ROAD_PAD } from "./CountryRoadBoard";
 import { countryRoadFormatProblems, countryRoadWarnings } from "./countryRoadRules";
 
 interface CountryRoadEditorProps {
   initialJson: string;
   onChange: (json: string) => void;
+  /** Another type on Country Road's board (Dumbbell): its name, checks and line style. */
+  name?: string;
+  formatProblems?: (canon: CountryRoadCanon) => CountryRoadProblem[];
+  warnings?: (canon: CountryRoadCanon) => CountryRoadProblem[];
+  dashed?: boolean;
 }
 
 const CELL = COUNTRY_ROAD_CELL;
@@ -60,7 +66,14 @@ function resize(canon: CountryRoadCanon, rows: number, cols: number): CountryRoa
   };
 }
 
-export default function CountryRoadEditor({ initialJson, onChange }: CountryRoadEditorProps) {
+export default function CountryRoadEditor({
+  initialJson,
+  onChange,
+  name = "country road",
+  formatProblems = countryRoadFormatProblems,
+  warnings: warningsOf = countryRoadWarnings,
+  dashed,
+}: CountryRoadEditorProps) {
   const [jsonText, setJsonText] = useState(initialJson);
   const [newRows, setNewRows] = useState(10);
   const [newCols, setNewCols] = useState(10);
@@ -147,7 +160,7 @@ export default function CountryRoadEditor({ initialJson, onChange }: CountryRoad
   if (!canon) {
     return (
       <div style={{ padding: "1rem", border: "2px solid #c33", borderRadius: 8, background: "#fff8f8" }}>
-        <p style={{ color: "#c33", margin: "0 0 1rem" }}>Invalid country road JSON. Fix the textarea or create a new board.</p>
+        <p style={{ color: "#c33", margin: "0 0 1rem" }}>Invalid {name} JSON. Fix the textarea or create a new board.</p>
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "1rem" }}>
           <label style={{ fontSize: "0.85rem" }}>Rows:</label>
           <input type="number" onFocus={(e) => e.currentTarget.select()} value={newRows} onChange={(e) => setNewRows(Number(e.target.value))} style={{ width: 50 }} min={2} />
@@ -166,8 +179,8 @@ export default function CountryRoadEditor({ initialJson, onChange }: CountryRoad
     );
   }
 
-  const problems = countryRoadFormatProblems(canon);
-  const warnings = countryRoadWarnings(canon);
+  const problems = formatProblems(canon);
+  const warnings = warningsOf(canon);
   const marked = new Map<string, string>();
   warnings.forEach((p) => marked.set(`${p.r},${p.c}`, "#e69500"));
   problems.forEach((p) => marked.set(`${p.r},${p.c}`, "#c33"));
@@ -279,7 +292,7 @@ export default function CountryRoadEditor({ initialJson, onChange }: CountryRoad
           {mode === "numbers" && sel && (
             <rect x={sel[1] * CELL} y={sel[0] * CELL} width={CELL} height={CELL} fill="#fff3c4" />
           )}
-          <CountryRoadGrid canon={canon} />
+          <CountryRoadGrid canon={canon} dashed={dashed} />
           {[...marked].map(([key, color]) => {
             const [r, c] = key.split(",").map(Number);
             return (

@@ -32,16 +32,20 @@ const THICK = 3;
 const ERROR = "#d32f2f";
 const MARK = "#888";
 
-/** Grid lines (thick walls) and room numbers; shared with the editor. */
+/** Grid lines (thick walls) and room numbers; shared with the editor and with Dumbbell's
+ * board, which prints its thin lines [dashed]. */
 export function CountryRoadGrid({
   canon,
   badNumbers,
   badRooms,
+  dashed,
 }: {
   canon: CountryRoadCanon;
   badNumbers?: Set<string>;
   badRooms?: Set<number>;
+  dashed?: boolean;
 }) {
+  const dash = (thick: boolean) => (dashed && !thick ? "3 3" : undefined);
   const { rows, cols } = dims(canon);
   const rooms = useMemo(() => (badRooms && badRooms.size > 0 ? computeRooms(canon).ids : null), [canon, badRooms]);
   const out: JSX.Element[] = [];
@@ -59,7 +63,7 @@ export function CountryRoadGrid({
       const thick = r === 0 || r === rows || wallBelow(canon, r - 1, c);
       out.push(
         <line key={`h-${r}-${c}`} x1={c * CELL} y1={r * CELL} x2={(c + 1) * CELL} y2={r * CELL}
-          stroke="black" strokeWidth={thick ? THICK : THIN} strokeLinecap="square" />
+          stroke="black" strokeWidth={thick ? THICK : THIN} strokeLinecap="square" strokeDasharray={dash(thick)} />
       );
     }
   }
@@ -68,7 +72,7 @@ export function CountryRoadGrid({
       const thick = c === 0 || c === cols || wallRight(canon, r, c - 1);
       out.push(
         <line key={`v-${r}-${c}`} x1={c * CELL} y1={r * CELL} x2={c * CELL} y2={(r + 1) * CELL}
-          stroke="black" strokeWidth={thick ? THICK : THIN} strokeLinecap="square" />
+          stroke="black" strokeWidth={thick ? THICK : THIN} strokeLinecap="square" strokeDasharray={dash(thick)} />
       );
     }
   }

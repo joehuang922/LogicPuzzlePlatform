@@ -150,3 +150,21 @@ describe("three-way road canon (type 56)", () => {
     expect(() => validateCanon(56, { ...base, triangles: undefined })).toThrow();
   });
 });
+
+describe("dumbbell canon (type 57)", () => {
+  const board = (name: string) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/dumbbell/${name}.canon.json`), "utf8"));
+
+  it("accepts the samples", () => {
+    for (const name of ["example", "1", "2", "3", "4"]) {
+      expect(() => validateCanon(57, board(`board-dumbbell-${name}`))).not.toThrow();
+    }
+  });
+
+  it("rejects two numbers in a room and walls that don't close", () => {
+    const two = { cells: [[3, 4], [0, 0]], grids: { h: [[0, 0]], v: [[0], [0]] } };
+    expect(() => validateCanon(57, two)).toThrow(/Invalid dumbbell: two numbers in one room/);
+    const dangling = { cells: [[0, 0], [0, 0]], grids: { h: [[1, 0]], v: [[0], [0]] } };
+    expect(() => validateCanon(57, dangling)).toThrow(/Invalid dumbbell/);
+  });
+});

@@ -59,6 +59,7 @@ import { chainBlockRenderer } from "./renderers/chainBlock";
 import { nikuzukeRenderer } from "./renderers/nikuzuke";
 import { heyamaruRenderer } from "./renderers/heyamaru";
 import { threeWayRoadRenderer } from "./renderers/threeWayRoad";
+import { dumbbellRenderer } from "./renderers/dumbbell";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -116,6 +117,7 @@ registerRenderer(chainBlockRenderer);
 registerRenderer(nikuzukeRenderer);
 registerRenderer(heyamaruRenderer);
 registerRenderer(threeWayRoadRenderer);
+registerRenderer(dumbbellRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -441,6 +441,10 @@ fun BoardDraftEditor(
             draft = board.threeWayRoad,
             onChange = { t -> onChange { it.copy(threeWayRoad = t(it.threeWayRoad)) } },
         )
+        AuthoringType.DUMBBELL -> DumbbellEditor(
+            draft = board.dumbbell,
+            onChange = { t -> onChange { it.copy(dumbbell = t(it.dumbbell)) } },
+        )
         AuthoringType.MELON_PIE -> MelonPieEditor(
             draft = board.melonPie,
             onChange = { t -> onChange { it.copy(melonPie = t(it.melonPie)) } },
@@ -544,6 +548,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.HEYAMARU -> HeyamaruMiniBoard(draft = board.heyamaru, hasProblems = hasProblems, size = size)
         AuthoringType.THREE_WAY_ROAD ->
             ThreeWayRoadMiniBoard(draft = board.threeWayRoad, hasProblems = hasProblems, size = size)
+        AuthoringType.DUMBBELL -> CountryRoadMiniBoard(draft = board.dumbbell, hasProblems = hasProblems, size = size)
         AuthoringType.SINKAMINO -> SinkaminoMiniBoard(draft = board.sinkamino, hasProblems = hasProblems, size = size)
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)

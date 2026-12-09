@@ -56,6 +56,7 @@ import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
 import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
+import dumbbellSchema from "../../../../schemas/canon/dumbbell.json";
 
 const ajv = new Ajv();
 
@@ -116,6 +117,7 @@ const validators: Record<number, ValidateFunction> = {
   54: ajv.compile(nikuzukeSchema),
   55: ajv.compile(heyamaruSchema),
   56: ajv.compile(threeWayRoadSchema),
+  57: ajv.compile(dumbbellSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -567,22 +569,10 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Country Road: walls fit the cells and every wall separates two rooms; a room holds at
   // most one number. Mirrors countryRoadFormatProblems in
   // frontend/src/components/countryRoadRules.ts.
-  41: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => {
-    checkCellsAndRoomWalls("country road", data);
-    const { cells, grids } = data;
-    const rows = cells.length;
-    const cols = cells[0].length;
-    const room = roomIds(rows, cols, grids.h, grids.v);
-    const numbered = new Map<number, string>();
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (cells[r][c] <= 0) continue;
-        const prev = numbered.get(room[r][c]);
-        if (prev) throw new Error(`Invalid country road: two numbers in one room (${prev} and R${r + 1}C${c + 1})`);
-        numbered.set(room[r][c], `R${r + 1}C${c + 1}`);
-      }
-    }
-  },
+  41: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkOneNumberRooms("country road", data),
+  // Dumbbell: Country Road's board — walls fit the cells and close rooms, a room holds at
+  // most one number. Mirrors dumbbellFormatProblems in frontend/src/components/dumbbellRules.ts.
+  57: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkOneNumberRooms("dumbbell", data),
   // Zigzag Sudoku: every wall separates two rooms, and the walls make exactly nine rooms of
   // nine cells. Mirrors zigzagSudokuFormatProblems in
   // frontend/src/components/zigzagSudokuRules.ts.
@@ -765,6 +755,24 @@ const semanticChecks: Record<number, (data: any) => void> = {
     });
   },
 };
+
+/** A Country Road board: walls fit the cells and close rooms; a room holds at most one number. */
+function checkOneNumberRooms(name: string, data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }): void {
+  checkCellsAndRoomWalls(name, data);
+  const { cells, grids } = data;
+  const rows = cells.length;
+  const cols = cells[0].length;
+  const room = roomIds(rows, cols, grids.h, grids.v);
+  const numbered = new Map<number, string>();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (cells[r][c] <= 0) continue;
+      const prev = numbered.get(room[r][c]);
+      if (prev) throw new Error(`Invalid ${name}: two numbers in one room (${prev} and R${r + 1}C${c + 1})`);
+      numbered.set(room[r][c], `R${r + 1}C${c + 1}`);
+    }
+  }
+}
 
 /** A `{ cells, grids: { h, v } }` board: the cells must be a rectangle the walls fit. */
 function checkCellsAndRoomWalls(

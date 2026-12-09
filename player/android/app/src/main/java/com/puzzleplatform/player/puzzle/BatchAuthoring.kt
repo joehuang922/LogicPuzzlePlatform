@@ -153,6 +153,7 @@ enum class AuthoringType(
     NIKUZUKE("Nikuzuke", "にくづけ", NikuzukeAuthoring.PUZZLE_TYPE, incubating = true),
     HEYAMARU("Heyamaru", "へやまる", HeyamaruAuthoring.PUZZLE_TYPE, incubating = true),
     THREE_WAY_ROAD("Three-way Road", "サンサロード", ThreeWayRoadAuthoring.PUZZLE_TYPE, incubating = true),
+    DUMBBELL("Dumbbell", "ダンベル", DumbbellAuthoring.PUZZLE_TYPE, incubating = true),
     ;
 
     companion object {

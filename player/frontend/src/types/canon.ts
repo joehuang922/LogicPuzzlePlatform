@@ -887,6 +887,17 @@ export interface ThreeWayRoadAnswer {
   states: number[][];
 }
 
+// Dumbbell (type 57). Country Road's board: rooms by thick walls, a room may hold one
+// number (its dumbbell's length in cells). The player places dumbbells.
+export type DumbbellCanon = CountryRoadCanon;
+
+export interface DumbbellAnswer {
+  // [r1, c1, r2, c2]: a dumbbell's two end cells, (r1, c1) first in row-major order
+  dumbbells: [number, number, number, number][];
+  // rows x cols; 0 none, 1 = × (solving aid)
+  marks: number[][];
+}
+
 // Chain Block (type 51). Black clue cells hold a number (the size of their block) or a
 // question mark (-1, size unknown); the player shades blocks chained through corners.
 export interface ChainBlockCanon {

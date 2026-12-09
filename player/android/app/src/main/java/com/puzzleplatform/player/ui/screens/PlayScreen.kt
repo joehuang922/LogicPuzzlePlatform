@@ -111,6 +111,7 @@ import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
 import com.puzzleplatform.player.ui.board.KuralinBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
+import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.YajilixBoard
 import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
@@ -841,6 +842,14 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onSetEdge = vm::setUserValue,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Dumbbell: a drag along a row or column places a dumbbell; a tap removes
+                                // the one there or toggles the cell's ×.
+                                57 -> DumbbellBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onApplyChanges = vm::putUserValues,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Three-way Road: a tap cycles unset -> shaded -> dot (shared cycle); ▽ cells take no input.
