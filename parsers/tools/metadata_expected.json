@@ -8,5 +8,7 @@
   {"image": "docs/nonogram/board-nonogram-medium.jpg", "type": "nonogram", "title": "23 準備はバッチリ?", "author": null, "difficulty": 3},
   {"image": "docs/nonogram/board-nonogram-big.jpg", "type": "nonogram", "title": "80 元気に遊ぼう!", "author": null, "difficulty": 4},
   {"image": "docs/nonogram/board-nonogram-titled.jpg", "type": "nonogram", "title": "30 ふわふわゆらり", "author": null, "difficulty": 3},
-  {"image": "docs/heyawake/board-heyawake-titled.jpg", "type": "heyawake", "title": "5", "author": "四代目久方七"}
+  {"image": "docs/heyawake/board-heyawake-titled.jpg", "type": "heyawake", "title": "5", "author": "四代目久方七"},
+  {"image": "docs/shakashaka/board-shakashaka.jpg", "type": "shakashaka", "region": [150, 3560, 1650, 3900], "title": "3", "author": "3次関数", "difficulty": 3},
+  {"image": "docs/number-link/board-number-link-giant.png", "type": "number-link", "title": "27", "author": "willow", "difficulty": 5}
 ]

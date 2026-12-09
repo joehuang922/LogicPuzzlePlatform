@@ -4,6 +4,8 @@ Runs only grid detection plus the metadata call for each entry in
 ``metadata_expected.json`` (no cell OCR), then prints per-image results and
 exact-match rates. Comparison is NFKC-normalized, so full-width "！" matches "!".
 Difficulty (1..5) is scored only on entries that carry a "difficulty" key.
+An entry with a "region" ([x0, y0, x1, y1] in image pixels) is a header alone,
+cropped from a page whose board isn't in view, and is read as a header scan.
 Costs one Gemini call per image and needs ``GEMINI_API_KEY``.
 
 Usage::
@@ -78,14 +80,21 @@ def main() -> None:
     for case in cases:
         path = _REPO_ROOT / case["image"]
         image = cv2.imread(str(path))
-        crop = context_crop(image, _detect_quad(case["type"], image))
+        region = case.get("region")
+        if region:
+            x0, y0, x1, y1 = region
+            crop = image[y0:y1, x0:x1]
+            name = f"{path.stem}-{x0}-{y0}"
+        else:
+            crop = context_crop(image, _detect_quad(case["type"], image))
+            name = path.stem
         if args.crops:
-            cv2.imwrite(str(args.crops / f"{path.stem}.jpg"), crop)
+            cv2.imwrite(str(args.crops / f"{name}.jpg"), crop)
         try:
-            found = extractor.extract(crop)
+            found = extractor.extract_header(crop) if region else extractor.extract(crop)
         except Exception as exc:  # noqa: BLE001 - report and keep evaluating
             found = {"title": None, "author": None, "difficulty": None}
-            print(f"  ! {path.name}: {type(exc).__name__}: {exc}")
+            print(f"  ! {name}: {type(exc).__name__}: {exc}")
 
         marks = []
         all_ok = True
@@ -101,7 +110,7 @@ def main() -> None:
                 + ("" if ok else f" (expected {case[field]!r})")
             )
         status = "ok  " if all_ok else "MISS"
-        print(f"{status} {path.name}: " + ", ".join(marks))
+        print(f"{status} {name}: " + ", ".join(marks))
 
     if cases:
         print("\n" + "  ".join(f"{f} {hits[f]}/{labelled[f]}" for f in hits) + f"  ({len(cases)} images)")

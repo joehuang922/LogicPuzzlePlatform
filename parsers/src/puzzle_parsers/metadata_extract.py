@@ -9,7 +9,12 @@ the board outlined in red, and ask it to transcribe the header.
 
 Difficulty comes in three forms, all mapped onto the platform's five levels
 (1 very easy .. 5 super hard) here rather than by the model:
-- Nikoli's face icon (smiling / serious / scared / agonized = easy .. super hard);
+- Nikoli's face icon (smiling / serious / worried / agonized = easy .. super
+  hard), read against a reference chart of the four faces
+  (``assets/difficulty_faces.png``, built by ``tools.build_face_strip``) sent
+  after the crop: described in words alone, the stern serious face read as the
+  agonized one. The crop goes first: behind the chart, the model miscounted a
+  page's difficulty stars;
 - a k-of-n scale (stars, "Lv.7/10"), see :func:`scale_difficulty`;
 - a printed word ("Easy", "上級"), which the model classifies itself.
 Anything else is left unset, so the client keeps its default difficulty.
@@ -26,6 +31,7 @@ from __future__ import annotations
 
 import os
 import unicodedata
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -43,11 +49,20 @@ CONTEXT_MARGIN = 0.6
 # "作●みのり" stays legible, small enough to keep image tokens bounded.
 MAX_CROP_SIDE = 2048
 
+# The four Nikoli difficulty faces, labelled 1-4, sent ahead of every crop.
+FACE_CHART_PATH = Path(__file__).with_name("assets") / "difficulty_faces.png"
+
 MAX_TITLE_LEN = 60
 MAX_AUTHOR_LEN = 40
 
+_CHART_NOTE = """\
+The SECOND image is a reference chart of four difficulty faces, labelled 1 to 4 \
+underneath. It is not part of the page; use it only to read a difficulty face.
+
+"""
+
 _BOXED_INTRO = """\
-This image is part of a puzzle magazine or book page. The puzzle outlined with \
+The FIRST image is part of a puzzle magazine or book page. The puzzle outlined with \
 a thick RED box is the target. Find the header printed next to the target \
 puzzle (above it, to its left, or to its right; the box may be slightly off and \
 include the header) and transcribe it.
@@ -55,7 +70,7 @@ include the header) and transcribe it.
 """
 
 _HEADER_INTRO = """\
-This image is a scan of the header of one puzzle from a puzzle magazine or \
+The FIRST image is a scan of the header of one puzzle from a puzzle magazine or \
 book page: the puzzle itself is too big to fit and was scanned separately, so \
 the image may show only the header, perhaps with an edge of the puzzle's grid \
 or clues. Transcribe the header.
@@ -79,10 +94,17 @@ marker itself.
 
 The target puzzle's difficulty, if printed in its header, takes one of three \
 forms. Fill only the fields of the form you see; the rest are null.
-- A small face icon (often with a "?" below it): "difficulty_face" is 1 for a \
-smiling face, 2 for a serious face with a straight mouth, 3 for a worried or \
-scared face (frowning mouth, often a sweat or tear drop), 4 for an agonized \
-face (furrowed, angry brows and a distressed or gritted mouth).
+- A small face icon with a "?" below it: "difficulty_face" is the label of the \
+face in the reference chart it matches. Compare the eyes, brows and mouth:
+  1: dot eyes, a smiling mouth.
+  2: dot eyes under brows slanting down to the middle, like an angry frown, \
+and a wavy closed mouth. It looks stern, but it is the second level, not the \
+hardest.
+  3: dot eyes under brows slanting up to the middle, a sad down-turned mouth, \
+often a sweat or tear drop.
+  4: no dots for eyes: they are squeezed shut, drawn as crossed or ><-shaped \
+strokes, and the mouth is wide open, drawn as an outlined hole.
+  Tell 2 from 4 by the eyes: dot eyes are never 4.
 - A level on a scale, such as filled stars (★★☆☆☆), "Lv.7/10" or "難易度 3/5": \
 "difficulty_level" is the level (number of filled marks), "difficulty_scale" \
 the scale's size (filled plus empty marks, or the printed maximum). Leave \
@@ -123,10 +145,10 @@ page numbers, difficulty stars or faces, and reader comment signatures such as \
 """
 
 # A board found on the page, outlined in red by :func:`context_crop`.
-METADATA_PROMPT = _BOXED_INTRO + _FIELDS + _COMMON_RULES + _BOXED_RULES + _EXCLUSIONS
+METADATA_PROMPT = _BOXED_INTRO + _CHART_NOTE + _FIELDS + _COMMON_RULES + _BOXED_RULES + _EXCLUSIONS
 
 # A scan of the header alone, for a board too big for one scan (big nonogram strips).
-HEADER_PROMPT = _HEADER_INTRO + _FIELDS + _COMMON_RULES + _HEADER_RULES + _EXCLUSIONS
+HEADER_PROMPT = _HEADER_INTRO + _CHART_NOTE + _FIELDS + _COMMON_RULES + _HEADER_RULES + _EXCLUSIONS
 
 
 def locate_board(image: NDArray) -> NDArray:
@@ -285,8 +307,23 @@ def metadata_from_response(raw: object) -> dict[str, str | int | None]:
     }
 
 
+_face_chart: Image.Image | None = None
+
+
+def face_chart() -> Image.Image:
+    """The difficulty-face reference chart, loaded once."""
+    global _face_chart
+    if _face_chart is None:
+        with Image.open(FACE_CHART_PATH) as chart:
+            _face_chart = chart.convert("RGB")
+    return _face_chart
+
+
 class MetadataExtractor:
-    """Reads a board's title / author / difficulty from the page with one vision-LLM call."""
+    """Reads a board's title / author / difficulty from the page with one vision-LLM call.
+
+    The call carries two images: the crop, then the difficulty-face chart.
+    """
 
     def __init__(self, recognizer: CellRecognizer) -> None:
         self._recognizer = recognizer
@@ -306,7 +343,7 @@ class MetadataExtractor:
 
     def _read(self, crop: NDArray, prompt: str) -> dict[str, str | int | None]:
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
-        raw = self._recognizer.recognize_image(Image.fromarray(rgb), prompt)
+        raw = self._recognizer.recognize_images([Image.fromarray(rgb), face_chart()], prompt)
         return metadata_from_response(raw)
 
 
@@ -328,8 +365,10 @@ def default_metadata_extractor() -> MetadataExtractor | None:
             from puzzle_parsers.recognition import GeminiRecognizer
 
             # One short JSON reply: a tight timeout and token cap keep a slow
-            # call from holding the parse response back.
-            recognizer = GeminiRecognizer(timeout=15.0, max_output_tokens=512)
+            # call from holding the parse response back. The cap counts the
+            # model's thinking, which runs to ~500 tokens even at budget 0:
+            # at 512 it cut the JSON off.
+            recognizer = GeminiRecognizer(timeout=15.0, max_output_tokens=2048)
         except Exception as exc:  # noqa: BLE001 - metadata must never break a parse
             print(f"  [metadata] extractor unavailable ({type(exc).__name__}: {exc})")
             _default_failed = True

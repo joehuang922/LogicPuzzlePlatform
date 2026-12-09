@@ -140,6 +140,16 @@ class CellRecognizer(ABC):
         finally:
             os.unlink(path)
 
+    def recognize_images(self, images: list[Image.Image], prompt: str) -> object:
+        """Several in-memory images, in order, then the prompt.
+
+        Backends that take one image per request override this; the default
+        handles a single image only.
+        """
+        if len(images) != 1:
+            raise NotImplementedError(f"{type(self).__name__} takes one image per request")
+        return self.recognize_image(images[0], prompt)
+
     @property
     @abstractmethod
     def supports_full_image(self) -> bool:
@@ -375,6 +385,11 @@ class GeminiRecognizer(CellRecognizer):
     def recognize_image(self, image: Image.Image, prompt: str) -> object:
         """One in-memory image under the same timeout and model fallback."""
         response = self._generate([image, prompt])
+        return parse_json_response(response.text)
+
+    def recognize_images(self, images: list[Image.Image], prompt: str) -> object:
+        """Several in-memory images in one request, in order, then the prompt."""
+        response = self._generate([*images, prompt])
         return parse_json_response(response.text)
 
 

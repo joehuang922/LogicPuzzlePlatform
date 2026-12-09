@@ -17,6 +17,7 @@ from puzzle_parsers.metadata_extract import (
     MAX_CROP_SIDE,
     MetadataExtractor,
     context_crop,
+    face_chart,
     metadata_from_response,
     scale_difficulty,
 )
@@ -30,11 +31,17 @@ class _FakeRecognizer(CellRecognizer):
         self.reply = reply
         self.error = error
         self.images: list[Image.Image] = []
+        self.extra_images: list[list[Image.Image]] = []
         self.prompts: list[str] = []
         self.threads: list[str] = []
 
     def recognize(self, cells, prompt, *, max_cells_per_batch=200):
         raise NotImplementedError
+
+    def recognize_images(self, images, prompt):
+        """The first image is the crop under test; the rest are references."""
+        self.extra_images.append(list(images[1:]))
+        return self.recognize_image(images[0], prompt)
 
     def recognize_full_image(self, image_path, prompt):
         self.images.append(Image.open(image_path).copy())
@@ -200,6 +207,15 @@ def test_extractor_sends_crop_and_prompt():
     assert MetadataExtractor(rec).extract(crop) == {"title": "1", "author": "みのり", "difficulty": None}
     assert rec.images[0].size == (80, 50)
     assert "RED" in rec.prompts[0]
+
+
+def test_face_chart_follows_the_crop():
+    rec = _FakeRecognizer({"number": "1"})
+    MetadataExtractor(rec).extract(np.zeros((50, 80, 3), np.uint8))
+    MetadataExtractor(rec).extract_header(np.zeros((50, 80, 3), np.uint8))
+    for refs, prompt in zip(rec.extra_images, rec.prompts):
+        assert [r.size for r in refs] == [face_chart().size]
+        assert "SECOND image is a reference chart" in prompt
 
 
 def test_header_scan_uses_header_prompt_and_is_downscaled():
@@ -373,5 +389,5 @@ def test_eval_fixtures_point_at_real_images():
     assert cases
     for case in cases:
         assert (root / case["image"]).is_file(), case["image"]
-        assert {"image", "type", "title", "author"} <= set(case) <= {"image", "type", "title", "author", "difficulty"}
+        assert {"image", "type", "title", "author"} <= set(case) <= {"image", "type", "title", "author", "difficulty", "region"}
         assert case.get("difficulty") in (None, 1, 2, 3, 4, 5)
