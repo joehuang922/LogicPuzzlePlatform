@@ -28,6 +28,7 @@ import com.puzzleplatform.player.ui.board.OminoTreeMiniBoard
 import com.puzzleplatform.player.ui.board.MinusRoomMiniBoard
 import com.puzzleplatform.player.ui.board.MannequinGate2MiniBoard
 import com.puzzleplatform.player.ui.board.CountryRoadMiniBoard
+import com.puzzleplatform.player.ui.board.OreDangoMiniBoard
 import com.puzzleplatform.player.ui.board.YajilixMiniBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintMiniBoard
 import com.puzzleplatform.player.ui.board.MelonPieMiniBoard
@@ -445,6 +446,10 @@ fun BoardDraftEditor(
             draft = board.dumbbell,
             onChange = { t -> onChange { it.copy(dumbbell = t(it.dumbbell)) } },
         )
+        AuthoringType.ORE_DANGO -> OreDangoEditor(
+            draft = board.oreDango,
+            onChange = { t -> onChange { it.copy(oreDango = t(it.oreDango)) } },
+        )
         AuthoringType.MELON_PIE -> MelonPieEditor(
             draft = board.melonPie,
             onChange = { t -> onChange { it.copy(melonPie = t(it.melonPie)) } },
@@ -549,6 +554,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.THREE_WAY_ROAD ->
             ThreeWayRoadMiniBoard(draft = board.threeWayRoad, hasProblems = hasProblems, size = size)
         AuthoringType.DUMBBELL -> CountryRoadMiniBoard(draft = board.dumbbell, hasProblems = hasProblems, size = size)
+        AuthoringType.ORE_DANGO -> OreDangoMiniBoard(draft = board.oreDango, hasProblems = hasProblems, size = size)
         AuthoringType.SINKAMINO -> SinkaminoMiniBoard(draft = board.sinkamino, hasProblems = hasProblems, size = size)
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)

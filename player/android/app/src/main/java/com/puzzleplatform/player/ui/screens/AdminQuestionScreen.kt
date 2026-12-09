@@ -441,6 +441,11 @@ fun AdminQuestionScreen(
                                         "walls or numbers, and set its title. A red tile has a wall that ends " +
                                         "inside a room, two numbers in one room, a number under 3 or a room " +
                                         "that can't hold a dumbbell."
+                                AuthoringType.ORE_DANGO ->
+                                    "Tap a tile to review its photo and circles side by side, fix mis-read " +
+                                        "circles, numbers or lines, and set its title. A red tile has a line " +
+                                        "that isn't straight, a branching or looping skewer, two numbers on a " +
+                                        "skewer, a number bigger than its skewer, or no numbers."
                                 AuthoringType.PICTURESQUE_MAZE ->
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
@@ -805,6 +810,10 @@ private fun ReviewScreen(
                         "Compare the photo with the grid — pinch to zoom the photo. In Walls, tap a line " +
                             "between two cells to toggle its wall; in Numbers, tap a cell and type its number. " +
                             "Add or remove a row or column at the edge."
+                    AuthoringType.ORE_DANGO ->
+                        "Compare the photo with the circles — pinch to zoom the photo. In Circles, tap a " +
+                            "point to cycle empty → circle → 0 … 9 → empty; in Lines, drag from circle to " +
+                            "circle to draw or erase a line. Add or remove a row or column at the edge."
                     AuthoringType.PICTURESQUE_MAZE ->
                         "Compare the photo with the maze — pinch to zoom the photo. Route shows the shortest " +
                             "route (its picture should look right); tap a line between two cells to toggle its " +

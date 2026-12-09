@@ -154,6 +154,7 @@ enum class AuthoringType(
     HEYAMARU("Heyamaru", "へやまる", HeyamaruAuthoring.PUZZLE_TYPE, incubating = true),
     THREE_WAY_ROAD("Three-way Road", "サンサロード", ThreeWayRoadAuthoring.PUZZLE_TYPE, incubating = true),
     DUMBBELL("Dumbbell", "ダンベル", DumbbellAuthoring.PUZZLE_TYPE, incubating = true),
+    ORE_DANGO("Ore Dango", "おれだんご", OreDangoAuthoring.PUZZLE_TYPE, incubating = true),
     ;
 
     companion object {

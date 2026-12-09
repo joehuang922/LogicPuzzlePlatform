@@ -112,6 +112,7 @@ object PuzzleEngines {
         HeyamaruEngine,
         ThreeWayRoadEngine,
         DumbbellEngine,
+        OreDangoEngine,
     ).associateBy { it.puzzleType }
 
     fun forType(puzzleType: Int): PuzzleEngine? = engines[puzzleType]

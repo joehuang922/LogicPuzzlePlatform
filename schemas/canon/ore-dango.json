@@ -1,0 +1,39 @@
+{
+  "title": "Ore Dango Canonical Representation",
+  "description": "Circles on an implicit square lattice, some numbered, joined by straight lines (across, down or 45 degrees) into skewers. Paint some circles black: a number gives its skewer's black count, and no three circles of one colour may follow one another along a skewer, row or column (rows and columns skip empty points).",
+  "type": "object",
+  "required": ["circles", "clues", "links"],
+  "additionalProperties": false,
+  "properties": {
+    "circles": {
+      "description": "rows x cols lattice points: 1 = a circle, 0 = empty",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "integer", "enum": [0, 1] }
+      }
+    },
+    "clues": {
+      "description": "rows x cols: a circle's number (0 or more), or -1 for none",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "integer", "minimum": -1 }
+      }
+    },
+    "links": {
+      "description": "Lines [r1, c1, r2, c2] between two circles, first end first in reading order",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

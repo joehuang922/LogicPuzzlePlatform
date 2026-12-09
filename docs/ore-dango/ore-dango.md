@@ -135,18 +135,31 @@ across empty points.
 
 ## Puzzle Parser
 
-- The board has no border or grid lines, so it is found the way Hashi's is: ring
-  detection, then a square lattice fitted to the ring centres (largest group of
-  same-size rings). The board isn't rectified or flattened.
-- Lines: from each circle, look in each of the eight directions for the first circle
-  in that direction. A line is present when the stretch between the two rims is dark
-  along its whole length.
-- Numbers are read inside each ring with EasyOCR through `cell_ocr.read_cells`
-  (`allow_multi_digits=True`, `allow_zero=True`). The ring and any line touching it
-  are blanked first.
+`parsers/src/puzzle_parsers/ore_dango/` (type id in `_OCR_TYPES`).
+
+- The board has no border or grid lines, so it isn't rectified or flattened. It is
+  found the way Hashi's is, circles first and the lattice fitted to them (Hashi's
+  `_fit_lattice` and ring probe), with three differences:
+  - **Circles** are found from their *interiors*: lines touch the rings, so a ring's
+    outer contour isn't round, but the paper inside each ring is a round component of
+    its own (a digit is a hole in it).
+  - **Board.** Puzzles on one page sit close: in sample 1 the next puzzle starts 1.5
+    pitches below the last row. Two circles chain into one board only when they are
+    within ~2.3 pitches *and* their offset is a whole number of pitches both ways; the
+    largest chain wins.
+  - **Recovery** probes every empty lattice point inside the board for a ring inked
+    all round, without Hashi's digit test (most circles are empty).
+- **Lines:** from each circle, the first circle in each forward direction (right,
+  down, down-right, down-left), skipping empty points. A line is there when the
+  segment between the two rims is ink along at least 85% of its length.
+- **Numbers** are read inside each ring with EasyOCR through `cell_ocr.read_cells`
+  (`allow_multi_digits=True`, `allow_zero=True`). Each crop is the ring's interior,
+  with everything outside the interior's disc blanked to white, so neither the ring
+  nor a line ending on it reaches the OCR.
 - Sample pages also show parts of neighbouring puzzles: the example, puzzles 2, 4 and
-  6, and a grid puzzle's edge. The largest group of same-size rings decides which
-  board is read, so the pinned samples are puzzles 1, 4 and 5.
+  6, and a grid puzzle's edge. The pinned samples are puzzles 1, 4 and 5. They match
+  the photos at full size and at 2000px, and each solves uniquely (CP-SAT); the
+  `*.solution.json` files hold the black circles.
 
 # Android port
 

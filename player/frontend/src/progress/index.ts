@@ -54,6 +54,7 @@ import { computeTetroChainKProgress } from "./tetroChainK";
 import { computeChainBlockProgress } from "./chainBlock";
 import { computeNikuzukeProgress } from "./nikuzuke";
 import { computeHeyamaruProgress } from "./heyamaru";
+import { computeOreDangoProgress } from "./oreDango";
 import { computeThreeWayRoadProgress } from "./threeWayRoad";
 import { computeDumbbellProgress } from "./dumbbell";
 
@@ -123,6 +124,7 @@ register(computeTetroChainKProgress);
 register(computeChainBlockProgress);
 register(computeNikuzukeProgress);
 register(computeHeyamaruProgress);
+register(computeOreDangoProgress);
 register(computeThreeWayRoadProgress);
 register(computeDumbbellProgress);
 

@@ -80,6 +80,11 @@ function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?
   if ((typeId === 21 || typeId === 28 || typeId === 36 || typeId === 44 || typeId === 45 || typeId === 48 || typeId === 49 || typeId === 50 || typeId === 55 || typeId === 56) && typeof canon.width === "number" && typeof canon.height === "number") {
     return { w: canon.width as number, h: canon.height as number };
   }
+  // Ore Dango: sized by its lattice of points.
+  if (typeId === 58 && Array.isArray(canon.circles)) {
+    const circles = canon.circles as unknown[][];
+    return { h: circles.length, w: (circles[0] as unknown[]).length };
+  }
   // Whimsical Knight (dot lattice), Omino Tree, Minus Room and Mannequin Gate 2 (cells): sized by rows / cols.
   if ((typeId === 37 || typeId === 38 || typeId === 39 || typeId === 43) && typeof canon.cols === "number" && typeof canon.rows === "number") {
     return { w: canon.cols as number, h: canon.rows as number };

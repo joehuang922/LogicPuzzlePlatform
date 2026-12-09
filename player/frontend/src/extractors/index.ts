@@ -54,6 +54,7 @@ import { tetroChainKExtractor } from "./tetroChainK";
 import { chainBlockExtractor } from "./chainBlock";
 import { nikuzukeExtractor } from "./nikuzuke";
 import { heyamaruExtractor } from "./heyamaru";
+import { oreDangoExtractor } from "./oreDango";
 import { threeWayRoadExtractor } from "./threeWayRoad";
 import { dumbbellExtractor } from "./dumbbell";
 
@@ -118,6 +119,7 @@ registerExtractor(tetroChainKExtractor);
 registerExtractor(chainBlockExtractor);
 registerExtractor(nikuzukeExtractor);
 registerExtractor(heyamaruExtractor);
+registerExtractor(oreDangoExtractor);
 registerExtractor(threeWayRoadExtractor);
 registerExtractor(dumbbellExtractor);
 

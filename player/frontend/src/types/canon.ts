@@ -928,3 +928,20 @@ export interface NikuzukeAnswer {
     v: number[][];
   };
 }
+
+// Ore Dango (type 58). Circles on a square lattice, some numbered, joined by straight
+// lines (across, down or 45°, skipping empty points) into skewers; the player paints
+// circles black.
+export interface OreDangoCanon {
+  // rows x cols; 1 = a circle, 0 = an empty lattice point
+  circles: number[][];
+  // rows x cols; a circle's number (0 or more), -1 = none
+  clues: number[][];
+  // each [r1, c1, r2, c2], first end first in reading order
+  links: number[][];
+}
+
+export interface OreDangoAnswer {
+  // rows x cols; 0 = unset (white), 1 = black, 2 = dot (marked white); empty points 0
+  states: number[][];
+}

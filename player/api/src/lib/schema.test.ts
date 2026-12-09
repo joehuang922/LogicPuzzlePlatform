@@ -129,6 +129,48 @@ describe("heyamaru canon (type 55)", () => {
   });
 });
 
+describe("ore dango canon (type 58)", () => {
+  const sample = (name: string) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/ore-dango/${name}.canon.json`), "utf8"));
+  // 3x3, all circles.
+  const board = (links: number[][], clues: number[][] = [[-1, -1, -1], [-1, -1, -1], [-1, -1, -1]]) => ({
+    circles: [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+    clues,
+    links,
+  });
+
+  it("accepts the samples", () => {
+    for (const name of ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3"]) {
+      expect(() => validateCanon(58, sample(name))).not.toThrow();
+    }
+  });
+
+  it("rejects lines that aren't straight, pass through a circle or leave the board", () => {
+    expect(() => validateCanon(58, board([[0, 0, 1, 2]]))).toThrow(/Invalid ore dango: .*45°/);
+    expect(() => validateCanon(58, board([[0, 0, 0, 2]]))).toThrow(/passes through the circle at R1C2/);
+    expect(() => validateCanon(58, board([[0, 0, 0, 3]]))).toThrow(/leaves the board/);
+    const gap = { ...board([[0, 0, 0, 2]]), circles: [[1, 0, 1], [1, 1, 1], [1, 1, 1]] };
+    expect(() => validateCanon(58, gap)).not.toThrow();
+  });
+
+  it("rejects a number off a circle, branches, loops and two numbers on a skewer", () => {
+    const off = { ...board([]), circles: [[0, 1, 1], [1, 1, 1], [1, 1, 1]], clues: [[1, -1, -1], [-1, -1, -1], [-1, -1, -1]] };
+    expect(() => validateCanon(58, off)).toThrow(/number 1 at R1C1 has no circle/);
+    expect(() => validateCanon(58, board([[0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 1, 2]]))).toThrow(/branch/);
+    expect(() => validateCanon(58, board([[0, 0, 0, 1], [0, 1, 1, 1], [0, 0, 1, 1]]))).toThrow(/loop/);
+    const twoNumbers = board([[0, 0, 0, 1]], [[1, 2, -1], [-1, -1, -1], [-1, -1, -1]]);
+    expect(() => validateCanon(58, twoNumbers)).toThrow(/different numbers \(1, 2\)/);
+    const same = board([[0, 0, 0, 1]], [[1, 1, -1], [-1, -1, -1], [-1, -1, -1]]);
+    expect(() => validateCanon(58, same)).not.toThrow();
+  });
+
+  it("rejects a line drawn twice or overlapping another", () => {
+    expect(() => validateCanon(58, board([[0, 0, 0, 1], [0, 1, 0, 0]]))).toThrow(/drawn twice/);
+    const gap = { ...board([[0, 0, 0, 2], [0, 0, 0, 2]]), circles: [[1, 0, 1], [1, 1, 1], [1, 1, 1]] };
+    expect(() => validateCanon(58, gap)).toThrow(/drawn twice/);
+  });
+});
+
 describe("three-way road canon (type 56)", () => {
   const road = (name: string) =>
     JSON.parse(readFileSync(join(__dirname, `../../../../docs/three-way-road/${name}.canon.json`), "utf8"));

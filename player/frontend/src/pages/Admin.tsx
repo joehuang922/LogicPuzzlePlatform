@@ -571,7 +571,9 @@ function QuestionForm({
         h = canon.height;
       } else if ((typeId === 37 || typeId === 38 || typeId === 39 || typeId === 43) && canon.cols && canon.rows) {
         w = canon.cols;
-        h = canon.rows;
+        h = canon.rows;      } else if (typeId === 58 && canon.circles) {
+        h = canon.circles.length;
+        w = canon.circles[0].length;
       }
       const res = await createPuzzle({
         puzzleType: typeId,

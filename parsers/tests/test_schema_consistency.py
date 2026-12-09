@@ -36,6 +36,7 @@ from puzzle_parsers.dumbbell.models import DumbbellBoard
 from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
+from puzzle_parsers.ore_dango.models import OreDangoBoard
 from puzzle_parsers.zigzag_sudoku.models import ZigzagSudokuBoard
 from puzzle_parsers.perfect_l_ring.models import PerfectLRingBoard
 from puzzle_parsers.mannequin_gate_2.models import MannequinGate2Board
@@ -83,6 +84,7 @@ MODELS = {
     "chain-block": ChainBlockBoard,
     "nikuzuke": NikuzukeBoard,
     "heyamaru": HeyamaruBoard,
+    "ore-dango": OreDangoBoard,
     "zigzag-sudoku": ZigzagSudokuBoard,
     "perfect-l-ring": PerfectLRingBoard,
     "mannequin-gate-2": MannequinGate2Board,

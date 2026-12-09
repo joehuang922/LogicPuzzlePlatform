@@ -57,6 +57,7 @@ import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
 import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
 import dumbbellSchema from "../../../../schemas/canon/dumbbell.json";
+import oreDangoSchema from "../../../../schemas/canon/ore-dango.json";
 
 const ajv = new Ajv();
 
@@ -118,6 +119,7 @@ const validators: Record<number, ValidateFunction> = {
   55: ajv.compile(heyamaruSchema),
   56: ajv.compile(threeWayRoadSchema),
   57: ajv.compile(dumbbellSchema),
+  58: ajv.compile(oreDangoSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -298,6 +300,86 @@ export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][]
     const g = find(k);
     if (clueOf.has(g)) fail(`one skeleton passes through two clues (${clueOf.get(g)}, R${r + 1}C${c + 1})`);
     clueOf.set(g, `R${r + 1}C${c + 1}`);
+  }
+}
+
+/**
+ * Ore Dango (type 58) format problems; see semanticChecks[58]. Mirrors
+ * oreDangoFormatProblems in frontend/src/components/oreDangoRules.ts: numbers sit on
+ * circles; a line runs across, down or at 45° between two circles on the board, through
+ * no circle, drawn once and overlapping no other line; skewers don't branch or loop and
+ * carry one number at most (repeated copies of it are fine).
+ */
+export function checkOreDango(data: { circles: number[][]; clues: number[][]; links: number[][] }): void {
+  const fail = (msg: string) => {
+    throw new Error(`Invalid ore dango: ${msg}`);
+  };
+  const rows = data.circles.length;
+  const cols = data.circles[0].length;
+  if (data.circles.some((row) => row.length !== cols)) fail("circles must be rectangular");
+  if (data.clues.length !== rows || data.clues.some((row) => row.length !== cols)) {
+    fail(`clues must be ${rows}x${cols} like circles`);
+  }
+  const at = (r: number, c: number) => `R${r + 1}C${c + 1}`;
+  const circle = (r: number, c: number) => data.circles[r]?.[c] === 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (data.clues[r][c] >= 0 && !circle(r, c)) fail(`number ${data.clues[r][c]} at ${at(r, c)} has no circle`);
+    }
+  }
+  const norm = (a: number[], b: number[]) =>
+    (a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? [...a, ...b] : [...b, ...a]).join(",");
+  const lines = new Set<string>();
+  const steps = new Set<string>();
+  const adj = new Map<string, string[]>();
+  for (const [r1, c1, r2, c2] of data.links) {
+    const name = `line ${at(r1, c1)}-${at(r2, c2)}`;
+    if ([r1, r2].some((r) => r >= rows) || [c1, c2].some((c) => c >= cols)) fail(`${name} leaves the board`);
+    const dr = r2 - r1;
+    const dc = c2 - c1;
+    if ((dr === 0 && dc === 0) || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc))) {
+      fail(`${name} isn't across, down or at 45°`);
+    }
+    if (!circle(r1, c1) || !circle(r2, c2)) fail(`${name} doesn't end on a circle at both ends`);
+    const n = Math.max(Math.abs(dr), Math.abs(dc));
+    const [sr, sc] = [Math.sign(dr), Math.sign(dc)];
+    for (let i = 1; i < n; i++) {
+      if (circle(r1 + sr * i, c1 + sc * i)) fail(`${name} passes through the circle at ${at(r1 + sr * i, c1 + sc * i)}`);
+    }
+    const k = norm([r1, c1], [r2, c2]);
+    if (lines.has(k)) fail(`${name} is drawn twice`);
+    lines.add(k);
+    for (let i = 0; i < n; i++) {
+      const s = norm([r1 + sr * i, c1 + sc * i], [r1 + sr * (i + 1), c1 + sc * (i + 1)]);
+      if (steps.has(s)) fail(`${name} overlaps another line`);
+      steps.add(s);
+    }
+    const [a, b] = [`${r1},${c1}`, `${r2},${c2}`];
+    adj.set(a, [...(adj.get(a) ?? []), b]);
+    adj.set(b, [...(adj.get(b) ?? []), a]);
+  }
+  for (const [k, ns] of adj) {
+    if (ns.length > 2) {
+      const [r, c] = k.split(",").map(Number);
+      fail(`the circle at ${at(r, c)} has ${ns.length} lines (a skewer can't branch)`);
+    }
+  }
+  const seen = new Set<string>();
+  for (const start of adj.keys()) {
+    if (seen.has(start)) continue;
+    const group: string[] = [];
+    const stack = [start];
+    seen.add(start);
+    while (stack.length) {
+      const k = stack.pop()!;
+      group.push(k);
+      for (const n of adj.get(k)!) if (!seen.has(n)) { seen.add(n); stack.push(n); }
+    }
+    const edges = group.reduce((sum, k) => sum + adj.get(k)!.length, 0) / 2;
+    const [r0, c0] = group[0].split(",").map(Number);
+    if (edges >= group.length) fail(`the skewer through ${at(r0, c0)} closes into a loop`);
+    const numbers = new Set(group.map((k) => k.split(",").map(Number)).map(([r, c]) => data.clues[r][c]).filter((v) => v >= 0));
+    if (numbers.size > 1) fail(`the skewer through ${at(r0, c0)} has different numbers (${[...numbers].join(", ")})`);
   }
 }
 
@@ -594,6 +676,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   54: (data: { cells: number[][]; skeletons: number[][][] }) => checkNikuzuke(data),
   // Heyamaru: Heyawake's rooms; a clue counts circles (○ 1, ◎ 2), so at most twice the room.
   55: (data: RoomTiling) => checkHeyamaru(data),
+  // Ore Dango: lines are straight between circles, skewers don't branch or loop and carry
+  // one number at most. Mirrors oreDangoFormatProblems in frontend/src/components/oreDangoRules.ts.
+  58: (data: { circles: number[][]; clues: number[][]; links: number[][] }) => checkOreDango(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

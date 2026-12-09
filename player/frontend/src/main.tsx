@@ -58,6 +58,7 @@ import { tetroChainKRenderer } from "./renderers/tetroChainK";
 import { chainBlockRenderer } from "./renderers/chainBlock";
 import { nikuzukeRenderer } from "./renderers/nikuzuke";
 import { heyamaruRenderer } from "./renderers/heyamaru";
+import { oreDangoRenderer } from "./renderers/oreDango";
 import { threeWayRoadRenderer } from "./renderers/threeWayRoad";
 import { dumbbellRenderer } from "./renderers/dumbbell";
 
@@ -116,6 +117,7 @@ registerRenderer(tetroChainKRenderer);
 registerRenderer(chainBlockRenderer);
 registerRenderer(nikuzukeRenderer);
 registerRenderer(heyamaruRenderer);
+registerRenderer(oreDangoRenderer);
 registerRenderer(threeWayRoadRenderer);
 registerRenderer(dumbbellRenderer);
 
