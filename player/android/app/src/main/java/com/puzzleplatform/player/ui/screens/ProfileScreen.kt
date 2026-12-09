@@ -403,12 +403,12 @@ private fun LevelCard(xp: PlayerXp) {
                 )
             }
             Text(
-                "${xp.total - xp.levelStartXp} / ${xp.nextLevelXp - xp.levelStartXp} XP to level ${xp.level + 1}" +
-                    " · ${xp.total} XP total",
+                "${"%,d".format(xp.total - xp.levelStartXp)} / ${"%,d".format(xp.nextLevelXp - xp.levelStartXp)} XP to level ${xp.level + 1}" +
+                    " · ${"%,d".format(xp.total)} XP total",
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "Solves ${xp.fromSolves} · missions ${xp.fromMissions} · set bonuses ${xp.fromSetBonuses}",
+                "XP from solves ${"%,d".format(xp.fromSolves)} · missions ${"%,d".format(xp.fromMissions)} · set bonuses ${"%,d".format(xp.fromSetBonuses)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

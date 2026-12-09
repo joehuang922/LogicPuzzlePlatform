@@ -300,7 +300,7 @@ function LevelSection({ xp, error }: { xp: PlayerXp | null; error: string | null
           {(xp.total - xp.levelStartXp).toLocaleString()} / {(xp.nextLevelXp - xp.levelStartXp).toLocaleString()} XP to level {xp.level + 1}
           {" · "}{xp.total.toLocaleString()} XP total
           <span style={{ color: "#888" }}>
-            {" "}(solves {xp.fromSolves.toLocaleString()}, missions {xp.fromMissions.toLocaleString()}, set bonuses {xp.fromSetBonuses.toLocaleString()})
+            {" "}(XP from solves {xp.fromSolves.toLocaleString()}, missions {xp.fromMissions.toLocaleString()}, set bonuses {xp.fromSetBonuses.toLocaleString()})
           </span>
         </div>
       </div>
