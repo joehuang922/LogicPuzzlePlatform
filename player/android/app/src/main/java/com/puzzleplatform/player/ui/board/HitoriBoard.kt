@@ -16,17 +16,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HitoriEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // White board. Hitori has no rooms, so shaded cells use a solid black fill with white
 // numbers (the number must stay readable to check remaining duplicates), matching the web
 // board's SHADE_FILL/SHADE_TEXT.
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFFAAAAAA)
-private val LINE_THICK = Color.Black
-private val SHADE_FILL = Color.Black
-private val SHADE_TEXT = Color.White
-private val NUM_COLOR = Color.Black
-private val MARK_COLOR = Color.Black
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFFAAAAAA))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val SHADE_FILL: Color get() = themed(Color.Black)
+private val SHADE_TEXT: Color get() = themed(Color.White)
+private val NUM_COLOR: Color get() = themed(Color.Black)
+private val MARK_COLOR: Color get() = themed(Color.Black)
 
 /**
  * Compose Canvas renderer for Hitori (puzzle type 26), the analog of

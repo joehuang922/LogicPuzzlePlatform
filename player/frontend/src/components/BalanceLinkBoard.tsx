@@ -315,7 +315,7 @@ export default function BalanceLinkBoard({
                   y2={(r + 0.5) * CELL_SIZE}
                   stroke={unbalanced.has(`h-${r}-${c}`) ? UNBALANCED_COLOR : PATH_COLOR}
                   strokeWidth={5}
-                  strokeLinecap="round"
+                  className="player-line" strokeLinecap="round"
                   pointerEvents="none"
                 />
               ) : null
@@ -332,7 +332,7 @@ export default function BalanceLinkBoard({
                   y2={(r + 1.5) * CELL_SIZE}
                   stroke={unbalanced.has(`v-${r}-${c}`) ? UNBALANCED_COLOR : PATH_COLOR}
                   strokeWidth={5}
-                  strokeLinecap="round"
+                  className="player-line" strokeLinecap="round"
                   pointerEvents="none"
                 />
               ) : null

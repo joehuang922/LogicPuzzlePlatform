@@ -16,9 +16,10 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.TentaishowAuthoring
 import com.puzzleplatform.player.puzzle.TentaishowEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE = Color.Black
-private val DOT_DARK = Color(0xFF111111)
+private val LINE: Color get() = themed(Color.Black)
+private val DOT_DARK: Color get() = themed(Color(0xFF111111))
 
 /**
  * Compose Canvas renderer for Tentai Show / Spiral Galaxies (puzzle type 20), the analog
@@ -134,8 +135,8 @@ fun TentaishowBoard(
             for (dot in board.dots) {
                 val center = Offset(dot.dc / 2f * cell, dot.dr / 2f * cell)
                 val filled = dot.color == 1
-                drawCircle(if (filled) DOT_DARK else Color.White, radius, center)
-                drawCircle(if (filled) Color.White else DOT_DARK, radius, center, style = Stroke(ring))
+                drawCircle(if (filled) DOT_DARK else themed(Color.White), radius, center)
+                drawCircle(if (filled) themed(Color.White) else DOT_DARK, radius, center, style = Stroke(ring))
             }
         }
     }

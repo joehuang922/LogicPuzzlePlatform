@@ -15,13 +15,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NuritwinEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // Light-grey board so shaded fills and white-marked dots both read clearly.
-private val GRID_BG = Color(0xFFEEEEEE)
-private val LINE_THIN = Color(0xFFAAAAAA)
-private val LINE_THICK = Color.Black
-private val MARK_COLOR = Color(0xFF888888)
-private val CLUE_COLOR = Color.Black
+private val GRID_BG: Color get() = themed(Color(0xFFEEEEEE))
+private val LINE_THIN: Color get() = themed(Color(0xFFAAAAAA))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK_COLOR: Color get() = themed(Color(0xFF888888))
+private val CLUE_COLOR: Color get() = themed(Color.Black)
 
 /**
  * Compose Canvas renderer for Nuritwin (puzzle type 9), the analog of

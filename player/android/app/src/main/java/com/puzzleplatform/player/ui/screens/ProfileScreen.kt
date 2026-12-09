@@ -29,7 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,7 +106,7 @@ fun ProfileScreen(
 
             else -> Column(Modifier.fillMaxSize().padding(padding)) {
                 val unlocked = state.achievements.count { it.unlocked }
-                val tabs = listOf("Missions", "Player", "Achievements ($unlocked / ${state.achievements.size})")
+                val tabs = listOf("Missions", "Player", "Achievements ($unlocked / ${state.achievements.size})", "Style")
                 // Cached data is on screen; show that a server refresh is under way, or failed.
                 if (state.refreshing) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
@@ -130,7 +130,7 @@ fun ProfileScreen(
                         else -> Text("Loading level…", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
+                PrimaryScrollableTabRow(selectedTabIndex = state.tab.ordinal, edgePadding = 0.dp) {
                     ProfileTab.entries.forEachIndexed { i, t ->
                         Tab(
                             selected = state.tab == t,
@@ -249,6 +249,20 @@ fun ProfileScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    if (state.tab == ProfileTab.STYLE) {
+                        item(key = "style") {
+                            val xp = state.xp
+                            when {
+                                xp != null -> CosmeticsPanel(xp)
+                                state.xpError != null -> Text(
+                                    "Couldn't load your unlocks: ${state.xpError}",
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                else -> Text("Loading…", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -385,17 +399,15 @@ private fun levelFraction(xp: Int, start: Int, next: Int): Float =
 private fun LevelCard(xp: PlayerXp) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            chosenTitleName(xp)?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = XP_COLOR)
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Lv ${xp.level}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = XP_COLOR,
-                )
+                LevelBadge(xp.level, chosenFrame(xp))
                 LinearProgressIndicator(
                     progress = { levelFraction(xp.total, xp.levelStartXp, xp.nextLevelXp) },
                     modifier = Modifier.weight(1f),

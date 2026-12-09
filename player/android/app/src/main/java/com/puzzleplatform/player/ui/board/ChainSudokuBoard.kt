@@ -18,20 +18,21 @@ import com.puzzleplatform.player.puzzle.ChainSudokuEngine
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine.Dir
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine.Links
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine.Slot
+import com.puzzleplatform.player.ui.theme.themed
 
-private val PLATE = Color(0xFFF5F2F6)
-private val CELL_BG = Color.White
+private val PLATE: Color get() = themed(Color(0xFFF5F2F6))
+private val CELL_BG: Color get() = themed(Color.White)
 private val INK = Color(0xFF3A2430)
-private val HINT_COLOR = Color.Black
-private val USER_COLOR = Color(0xFF888888)
-private val NOTE_COLOR = Color(0xFF999999)
+private val HINT_COLOR: Color get() = themed(Color.Black)
+private val USER_COLOR: Color get() = themed(Color(0xFF888888))
+private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))
 private val CONFLICT_COLOR = Color(0xFFD32F2F)
-private val SELECT_FILL = Color(0xFFBBDEFB)
-private val PEER_FILL = Color(0xFFE8F2FC)
-private val HINT_FOCUS_FILL = Color(0xFFFFF59D)
+private val SELECT_FILL: Color get() = themed(Color(0xFFBBDEFB))
+private val PEER_FILL: Color get() = themed(Color(0xFFE8F2FC))
+private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
 
 /** Link fills, as web's LINK_FILLS: grey and white bars are outlined in [INK]. */
-internal val LINK_FILLS = mapOf(2 to Color(0xFF9E9E9E), 3 to Color.White)
+internal val LINK_FILLS get() = mapOf(2 to themed(Color(0xFF9E9E9E)), 3 to themed(Color.White))
 
 /**
  * Compose Canvas renderer for chain sudoku (type 53), the analog of
@@ -94,7 +95,7 @@ fun ChainSudokuBoard(
         val board = n * slot
         val inset = slot * SLOT_INSET
         val square = slot - 2 * inset
-        drawRect(Color.White, size = Size(board, board))
+        drawRect(themed(Color.White), size = Size(board, board))
         drawRect(PLATE, size = Size(board, board))
 
         drawChainLinks(links, n, slot)

@@ -14,10 +14,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.BlackCell
 import com.puzzleplatform.player.puzzle.BlackCellDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_BLACK = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_BLACK: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**
@@ -46,7 +47,7 @@ fun BlackCellMiniBoard(
         for (c in 0..cols) drawLine(MINI_LINE, Offset(left + c * cell, top), Offset(left + c * cell, top + rows * cell), thin)
 
         val paint = android.graphics.Paint().apply {
-            color = Color.White.toArgb()
+            color = themed(Color.White).toArgb()
             textSize = cell * 0.6f
             textAlign = android.graphics.Paint.Align.CENTER
             isAntiAlias = true

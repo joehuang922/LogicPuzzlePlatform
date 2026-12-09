@@ -14,13 +14,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ChainBlockEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF444444)
-private val BORDER = Color(0xFF111111)
+private val LINE_THIN: Color get() = themed(Color(0xFF444444))
+private val BORDER: Color get() = themed(Color(0xFF111111))
 // Printed clue cells are black; the player's shading is a dark gray so the two stay apart.
-private val CLUE_FILL = Color(0xFF000000)
-private val SHADE = Color(0xFF555555)
-private val DOT_COLOR = Color(0xFF777777)
+private val CLUE_FILL: Color get() = themed(Color(0xFF000000))
+private val SHADE: Color get() = themed(Color(0xFF555555))
+private val DOT_COLOR: Color get() = themed(Color(0xFF777777))
 private val ERROR = Color(0xFFD32F2F)
 private val SELECT = Color(0xFF4A90D9)
 
@@ -70,7 +71,7 @@ fun ChainBlockBoard(
         onTapCell = { col, row -> onTap.value(col, row) },
     ) { cell ->
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (r in 0 until rows) for (c in 0 until cols) {
             val at = Offset(c * cell, r * cell)
             if (board.isClue(r, c)) {

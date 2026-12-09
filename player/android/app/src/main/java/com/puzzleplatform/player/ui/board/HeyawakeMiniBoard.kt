@@ -13,11 +13,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.HeyawakeDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_WALL = Color(0xFF222222)
-private val MINI_CLUE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_WALL: Color get() = themed(Color(0xFF222222))
+private val MINI_CLUE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

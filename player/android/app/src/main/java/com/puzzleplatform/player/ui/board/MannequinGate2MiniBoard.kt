@@ -11,11 +11,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.MannequinGate2Rules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_GRID = Color(0xFFBBBBBB)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_GRID: Color get() = themed(Color(0xFFBBBBBB))
 private val MINI_LINE = Color(0xFF8A8A8A)
-private val MINI_BORDER = Color(0xFF222222)
+private val MINI_BORDER: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

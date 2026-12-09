@@ -11,12 +11,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.HalfFullPaintEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFCCCCCC)
-private val MINI_WALL = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFCCCCCC))
+private val MINI_WALL: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
-private val MINI_CIRCLES = listOf(Color.White, Color(0xFF111111), Color(0xFF9A9A9A))
+private val MINI_CIRCLES get() = listOf(themed(Color.White), themed(Color(0xFF111111)), themed(Color(0xFF9A9A9A)))
 
 /** A tiny, non-interactive Half-Full Paint preview for an Admin batch tile: rooms and circles, framed red on problems. */
 @Composable
@@ -50,7 +51,7 @@ fun HalfFullPaintMiniBoard(
         drawRect(MINI_WALL, Offset(left, top), Size(cols * step, rows * step), style = Stroke(wall))
         for (circle in draft.circles) {
             val center = Offset(left + circle.dc / 2f * step, top + circle.dr / 2f * step)
-            drawCircle(MINI_CIRCLES.getOrElse(circle.color) { Color.White }, step * 0.22f, center)
+            drawCircle(MINI_CIRCLES.getOrElse(circle.color) { themed(Color.White) }, step * 0.22f, center)
             drawCircle(MINI_WALL, step * 0.22f, center, style = Stroke(1f))
         }
         if (hasProblems) drawRect(MINI_PROBLEM, Offset.Zero, Size(box, box), style = Stroke(3.dp.toPx()))

@@ -18,15 +18,16 @@ import com.puzzleplatform.player.puzzle.FillominoEngine
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.puzzleplatform.player.ui.theme.themed
 
 /** Which input a tap performs: enter a number in a cell, or toggle a room wall. */
 enum class FillominoMode { NUMBER, WALL }
 
-private val GRID_BG = Color.White
-private val LINE = Color.Black
-private val CLUE_COLOR = Color(0xFF111111)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE: Color get() = themed(Color.Black)
+private val CLUE_COLOR: Color get() = themed(Color(0xFF111111))
 private val USER_COLOR = Color(0xFF2563EB)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for Fillomino (puzzle type 14), the analog of

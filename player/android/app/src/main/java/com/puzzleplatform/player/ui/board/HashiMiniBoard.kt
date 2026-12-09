@@ -12,8 +12,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.ClueGridDraft
 import com.puzzleplatform.player.puzzle.HashiRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
+private val MINI_BG: Color get() = themed(Color.White)
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

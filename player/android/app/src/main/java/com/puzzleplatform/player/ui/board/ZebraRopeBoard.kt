@@ -18,20 +18,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ZebraRopeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
 // Zebra Rope has no rooms, so the near-black fill hides no borders (as on the web board).
-private val SHADE_FILL = Color(0xFF333333)
+private val SHADE_FILL: Color get() = themed(Color(0xFF333333))
 // Marked unshaded cells are light yellow rather than a dot, which ropes and circles hide.
-private val MARK_FILL = Color(0xFFFFF3B0)
+private val MARK_FILL: Color get() = themed(Color(0xFFFFF3B0))
 // Ropes as printed: a gray band with a thin dark outline.
-private val ROPE_OUTLINE = Color(0xFF444444)
-private val ROPE_BAND = Color(0xFFA8A8A8)
+private val ROPE_OUTLINE: Color get() = themed(Color(0xFF444444))
+private val ROPE_BAND: Color get() = themed(Color(0xFFA8A8A8))
 private val ERROR = Color(0xFFD32F2F)
-private val CIRCLE_OUTLINE = Color(0xFF222222)
-private val CIRCLE_FILL = listOf(Color.White, Color(0xFF111111), Color(0xFFAAAAAA))
+private val CIRCLE_OUTLINE: Color get() = themed(Color(0xFF222222))
+private val CIRCLE_FILL get() = listOf(themed(Color.White), themed(Color(0xFF111111)), themed(Color(0xFFAAAAAA)))
 
 /**
  * Compose Canvas renderer for Zebra Rope (puzzle type 36), the analog of
@@ -164,8 +165,8 @@ private fun DrawScope.drawZebraCircle(circle: ZebraRopeEngine.Circle, cell: Floa
     val center = Offset(circle.dc * cell / 2, circle.dr * cell / 2)
     val radius = cell * 0.17f
     // White halo keeps a black circle visible on a shaded cell.
-    drawCircle(Color.White, radius + 1.5.dp.toPx(), center)
-    drawCircle(CIRCLE_FILL.getOrElse(circle.color) { Color.White }, radius, center)
+    drawCircle(themed(Color.White), radius + 1.5.dp.toPx(), center)
+    drawCircle(CIRCLE_FILL.getOrElse(circle.color) { themed(Color.White) }, radius, center)
     drawCircle(
         if (error) ERROR else CIRCLE_OUTLINE,
         radius,

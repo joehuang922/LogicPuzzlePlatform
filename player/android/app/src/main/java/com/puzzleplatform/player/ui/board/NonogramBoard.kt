@@ -29,24 +29,25 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramEngine.ClueStatus
 import com.puzzleplatform.player.puzzle.NonogramHinter
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
+private val GRID_BG: Color get() = themed(Color.White)
 private val BAND_BG = Color(0xFFF2F2F2)
 private val CORNER_BG = Color(0xFFE8E8E8)
 // Preview palette: unmarked ("default") cells are light grey, filled cells black, and
 // crossed ("marked") cells white, so both solved states stand out from the undecided
 // ground. The border frames the grey preview against the slightly-lighter static corner.
-private val THUMB_BG = Color(0xFFD9D9D9)
-private val THUMB_BORDER = Color(0xFFAAAAAA)
-private val THUMB_FILL = Color.Black
-private val THUMB_CROSS = Color.White
-private val GRID_LINE = Color(0xFFBBBBBB)
-private val GRID_LINE_MAJOR = Color(0xFF333333)
-private val BORDER = Color(0xFF333333)
-private val FILL_COLOR = Color(0xFF222222)
-private val CROSS_COLOR = Color(0xFF999999)
-private val CLUE_NORMAL = Color(0xFF333333)
-private val CLUE_SATISFIED = Color(0xFFAAAAAA)
+private val THUMB_BG: Color get() = themed(Color(0xFFD9D9D9))
+private val THUMB_BORDER: Color get() = themed(Color(0xFFAAAAAA))
+private val THUMB_FILL: Color get() = themed(Color.Black)
+private val THUMB_CROSS: Color get() = themed(Color.White)
+private val GRID_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val GRID_LINE_MAJOR: Color get() = themed(Color(0xFF333333))
+private val BORDER: Color get() = themed(Color(0xFF333333))
+private val FILL_COLOR: Color get() = themed(Color(0xFF222222))
+private val CROSS_COLOR: Color get() = themed(Color(0xFF999999))
+private val CLUE_NORMAL: Color get() = themed(Color(0xFF333333))
+private val CLUE_SATISFIED: Color get() = themed(Color(0xFFAAAAAA))
 private val CLUE_ERROR = Color(0xFFDD3333)
 private val ERROR_FILL = Color(0xFFDD3333)
 // Hint highlights (docs/auto-solve): amber focus lines, blue settled cells (matches web).
@@ -54,7 +55,7 @@ private val HINT_LINE_FILL = Color(0x4DFFC107)
 private val HINT_CELL = Color(0xFF1976D2)
 // Coordinates: light grey numbers (well short of the clues' near-black) on the
 // strips along the far sides, each beside a tick that carries its thick line on.
-private val COORD_BG = Color(0xFFFAFAFA)
+private val COORD_BG: Color get() = themed(Color(0xFFFAFAFA))
 private val COORD_TEXT = Color(0xFFA0A0A0)
 private val COORD_TICK = Color(0xFFBDBDBD)
 

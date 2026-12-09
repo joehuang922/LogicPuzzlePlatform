@@ -34,13 +34,14 @@ import com.puzzleplatform.player.puzzle.PencilsRules
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFCCCCCC)
-private val TRAIL = Color(0xFF999999)
-private val CLUE = Color(0xFF222222)
-private val GIVEN_HEAD = Color(0xFF222222)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFCCCCCC))
+private val TRAIL: Color get() = themed(Color(0xFF999999))
+private val CLUE: Color get() = themed(Color(0xFF222222))
+private val GIVEN_HEAD: Color get() = themed(Color(0xFF222222))
 private val PLAYER_HEAD = Color(0xFF4A7CB5)
 private val PENDING_FILL = Color(0x264A7CB5)
 
@@ -264,7 +265,7 @@ fun DrawScope.drawPencilHead(dir: Int, center: Offset, size: Float, tip: Color =
         close()
     }
     rotate(angle, pivot = center) {
-        drawPath(outer, Color.White)
+        drawPath(outer, themed(Color.White))
         drawPath(outer, tip, style = Stroke(width = size * 0.05f))
         drawPath(lead, tip)
     }

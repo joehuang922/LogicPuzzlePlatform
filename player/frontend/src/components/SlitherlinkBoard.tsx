@@ -188,7 +188,7 @@ export default function SlitherlinkBoard({
             y2={r * CELL_SIZE}
             stroke="#222"
             strokeWidth={2.5}
-            strokeLinecap="round"
+            className="player-line" strokeLinecap="round"
           />
         );
       } else if (hEdges[r][c] === 2) {
@@ -216,7 +216,7 @@ export default function SlitherlinkBoard({
             y2={(r + 1) * CELL_SIZE}
             stroke="#222"
             strokeWidth={2.5}
-            strokeLinecap="round"
+            className="player-line" strokeLinecap="round"
           />
         );
       } else if (vEdges[r][c] === 2) {

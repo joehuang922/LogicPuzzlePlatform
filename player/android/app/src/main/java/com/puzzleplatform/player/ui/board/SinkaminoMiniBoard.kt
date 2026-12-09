@@ -13,11 +13,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.SinkaminoGrid
 import com.puzzleplatform.player.puzzle.SinkaminoRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFAAAAAA)
-private val MINI_BLACK = Color(0xFF333333)
-private val MINI_INK = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFAAAAAA))
+private val MINI_BLACK: Color get() = themed(Color(0xFF333333))
+private val MINI_INK: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

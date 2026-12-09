@@ -260,7 +260,7 @@ export default function WhimsicalKnightBoard({
                 y2={b[0] * S}
                 stroke={bad.has(i) ? ERROR : LINE}
                 strokeWidth={3}
-                strokeLinecap="round"
+                className="player-line" strokeLinecap="round"
               />
             ))}
           </g>

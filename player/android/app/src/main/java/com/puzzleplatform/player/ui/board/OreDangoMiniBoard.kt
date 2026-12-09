@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.OreDangoEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
@@ -34,9 +35,9 @@ fun OreDangoMiniBoard(
         val left = (box - cell * cols) / 2
         val top = (box - cell * rows) / 2
 
-        drawRect(Color.White, Offset(left, top), Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset(left, top), Size(cols * cell, rows * cell))
         for (l in draft.links) {
-            if (draft.onBoard(l[0], l[1]) && draft.onBoard(l[2], l[3])) drawOreDangoLink(l, cell, Color.Black, left, top)
+            if (draft.onBoard(l[0], l[1]) && draft.onBoard(l[2], l[3])) drawOreDangoLink(l, cell, themed(Color.Black), left, top)
         }
         for (r in 0 until rows) for (c in 0 until cols) {
             if (!draft.isCircle(r, c)) continue

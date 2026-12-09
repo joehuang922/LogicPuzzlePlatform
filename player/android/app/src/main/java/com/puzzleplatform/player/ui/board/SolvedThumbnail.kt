@@ -11,9 +11,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.PuzzleThumbnail
+import com.puzzleplatform.player.ui.theme.themed
 
-private val THUMB_BORDER = Color(0xFFCCCCCC)
-private val THUMB_BG = Color.White
+private val THUMB_BORDER: Color get() = themed(Color(0xFFCCCCCC))
+private val THUMB_BG: Color get() = themed(Color.White)
 
 /**
  * Draws a [PuzzleThumbnail] (a grid of packed-ARGB cells) as a tiny square preview of a

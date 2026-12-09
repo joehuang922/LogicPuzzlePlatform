@@ -19,10 +19,11 @@ import com.puzzleplatform.player.puzzle.NikuzukeEngine
 import com.puzzleplatform.player.puzzle.NikuzukeEngine.Cell
 import kotlin.math.floor
 import kotlin.math.hypot
+import com.puzzleplatform.player.ui.theme.themed
 
 /** The printed skeletons' mid-gray; SKELETON_COLOR in NikuzukeBoard.tsx. */
-internal val NIKUZUKE_SKELETON = Color(0xFF9A9A9A)
-private val GRID = Color(0xFF555555)
+internal val NIKUZUKE_SKELETON: Color get() = themed(Color(0xFF9A9A9A))
+private val GRID: Color get() = themed(Color(0xFF555555))
 private val ERROR_FILL = Color(0x38D32F2F)
 private val PROBLEM = Color(0xFFCC3333)
 
@@ -100,17 +101,17 @@ fun NikuzukeBoard(
         },
         onDrawEnd = if (onToggleSegment == null) null else { { drag[0] = null } },
     ) { cell ->
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (p in broken) drawRect(ERROR_FILL, Offset(p.c * cell, p.r * cell), Size(cell, cell))
         drawNikuzukeSkeletons(segments, cell)
         drawNikuzukeGrid(rows, cols, cell)
 
         val thick = 3.dp.toPx()
         for (r in 0 until rows - 1) for (c in 0 until cols) {
-            if (walls.h[r][c] == 1) drawLine(Color.Black, Offset(c * cell, (r + 1) * cell), Offset((c + 1) * cell, (r + 1) * cell), thick, StrokeCap.Square)
+            if (walls.h[r][c] == 1) drawLine(themed(Color.Black), Offset(c * cell, (r + 1) * cell), Offset((c + 1) * cell, (r + 1) * cell), thick, StrokeCap.Square)
         }
         for (r in 0 until rows) for (c in 0 until cols - 1) {
-            if (walls.v[r][c] == 1) drawLine(Color.Black, Offset((c + 1) * cell, r * cell), Offset((c + 1) * cell, (r + 1) * cell), thick, StrokeCap.Square)
+            if (walls.v[r][c] == 1) drawLine(themed(Color.Black), Offset((c + 1) * cell, r * cell), Offset((c + 1) * cell, (r + 1) * cell), thick, StrokeCap.Square)
         }
         for (r in 0 until rows) for (c in 0 until cols) {
             val v = board.cells[r][c]
@@ -165,7 +166,7 @@ private fun DrawScope.drawNikuzukeGrid(rows: Int, cols: Int, cell: Float) {
     val dash = PathEffect.dashPathEffect(floatArrayOf(cell * 0.075f, cell * 0.075f))
     for (r in 1 until rows) drawLine(GRID, Offset(0f, r * cell), Offset(cols * cell, r * cell), thin, pathEffect = dash)
     for (c in 1 until cols) drawLine(GRID, Offset(c * cell, 0f), Offset(c * cell, rows * cell), thin, pathEffect = dash)
-    drawRect(Color.Black, Offset.Zero, Size(cols * cell, rows * cell), style = Stroke(3.dp.toPx(), join = StrokeJoin.Miter))
+    drawRect(themed(Color.Black), Offset.Zero, Size(cols * cell, rows * cell), style = Stroke(3.dp.toPx(), join = StrokeJoin.Miter))
 }
 
 private fun DrawScope.drawNikuzukeClue(value: Int, col: Int, row: Int, cell: Float) {

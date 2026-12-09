@@ -275,7 +275,7 @@ export function LoopClueBoard<C extends LoopClueGrid>({
             row.map((x, c) =>
               x === 1 ? (
                 <line key={`lh-${r}-${c}`} x1={(c + 0.5) * CELL} y1={(r + 0.5) * CELL} x2={(c + 1.5) * CELL}
-                  y2={(r + 0.5) * CELL} stroke="#333" strokeWidth={4} strokeLinecap="round" pointerEvents="none" />
+                  y2={(r + 0.5) * CELL} stroke="#333" strokeWidth={4} className="player-line" strokeLinecap="round" pointerEvents="none" />
               ) : null
             )
           )}
@@ -283,7 +283,7 @@ export function LoopClueBoard<C extends LoopClueGrid>({
             row.map((x, c) =>
               x === 1 ? (
                 <line key={`lv-${r}-${c}`} x1={(c + 0.5) * CELL} y1={(r + 0.5) * CELL} x2={(c + 0.5) * CELL}
-                  y2={(r + 1.5) * CELL} stroke="#333" strokeWidth={4} strokeLinecap="round" pointerEvents="none" />
+                  y2={(r + 1.5) * CELL} stroke="#333" strokeWidth={4} className="player-line" strokeLinecap="round" pointerEvents="none" />
               ) : null
             )
           )}

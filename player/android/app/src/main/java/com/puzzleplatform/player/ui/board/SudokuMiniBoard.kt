@@ -13,11 +13,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.SudokuEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color.Black
-private val MINI_DIGIT = Color.Black
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color.Black)
+private val MINI_DIGIT: Color get() = themed(Color.Black)
 
 /**
  * A tiny, non-interactive sudoku preview (9×9, or N×N with [dims] rooms): just the givens drawn on a white

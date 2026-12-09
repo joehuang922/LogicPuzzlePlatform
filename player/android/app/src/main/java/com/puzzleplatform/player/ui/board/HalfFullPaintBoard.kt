@@ -15,10 +15,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HalfFullPaintEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
-private val DOT_COLOR = Color(0xFF777777)
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val DOT_COLOR: Color get() = themed(Color(0xFF777777))
 private val ERROR = Color(0xFFD32F2F)
 private val BAD_ROOM = Color(0xFFFDE0E0)
 
@@ -75,7 +76,7 @@ fun HalfFullPaintBoard(
             onTapPrecise = if (editing) { x, y -> onEdit.value?.invoke(x, y) } else null,
         ) { cell ->
             val values = valuesState.value
-            drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+            drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
             for (r in 0 until rows) for (c in 0 until cols) {
                 val at = Offset(c * cell, r * cell)
                 val badRoom = broken?.rooms?.contains(roomIds[r][c]) == true

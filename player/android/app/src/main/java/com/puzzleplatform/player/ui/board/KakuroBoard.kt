@@ -12,16 +12,17 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.KakuroEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE = Color.Black
-private val CLUE_BG = Color(0xFF333333)
-private val CLUE_DIAG = Color(0xFF555555)
-private val CLUE_TEXT = Color.White
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE: Color get() = themed(Color.Black)
+private val CLUE_BG: Color get() = themed(Color(0xFF333333))
+private val CLUE_DIAG: Color get() = themed(Color(0xFF555555))
+private val CLUE_TEXT: Color get() = themed(Color.White)
 private val CLUE_ERROR = Color(0xFFFF6B6B)
-private val USER_COLOR = Color(0xFF222222)
+private val USER_COLOR: Color get() = themed(Color(0xFF222222))
 private val CONFLICT_COLOR = Color(0xFFCC0000)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 private val ERROR_FILL = Color(0xFFFFE0E0)
 private val SELECT_OUTLINE = Color(0xFF4A7BFF)
 

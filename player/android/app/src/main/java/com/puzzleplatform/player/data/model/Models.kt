@@ -478,6 +478,21 @@ data class PlayerXp(
     /** Types with at least one solve, most XP first. */
     val mastery: List<TypeMastery> = emptyList(),
     val rewards: XpRewards = XpRewards(),
+    /** Themes, line styles, frames and titles, with what unlocks each. */
+    val cosmetics: List<CosmeticView> = emptyList(),
+)
+
+/** A cosmetic and whether the player has unlocked it (ids: see ui/theme/Cosmetics.kt). */
+@Serializable
+data class CosmeticView(
+    val id: String,
+    /** "theme", "line", "frame" or "title". */
+    val kind: String,
+    val name: String,
+    /** What unlocks it, e.g. "Level 12" or "Nonogram mastery 8". */
+    val requirement: String,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val unlocked: Boolean = false,
 )
 
 /** POST /profile/missions/refresh: swap one mission for another, once per period. */

@@ -12,9 +12,10 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.NikuzukeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color(0xFFFFFFFF)
-private val MINI_LINE = Color(0xFFBBBBBB)
+private val MINI_BG: Color get() = themed(Color(0xFFFFFFFF))
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

@@ -201,7 +201,7 @@ export default function MelonPieBoard({
                 if (x === LINE) {
                   return (
                     <line key={`${kind}-${r}-${c}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE_COLOR}
-                      strokeWidth={4} strokeLinecap="round" pointerEvents="none" />
+                      strokeWidth={4} className="player-line" strokeLinecap="round" pointerEvents="none" />
                   );
                 }
                 if (x === CROSS) {

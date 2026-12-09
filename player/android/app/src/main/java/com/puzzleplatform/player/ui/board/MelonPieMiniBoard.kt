@@ -11,10 +11,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.MelonPieEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFCCCCCC)
-private val MINI_OUTLINE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFCCCCCC))
+private val MINI_OUTLINE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /** A tiny, non-interactive Melon Pie preview for an Admin batch tile: lattice and circles, framed red on problems. */
@@ -41,7 +42,7 @@ fun MelonPieMiniBoard(
         }
         for (k in draft.circles) {
             val center = Offset(left + k.c * step, top + k.r * step)
-            drawCircle(MELON_CIRCLE_FILL.getOrElse(k.color) { Color.White }, step * 0.25f, center)
+            drawCircle(MELON_CIRCLE_FILL.getOrElse(k.color) { themed(Color.White) }, step * 0.25f, center)
             drawCircle(MINI_OUTLINE, step * 0.25f, center, style = Stroke(1f))
         }
         if (hasProblems) drawRect(MINI_PROBLEM, Offset.Zero, Size(box, box), style = Stroke(3.dp.toPx()))

@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.SlalomCell
 import com.puzzleplatform.player.puzzle.SlalomDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFDDDDDD)
-private val MINI_WALL = Color(0xFF333333)
-private val MINI_GATE = Color(0xFF666666)
-private val MINI_START = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFDDDDDD))
+private val MINI_WALL: Color get() = themed(Color(0xFF333333))
+private val MINI_GATE: Color get() = themed(Color(0xFF666666))
+private val MINI_START: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

@@ -526,6 +526,18 @@ export interface PlayerXp extends LevelProgress {
   fromSetBonuses: number;
   /** Types with at least one solve, most XP first. */
   mastery: TypeMastery[];
+  /** Themes, line styles, frames and titles, with what unlocks each. */
+  cosmetics: CosmeticView[];
+}
+
+/** A cosmetic and whether the player has unlocked it (ids: see src/cosmetics.ts). */
+export interface CosmeticView {
+  id: string;
+  kind: "theme" | "line" | "frame" | "title";
+  name: string;
+  /** What unlocks it, e.g. "Level 12" or "Nonogram mastery 8". */
+  requirement: string;
+  unlocked: boolean;
 }
 
 /** Total XP, overall level and per-type mastery, counted from solves and missions. */

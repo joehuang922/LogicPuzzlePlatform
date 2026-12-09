@@ -11,8 +11,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.SkeletonRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_CELL = Color(0xFF555555)
+private val MINI_CELL: Color get() = themed(Color(0xFF555555))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

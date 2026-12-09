@@ -1,6 +1,7 @@
 package com.puzzleplatform.player.ui.board
 
 import androidx.compose.ui.graphics.Color
+import com.puzzleplatform.player.ui.theme.themed
 
 /** Colors shared across board renderers. */
 object BoardColors {
@@ -16,5 +17,5 @@ object BoardColors {
      * Text on top of it (e.g. a clue in a shaded cell) should be black: white, which suited
      * the old dark fill, has poor contrast on this gray.
      */
-    val ROOM_SHADE = Color(0xFF9E9E9E)
+    val ROOM_SHADE: Color get() = themed(Color(0xFF9E9E9E))
 }

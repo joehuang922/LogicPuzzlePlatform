@@ -12,9 +12,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.ZigzagSudokuDraft
+import com.puzzleplatform.player.ui.theme.themed
 
 private const val SIZE = 9
-private val MINI_THIN = Color(0xFFBBBBBB)
+private val MINI_THIN: Color get() = themed(Color(0xFFBBBBBB))
 private val PROBLEM_TINT = Color(0x33D32F2F)
 
 /**
@@ -33,7 +34,7 @@ fun ZigzagSudokuMiniBoard(
         val cell = board / SIZE
         val thin = 0.5.dp.toPx()
         val thick = 1.5.dp.toPx()
-        drawRect(Color.White, size = Size(board, board))
+        drawRect(themed(Color.White), size = Size(board, board))
         for (i in 1 until SIZE) {
             drawLine(MINI_THIN, Offset(0f, i * cell), Offset(board, i * cell), thin)
             drawLine(MINI_THIN, Offset(i * cell, 0f), Offset(i * cell, board), thin)
@@ -41,18 +42,18 @@ fun ZigzagSudokuMiniBoard(
         val walls = draft.walls
         for (r in 0 until SIZE) for (c in 0 until SIZE) {
             if (r < SIZE - 1 && walls.hAt(r, c)) {
-                drawLine(Color.Black, Offset(c * cell, (r + 1) * cell), Offset((c + 1) * cell, (r + 1) * cell), thick)
+                drawLine(themed(Color.Black), Offset(c * cell, (r + 1) * cell), Offset((c + 1) * cell, (r + 1) * cell), thick)
             }
             if (c < SIZE - 1 && walls.vAt(r, c)) {
-                drawLine(Color.Black, Offset((c + 1) * cell, r * cell), Offset((c + 1) * cell, (r + 1) * cell), thick)
+                drawLine(themed(Color.Black), Offset((c + 1) * cell, r * cell), Offset((c + 1) * cell, (r + 1) * cell), thick)
             }
         }
         for (p in listOf(0f, board)) {
-            drawLine(Color.Black, Offset(0f, p), Offset(board, p), thick)
-            drawLine(Color.Black, Offset(p, 0f), Offset(p, board), thick)
+            drawLine(themed(Color.Black), Offset(0f, p), Offset(board, p), thick)
+            drawLine(themed(Color.Black), Offset(p, 0f), Offset(p, board), thick)
         }
         val paint = android.graphics.Paint().apply {
-            color = Color.Black.toArgb()
+            color = themed(Color.Black).toArgb()
             textSize = cell * 0.7f
             textAlign = android.graphics.Paint.Align.CENTER
             isAntiAlias = true

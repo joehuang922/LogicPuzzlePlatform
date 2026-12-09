@@ -15,19 +15,21 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.KuralinEngine
 import com.puzzleplatform.player.puzzle.ShadeCycle
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFF999999)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFF999999))
 // Kuralin has no rooms, so the near-black web fill doesn't hide any borders here.
-private val BLACK_FILL = Color(0xFF333333)
-private val MARK_COLOR = Color(0xFF999999)
-private val LOOP_COLOR = Color(0xFF555555)
-private val CIRCLE_OUTLINE = Color(0xFF222222)
+private val BLACK_FILL: Color get() = themed(Color(0xFF333333))
+private val MARK_COLOR: Color get() = themed(Color(0xFF999999))
+private val LOOP_COLOR: Color get() = themed(Color(0xFF555555))
+private val CIRCLE_OUTLINE: Color get() = themed(Color(0xFF222222))
 private val ERROR_OUTLINE = Color(0xFFD32F2F)
 
 /** Circle fills by color, as on the web board: white, black, gray. */
-internal val KURALIN_CIRCLE_FILL = listOf(Color.White, Color(0xFF111111), Color(0xFFAAAAAA))
+internal val KURALIN_CIRCLE_FILL get() = listOf(themed(Color.White), themed(Color(0xFF111111)), themed(Color(0xFFAAAAAA)))
 
 /**
  * Compose Canvas renderer for Kuralin (puzzle type 28), the analog of
@@ -147,14 +149,14 @@ fun KuralinBoard(
             for (c in 0 until cols - 1) {
                 if (values[KuralinEngine.hKey(r, c)] != 1) continue
                 val y = (r + 0.5f) * cell
-                drawLine(LOOP_COLOR, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), loopW, cap = StrokeCap.Round)
+                drawPlayerLine(LOOP_COLOR, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), loopW, cap = StrokeCap.Round)
             }
         }
         for (r in 0 until rows - 1) {
             for (c in 0 until cols) {
                 if (values[KuralinEngine.vKey(r, c)] != 1) continue
                 val x = (c + 0.5f) * cell
-                drawLine(LOOP_COLOR, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), loopW, cap = StrokeCap.Round)
+                drawPlayerLine(LOOP_COLOR, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), loopW, cap = StrokeCap.Round)
             }
         }
 
@@ -171,8 +173,8 @@ fun KuralinBoard(
 internal fun DrawScope.drawKuralinCircle(circle: KuralinEngine.Circle, cell: Float, error: Boolean) {
     val center = Offset(circle.dc / 2f * cell, circle.dr / 2f * cell)
     val radius = cell * 0.24f
-    drawCircle(Color.White, radius + 1.5.dp.toPx(), center)
-    drawCircle(KURALIN_CIRCLE_FILL.getOrElse(circle.color) { Color.White }, radius, center)
+    drawCircle(themed(Color.White), radius + 1.5.dp.toPx(), center)
+    drawCircle(KURALIN_CIRCLE_FILL.getOrElse(circle.color) { themed(Color.White) }, radius, center)
     drawCircle(
         if (error) ERROR_OUTLINE else CIRCLE_OUTLINE,
         radius,

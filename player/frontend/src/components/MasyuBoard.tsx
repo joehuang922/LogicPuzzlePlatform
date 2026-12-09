@@ -403,7 +403,7 @@ export default function MasyuBoard({
                   y2={(r + 0.5) * CELL_SIZE}
                   stroke={loopH?.has(`${r},${c}`) ? ERROR_COLOR : "#888"}
                   strokeWidth={3}
-                  strokeLinecap="round"
+                  className="player-line" strokeLinecap="round"
                   pointerEvents="none"
                 />
               ) : null
@@ -420,7 +420,7 @@ export default function MasyuBoard({
                   y2={(r + 1.5) * CELL_SIZE}
                   stroke={loopV?.has(`${r},${c}`) ? ERROR_COLOR : "#888"}
                   strokeWidth={3}
-                  strokeLinecap="round"
+                  className="player-line" strokeLinecap="round"
                   pointerEvents="none"
                 />
               ) : null

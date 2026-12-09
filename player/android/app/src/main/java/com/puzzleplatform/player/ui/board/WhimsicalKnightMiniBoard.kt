@@ -11,11 +11,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.WhimsicalKnightEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_GRAY = Color(0xFF8C8C8C)
-private val MINI_DOT = Color(0xFF111111)
-private val MINI_OUTLINE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_GRAY: Color get() = themed(Color(0xFF8C8C8C))
+private val MINI_DOT: Color get() = themed(Color(0xFF111111))
+private val MINI_OUTLINE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

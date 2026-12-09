@@ -15,16 +15,17 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NurikabeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // Light-grey board so black fills and white-marked dots both read clearly, matching the
 // web board's BOARD_BG.
-private val GRID_BG = Color(0xFFEEEEEE)
-private val LINE_THIN = Color(0xFFAAAAAA)
-private val LINE_THICK = Color.Black
-private val BLACK_FILL = Color(0xFF333333)
-private val MARK_COLOR = Color(0xFF888888)
-private val CLUE_COLOR = Color.Black
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val GRID_BG: Color get() = themed(Color(0xFFEEEEEE))
+private val LINE_THIN: Color get() = themed(Color(0xFFAAAAAA))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val BLACK_FILL: Color get() = themed(Color(0xFF333333))
+private val MARK_COLOR: Color get() = themed(Color(0xFF888888))
+private val CLUE_COLOR: Color get() = themed(Color.Black)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for Nurikabe (puzzle type 24), the analog of

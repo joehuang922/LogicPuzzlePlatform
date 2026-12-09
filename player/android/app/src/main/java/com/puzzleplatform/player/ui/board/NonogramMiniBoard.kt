@@ -12,11 +12,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.puzzleplatform.player.ui.theme.themed
 
 private val MINI_BG = Color(0xFFF2F2F2)
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_LINE_MAJOR = Color(0xFF333333)
-private val MINI_LABEL = Color.Black
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_LINE_MAJOR: Color get() = themed(Color(0xFF333333))
+private val MINI_LABEL: Color get() = themed(Color.Black)
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

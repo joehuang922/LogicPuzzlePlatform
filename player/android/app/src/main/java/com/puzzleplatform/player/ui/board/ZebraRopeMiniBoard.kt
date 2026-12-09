@@ -14,13 +14,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.ZebraRopeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_ROPE = Color(0xFF777777)
-private val MINI_OUTLINE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_ROPE: Color get() = themed(Color(0xFF777777))
+private val MINI_OUTLINE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
-private val MINI_CIRCLE_FILL = listOf(Color.White, Color(0xFF111111), Color(0xFFAAAAAA))
+private val MINI_CIRCLE_FILL get() = listOf(themed(Color.White), themed(Color(0xFF111111)), themed(Color(0xFFAAAAAA)))
 
 /**
  * A tiny, non-interactive zebra rope preview for an Admin batch tile: the parsed grid, its
@@ -61,7 +62,7 @@ fun ZebraRopeMiniBoard(
         val ring = maxOf(1f, cell * 0.06f)
         for (circle in draft.circles) {
             val center = Offset(left + circle.dc / 2f * cell, top + circle.dr / 2f * cell)
-            drawCircle(MINI_CIRCLE_FILL.getOrElse(circle.color) { Color.White }, radius, center)
+            drawCircle(MINI_CIRCLE_FILL.getOrElse(circle.color) { themed(Color.White) }, radius, center)
             drawCircle(MINI_OUTLINE, radius, center, style = Stroke(ring))
         }
         if (hasProblems) {

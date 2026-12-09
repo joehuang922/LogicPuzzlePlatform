@@ -14,14 +14,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.MasyuEngine
 import kotlin.math.abs
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFBBBBBB)
-private val CIRCLE_DARK = Color(0xFF222222)
-private val SEGMENT = Color(0xFF888888)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val CIRCLE_DARK: Color get() = themed(Color(0xFF222222))
+private val SEGMENT: Color get() = themed(Color(0xFF888888))
 private val ERROR_COLOR = Color(0xFFDD3333)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for Masyu (puzzle type 7), the analog of
@@ -131,7 +133,7 @@ fun MasyuBoard(
                 if (values[MasyuEngine.hKey(r, c)] != 1) continue
                 val color = if (loopSegments.contains("h:$r,$c")) ERROR_COLOR else SEGMENT
                 val y = (r + 0.5f) * cell
-                drawLine(color, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), segWidth, cap = StrokeCap.Round)
+                drawPlayerLine(color, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), segWidth, cap = StrokeCap.Round)
             }
         }
         for (r in 0 until rows - 1) {
@@ -139,7 +141,7 @@ fun MasyuBoard(
                 if (values[MasyuEngine.vKey(r, c)] != 1) continue
                 val color = if (loopSegments.contains("v:$r,$c")) ERROR_COLOR else SEGMENT
                 val x = (c + 0.5f) * cell
-                drawLine(color, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), segWidth, cap = StrokeCap.Round)
+                drawPlayerLine(color, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), segWidth, cap = StrokeCap.Round)
             }
         }
     }

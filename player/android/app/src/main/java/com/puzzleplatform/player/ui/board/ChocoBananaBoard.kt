@@ -15,15 +15,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ChocoBananaEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // No rooms, so the shade is the web board's chocolate brown with white clues on it.
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
 internal val CHOCO_SHADE = Color(0xFF5A3A22)
-private val SHADE_TEXT = Color.White
-private val NUM_COLOR = Color(0xFF222222)
-private val MARK_COLOR = Color(0xFFBBBBBB)
+private val SHADE_TEXT: Color get() = themed(Color.White)
+private val NUM_COLOR: Color get() = themed(Color(0xFF222222))
+private val MARK_COLOR: Color get() = themed(Color(0xFFBBBBBB))
 
 /**
  * Compose Canvas renderer for Choco Banana (puzzle type 16), the analog of

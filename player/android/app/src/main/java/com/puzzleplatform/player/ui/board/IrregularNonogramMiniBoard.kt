@@ -11,10 +11,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.IrregularNonogramEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BOARD = Color.White
+private val MINI_BOARD: Color get() = themed(Color.White)
 private val MINI_CLUE = Color(0xFFCFCFCF)
-private val MINI_EDGE = Color(0xFF444444)
+private val MINI_EDGE: Color get() = themed(Color(0xFF444444))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

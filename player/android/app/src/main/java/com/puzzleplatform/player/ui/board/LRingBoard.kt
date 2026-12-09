@@ -17,14 +17,15 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.LRingEngine
 import com.puzzleplatform.player.puzzle.LRingRules
 import com.puzzleplatform.player.puzzle.MasyuEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFBBBBBB)
-private val ARROW = Color(0xFF222222)
-private val SEGMENT = Color(0xFF888888)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val ARROW: Color get() = themed(Color(0xFF222222))
+private val SEGMENT: Color get() = themed(Color(0xFF888888))
 private val ERROR_COLOR = Color(0xFFDD3333)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for L-Ring (puzzle type 33), the analog of

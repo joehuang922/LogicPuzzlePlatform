@@ -18,15 +18,17 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.YajilixEngine
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID = Color(0xFF999999)
-private val BORDER = Color(0xFF222222)
-private val CLUE = Color(0xFF111111)
-private val MARK = Color(0xFF888888)
-private val LOOP = Color(0xFF333333)
+private val GRID: Color get() = themed(Color(0xFF999999))
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val CLUE: Color get() = themed(Color(0xFF111111))
+private val MARK: Color get() = themed(Color(0xFF888888))
+private val LOOP: Color get() = themed(Color(0xFF333333))
 private val ERROR = Color(0xFFD32F2F)
 private val BAD_CELL = Color(0xFFFDE0E0)
-private val SELECT_FILL = Color(0xFFFFF3C4)
+private val SELECT_FILL: Color get() = themed(Color(0xFFFFF3C4))
 
 /**
  * Compose Canvas renderer for Yajilix (puzzle type 46), the analog of
@@ -94,7 +96,7 @@ fun YajilixBoard(
         onDrawEnd = if (editing) null else { { drag.end() } },
     ) { cell ->
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         broken?.cells?.forEach { (r, c) -> drawRect(BAD_CELL, Offset(c * cell, r * cell), Size(cell, cell)) }
         selectedCell?.let { (r, c) -> drawRect(SELECT_FILL, Offset(c * cell, r * cell), Size(cell, cell)) }
 
@@ -114,7 +116,7 @@ fun YajilixBoard(
                 continue
             }
             val center = Offset((c + 0.5f) * cell, (r + 0.5f) * cell)
-            if (editing) drawCircle(Color(0xFFCCCCCC), cell * 0.06f, center)
+            if (editing) drawCircle(themed(Color(0xFFCCCCCC)), cell * 0.06f, center)
             when (values[YajilixEngine.cellKey(c, r)]) {
                 YajilixEngine.CROSS -> {
                     val d = cell * 0.16f
@@ -128,13 +130,13 @@ fun YajilixBoard(
         val loopW = cell * 0.12f
         for (r in 0 until rows) for (c in 0 until cols - 1) {
             if (values[YajilixEngine.hKey(r, c)] == 1) {
-                drawLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
+                drawPlayerLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
                     strokeWidth = loopW, cap = StrokeCap.Round)
             }
         }
         for (r in 0 until rows - 1) for (c in 0 until cols) {
             if (values[YajilixEngine.vKey(r, c)] == 1) {
-                drawLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 0.5f) * cell, (r + 1.5f) * cell),
+                drawPlayerLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 0.5f) * cell, (r + 1.5f) * cell),
                     strokeWidth = loopW, cap = StrokeCap.Round)
             }
         }

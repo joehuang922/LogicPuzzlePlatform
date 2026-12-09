@@ -18,12 +18,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.TilePaintEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
-private val CLUE_TEXT = Color.Black
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val CLUE_TEXT: Color get() = themed(Color.Black)
 private val ERROR = Color(0xFFD32F2F)
-private val SELECT_FILL = Color(0xFFFFF3C4)
+private val SELECT_FILL: Color get() = themed(Color(0xFFFFF3C4))
 
 /**
  * Compose Canvas renderer for Tile Paint (puzzle type 40), the analog of
@@ -77,7 +78,7 @@ fun TilePaintBoard(
             onTapCell = { col, row -> if (onEdit.value == null) onTap.value(col, row) },
             onTapPrecise = if (editing) { x, y -> onEdit.value?.invoke(x, y) } else null,
         ) { cell ->
-            drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+            drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
             selectedCell?.let { (r, c) -> drawRect(SELECT_FILL, Offset(c * cell, r * cell), Size(cell, cell)) }
             for (r in 0 until rows) for (c in 0 until cols) {
                 when (valuesState.value[TilePaintEngine.cellKey(c, r)]) {
@@ -85,7 +86,7 @@ fun TilePaintBoard(
                         drawRect(BoardColors.ROOM_SHADE, Offset(c * cell, r * cell), Size(cell, cell))
                     }
                     TilePaintEngine.MARKED -> if (board.isTile(r, c)) {
-                        drawCircle(Color.Black, cell * 0.09f, Offset((c + 0.5f) * cell, (r + 0.5f) * cell))
+                        drawCircle(themed(Color.Black), cell * 0.09f, Offset((c + 0.5f) * cell, (r + 0.5f) * cell))
                     }
                 }
             }

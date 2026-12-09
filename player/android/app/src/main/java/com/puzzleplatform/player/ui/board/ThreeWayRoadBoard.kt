@@ -14,14 +14,15 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ThreeWayRoadAuthoring
 import com.puzzleplatform.player.puzzle.ThreeWayRoadEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF444444)
-private val BORDER = Color(0xFF111111)
+private val LINE_THIN: Color get() = themed(Color(0xFF444444))
+private val BORDER: Color get() = themed(Color(0xFF111111))
 // Tetro Chain K's colours: no rooms to keep visible, so a dark fill.
-private val SHADE = Color(0xFF555555)
-private val DOT_COLOR = Color(0xFF777777)
+private val SHADE: Color get() = themed(Color(0xFF555555))
+private val DOT_COLOR: Color get() = themed(Color(0xFF777777))
 private val ERROR = Color(0xFFD32F2F)
-private val TRIANGLE = Color(0xFF111111)
+private val TRIANGLE: Color get() = themed(Color(0xFF111111))
 
 /** An outlined ▽ centred in cell (r, c), as the web board draws it. */
 internal fun DrawScope.drawThreeWayRoadTriangle(r: Int, c: Int, cell: Float, left: Float = 0f, top: Float = 0f) {
@@ -35,7 +36,7 @@ internal fun DrawScope.drawThreeWayRoadTriangle(r: Int, c: Int, cell: Float, lef
         lineTo(cx, cy + half * 0.95f)
         close()
     }
-    drawPath(path, Color.White)
+    drawPath(path, themed(Color.White))
     drawPath(path, TRIANGLE, style = Stroke(maxOf(1f, cell * 0.05f)))
 }
 
@@ -87,7 +88,7 @@ fun ThreeWayRoadBoard(
         },
     ) { cell ->
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (r in 0 until rows) for (c in 0 until cols) {
             val at = Offset(c * cell, r * cell)
             if ((r to c) !in board.triangles) {

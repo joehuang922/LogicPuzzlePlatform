@@ -21,14 +21,15 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ShikakuEngine
 import kotlin.math.max
 import kotlin.math.min
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE = Color.Black
-private val CLUE_BG = Color(0xFF1F2937)
-private val CLUE_TEXT = Color.White
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE: Color get() = themed(Color.Black)
+private val CLUE_BG: Color get() = themed(Color(0xFF1F2937))
+private val CLUE_TEXT: Color get() = themed(Color.White)
 // Region tints, matching the web board: gray = no/indeterminate clue, green = correct
 // (one clue, area matches), red = wrong (multiple clues, or area != clue).
-private val GRAY = Color(0xFF9CA3AF)
+private val GRAY: Color get() = themed(Color(0xFF9CA3AF))
 private val GREEN = Color(0xFF22C55E)
 private val RED = Color(0xFFEF4444)
 private val PREVIEW_OK = Color(0xFF3B82F6)

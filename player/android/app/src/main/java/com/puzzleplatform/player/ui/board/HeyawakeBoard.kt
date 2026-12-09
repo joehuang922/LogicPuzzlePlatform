@@ -17,13 +17,14 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HeyawakeDraft
 import com.puzzleplatform.player.puzzle.HeyawakeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFFBBBBBB)
-private val LINE_THICK = Color.Black
-private val MARK_COLOR = Color(0xFF444444)
-private val CLUE_COLOR = Color.Black
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFFBBBBBB))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK_COLOR: Color get() = themed(Color(0xFF444444))
+private val CLUE_COLOR: Color get() = themed(Color.Black)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for Heyawake (puzzle type 21), the analog of

@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.KuralinEngine
 import com.puzzleplatform.player.puzzle.TetroChainKEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF444444)
-private val BORDER = Color(0xFF111111)
+private val LINE_THIN: Color get() = themed(Color(0xFF444444))
+private val BORDER: Color get() = themed(Color(0xFF111111))
 // No rooms to keep visible, so a dark fill; Kuralin's circles carry a white halo.
-private val SHADE = Color(0xFF555555)
-private val DOT_COLOR = Color(0xFF777777)
+private val SHADE: Color get() = themed(Color(0xFF555555))
+private val DOT_COLOR: Color get() = themed(Color(0xFF777777))
 private val ERROR = Color(0xFFD32F2F)
 
 /**
@@ -66,7 +67,7 @@ fun TetroChainKBoard(
         },
     ) { cell ->
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (r in 0 until rows) for (c in 0 until cols) {
             val at = Offset(c * cell, r * cell)
             when (values[TetroChainKEngine.cellKey(c, r)]) {

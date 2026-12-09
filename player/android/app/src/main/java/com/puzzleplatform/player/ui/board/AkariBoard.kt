@@ -15,18 +15,19 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.AkariEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // Colors match the web board (AkariBoard.tsx).
-private val WALL_FILL = Color(0xFF222222)
-private val WALL_NUMBER = Color.White
-private val WHITE_BG = Color.White
-private val LIT_BG = Color(0xFFFFF6C2)
+private val WALL_FILL: Color get() = themed(Color(0xFF222222))
+private val WALL_NUMBER: Color get() = themed(Color.White)
+private val WHITE_BG: Color get() = themed(Color.White)
+private val LIT_BG: Color get() = themed(Color(0xFFFFF6C2))
 private val BULB_FILL = Color(0xFFF5B301)
 private val BULB_STROKE = Color(0xFF8A6400)
 private val CONFLICT_FILL = Color(0xFFE02424)
 private val CONFLICT_STROKE = Color(0xFF7A0000)
-private val MARK_COLOR = Color(0xFF888888)
-private val LINE = Color(0xFF333333)
+private val MARK_COLOR: Color get() = themed(Color(0xFF888888))
+private val LINE: Color get() = themed(Color(0xFF333333))
 
 /**
  * Compose Canvas renderer for Akari / Light Up (puzzle type 18), the analog of

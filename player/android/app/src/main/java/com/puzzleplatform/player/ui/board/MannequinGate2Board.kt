@@ -22,16 +22,17 @@ import com.puzzleplatform.player.puzzle.ShadeCycle
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
+import com.puzzleplatform.player.ui.theme.themed
 
 // No rooms, so shading is black as in the print (and as on the web board); the lines are
 // drawn on top in a mid gray that shows on both white and black.
-private val GRID_BG = Color.White
-private val GRID_LINE = Color(0xFF222222)
-private val SHADE_FILL = Color(0xFF111111)
-private val LINE_COLOR = Color(0xFF9A9A9A)
+private val GRID_BG: Color get() = themed(Color.White)
+private val GRID_LINE: Color get() = themed(Color(0xFF222222))
+private val SHADE_FILL: Color get() = themed(Color(0xFF111111))
+private val LINE_COLOR: Color get() = themed(Color(0xFF9A9A9A))
 private val ERROR_COLOR = Color(0xFFDD3333)
 private val DRAFT_COLOR = Color(0xFF3B7DD8)
-private val MARK_COLOR = Color(0xFF555555)
+private val MARK_COLOR: Color get() = themed(Color(0xFF555555))
 
 /** How near a cell's centre (in cells) a drag must pass to add that cell to a drawn line. */
 private const val CAPTURE = 0.4f

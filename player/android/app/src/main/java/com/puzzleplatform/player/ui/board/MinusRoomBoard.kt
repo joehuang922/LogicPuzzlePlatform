@@ -15,12 +15,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.MinusRoomEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE = Color(0xFF111111)
-private val THIN_LINE = Color(0xFFBBBBBB)
-private val GIVEN = Color(0xFF111111)
+private val LINE: Color get() = themed(Color(0xFF111111))
+private val THIN_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val GIVEN: Color get() = themed(Color(0xFF111111))
 private val PLAYER = Color(0xFF2563EB)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 private val ERROR = Color(0xFFD32F2F)
 private val ERROR_FILL = Color(0xFFFDE8E8)
 private val EDGE_SELECT = Color(0xFF4A90D9)
@@ -74,7 +75,7 @@ fun MinusRoomBoard(
         },
         onTapPrecise = { fx, fy -> onEdit.value?.invoke(fx, fy) },
     ) { cell ->
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (r in 0 until rows) for (c in 0 until cols) {
             if (errors?.cells?.contains("$r,$c") == true) drawRect(ERROR_FILL, Offset(c * cell, r * cell), Size(cell, cell))
         }
@@ -110,7 +111,7 @@ fun MinusRoomBoard(
         board.circles.forEachIndexed { i, k ->
             val center = Offset((k.dc / 2f + 0.5f) * cell, (k.dr / 2f + 0.5f) * cell)
             val wrong = errors?.circles?.contains(i) == true
-            drawCircle(Color.White, cell * 0.18f, center)
+            drawCircle(themed(Color.White), cell * 0.18f, center)
             drawCircle(if (wrong) ERROR else LINE, cell * 0.18f, center, style = Stroke(if (wrong) 2.5.dp.toPx() else 1.3.dp.toPx()))
             drawCenteredText(k.value.toString(), center.x, center.y, cell * 0.26f, if (wrong) ERROR else LINE, false)
         }

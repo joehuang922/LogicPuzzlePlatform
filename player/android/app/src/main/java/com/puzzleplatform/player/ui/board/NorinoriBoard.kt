@@ -12,11 +12,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NorinoriEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFFBBBBBB)
-private val LINE_THICK = Color.Black
-private val MARK_COLOR = Color(0xFF444444)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFFBBBBBB))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK_COLOR: Color get() = themed(Color(0xFF444444))
 
 /**
  * Compose Canvas renderer for Norinori (puzzle type 23), the analog of

@@ -10,6 +10,7 @@ import {
   WindowSolve,
 } from "./missions";
 import { SizeTag, sizeTag } from "./sizeTag";
+import { CosmeticView, cosmeticsFor } from "./cosmetics";
 
 /**
  * XP and levels. Nothing is stored: XP is counted from what the player has
@@ -141,6 +142,8 @@ export function solvesInWindow(finishes: Finish[], start: string, end: string): 
 export interface XpView extends XpSummary {
   mastery: (TypeMastery & { label: string })[];
   rewards: { mission: Record<Period, number>; setBonus: Record<Period, number> };
+  /** Themes, line styles, frames and titles, with what unlocks each (lib/cosmetics.ts). */
+  cosmetics: CosmeticView[];
 }
 
 export async function getPlayerXp(playerId: number): Promise<XpView> {
@@ -231,6 +234,7 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
     ...summary,
     mastery: summary.mastery.map((m) => ({ ...m, label: labels.get(m.typeId) ?? `Type ${m.typeId}` })),
     rewards: { mission: MISSION_XP, setBonus: SET_BONUS_XP },
+    cosmetics: cosmeticsFor(summary, solved, labels),
   };
 }
 

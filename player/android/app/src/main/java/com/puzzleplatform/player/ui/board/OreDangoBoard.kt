@@ -16,13 +16,14 @@ import com.puzzleplatform.player.puzzle.OreDangoEngine
 import com.puzzleplatform.player.puzzle.OreDangoEngine.Point
 import kotlin.math.floor
 import kotlin.math.hypot
+import com.puzzleplatform.player.ui.theme.themed
 
 /** A black circle's fill; BLACK_FILL in OreDangoBoard.tsx (not a room board). */
-internal val ORE_DANGO_BLACK = Color(0xFF333333)
-private val DOT_FILL = Color(0xFF888888)
+internal val ORE_DANGO_BLACK: Color get() = themed(Color(0xFF333333))
+private val DOT_FILL: Color get() = themed(Color(0xFF888888))
 private val ERROR = Color(0xFFDD3333)
 private val PROBLEM = Color(0xFFCC3333)
-private val EMPTY_POINT = Color(0xFFBBBBBB)
+private val EMPTY_POINT: Color get() = themed(Color(0xFFBBBBBB))
 private val DRAG_LINE = Color(0xFF4A90D9)
 
 /** Ring radius over the pitch; RING_R in OreDangoBoard.tsx. */
@@ -102,10 +103,10 @@ fun OreDangoBoard(
         },
     ) { cell ->
         dragTick.intValue // redraw while dragging
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (l in board.links) {
             if (!board.onBoard(l[0], l[1]) || !board.onBoard(l[2], l[3])) continue
-            drawOreDangoLink(l, cell, Color.Black)
+            drawOreDangoLink(l, cell, themed(Color.Black))
         }
         val a = drag[0]
         val b = drag[1]
@@ -114,12 +115,12 @@ fun OreDangoBoard(
             val centre = Offset((c + 0.5f) * cell, (r + 0.5f) * cell)
             if (!board.isCircle(r, c)) {
                 if (showEmptyPoints) drawCircle(EMPTY_POINT, cell * 0.05f, centre)
-                if (board.clueAt(r, c) >= 0) drawCenteredNumber(board.clueAt(r, c), centre, cell * 0.85f, Color.Black)
+                if (board.clueAt(r, c) >= 0) drawCenteredNumber(board.clueAt(r, c), centre, cell * 0.85f, themed(Color.Black))
                 continue
             }
             val bad = errors != null && ((r to c) in errors.cells || (r to c) in errors.clues)
             val badClue = errors != null && (r to c) in errors.clues
-            drawOreDangoCircle(board.clueAt(r, c), states[r][c], centre, cell, if (bad) ERROR else Color.Black, badClue)
+            drawOreDangoCircle(board.clueAt(r, c), states[r][c], centre, cell, if (bad) ERROR else themed(Color.Black), badClue)
         }
         val inset = cell * 0.06f
         val dashed = PathEffect.dashPathEffect(floatArrayOf(cell * 0.1f, cell * 0.06f))
@@ -152,19 +153,19 @@ internal fun DrawScope.drawOreDangoCircle(
     state: Int,
     centre: Offset,
     cell: Float,
-    ring: Color = Color.Black,
+    ring: Color = themed(Color.Black),
     badClue: Boolean = false,
 ) {
     val radius = RING * cell
     val black = state == OreDangoEngine.BLACK
-    drawCircle(if (black) ORE_DANGO_BLACK else Color.White, radius, centre)
-    val width = cell * if (ring == Color.Black) 0.04f else 0.07f
+    drawCircle(if (black) ORE_DANGO_BLACK else themed(Color.White), radius, centre)
+    val width = cell * if (ring == themed(Color.Black)) 0.04f else 0.07f
     drawCircle(ring, radius, centre, style = Stroke(width))
     if (clue >= 0) {
         val ink = when {
-            black -> Color.White
+            black -> themed(Color.White)
             badClue -> ERROR
-            else -> Color.Black
+            else -> themed(Color.Black)
         }
         drawCenteredNumber(clue, centre, cell * 0.85f, ink)
     }

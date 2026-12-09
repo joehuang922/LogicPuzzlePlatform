@@ -16,15 +16,17 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SlalomEngine
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFDDDDDD)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFDDDDDD))
 // Slalom has no rooms, so the near-black web wall fill doesn't hide any borders here.
-private val WALL = Color(0xFF333333)
-private val GATE = Color(0xFF666666)
+private val WALL: Color get() = themed(Color(0xFF333333))
+private val GATE: Color get() = themed(Color(0xFF666666))
 private val TRAIL = Color(0xFF2196F3)
-private val START = Color(0xFF222222)
+private val START: Color get() = themed(Color(0xFF222222))
 
 /**
  * Compose Canvas renderer for Slalom (puzzle type 10), the analog of
@@ -134,12 +136,12 @@ fun SlalomBoard(
         for (r in 0 until rows) for (c in 0 until cols - 1) {
             if (values[SlalomEngine.hKey(r, c)] != 1) continue
             val y = (r + 0.5f) * cell
-            drawLine(TRAIL, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), trailW, cap = StrokeCap.Round)
+            drawPlayerLine(TRAIL, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), trailW, cap = StrokeCap.Round)
         }
         for (r in 0 until rows - 1) for (c in 0 until cols) {
             if (values[SlalomEngine.vKey(r, c)] != 1) continue
             val x = (c + 0.5f) * cell
-            drawLine(TRAIL, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), trailW, cap = StrokeCap.Round)
+            drawPlayerLine(TRAIL, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), trailW, cap = StrokeCap.Round)
         }
 
         drawCellSelection(selectedState.value, cell)
@@ -157,11 +159,11 @@ private fun DrawScope.drawGateLabel(n: Int, arrow: String, r: Int, c: Int, stack
     val cx = (c + 0.5f) * cell
     val cy = (r + 0.5f) * cell
     if (stacked) {
-        drawCenteredText(arrow, cx, cy - fs * 0.45f, fs, Color.White, bold = false)
-        drawCenteredText(n.toString(), cx, cy + fs * 0.55f, fs, Color.White, bold = true)
+        drawCenteredText(arrow, cx, cy - fs * 0.45f, fs, themed(Color.White), bold = false)
+        drawCenteredText(n.toString(), cx, cy + fs * 0.55f, fs, themed(Color.White), bold = true)
     } else {
-        drawCenteredText(n.toString(), cx - fs * 0.45f, cy, fs, Color.White, bold = true)
-        drawCenteredText(arrow, cx + fs * 0.45f, cy, fs, Color.White, bold = false)
+        drawCenteredText(n.toString(), cx - fs * 0.45f, cy, fs, themed(Color.White), bold = true)
+        drawCenteredText(arrow, cx + fs * 0.45f, cy, fs, themed(Color.White), bold = false)
     }
 }
 

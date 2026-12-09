@@ -21,6 +21,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import com.puzzleplatform.player.ui.theme.Cosmetics
 
 data class CollectionGroup(
     val collectionId: Int,
@@ -33,7 +34,7 @@ data class CollectionGroup(
 }
 
 /** The Profile screen's inner tabs. */
-enum class ProfileTab { MISSIONS, PLAYER, ACHIEVEMENTS }
+enum class ProfileTab { MISSIONS, PLAYER, ACHIEVEMENTS, STYLE }
 
 data class ProfileUiState(
     val tab: ProfileTab = ProfileTab.PLAYER,
@@ -183,6 +184,10 @@ class ProfileViewModel(
     private suspend fun loadXp(keepOnError: Boolean = false) {
         try {
             val xp = repo.getXp()
+            // An older cached answer has no cosmetics: keep the choice rather than reset it.
+            if (xp.cosmetics.isNotEmpty()) {
+                Cosmetics.dropLocked(xp.cosmetics.filter { it.unlocked }.groupBy({ it.kind }, { it.id }).mapValues { it.value.toSet() })
+            }
             _state.update { it.copy(xp = xp, xpError = null) }
         } catch (e: Exception) {
             _state.update {

@@ -21,15 +21,16 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.CountryRoadEngine
 import com.puzzleplatform.player.puzzle.DumbbellEngine
 import kotlin.math.abs
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
-private val MARK = Color(0xFF888888)
-private val INK = Color(0xFF222222)
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK: Color get() = themed(Color(0xFF888888))
+private val INK: Color get() = themed(Color(0xFF222222))
 private val PREVIEW = Color(0xFF4A90D9)
 private val ERROR = Color(0xFFD32F2F)
 private val BAD_ROOM = Color(0xFFFDE0E0)
-private val SELECT_FILL = Color(0xFFFFF3C4)
+private val SELECT_FILL: Color get() = themed(Color(0xFFFFF3C4))
 
 /** Country Road's walls and border over dashed thin lines, as Dumbbell prints them. */
 internal fun DrawScope.drawDumbbellGrid(board: CountryRoadEngine.Board, cell: Float, left: Float = 0f, top: Float = 0f) {
@@ -67,7 +68,7 @@ internal fun DrawScope.drawDumbbell(
     for ((end, at) in listOf((d.r1 to d.c1) to a, (d.r2 to d.c2) to b)) {
         drawCircle(color, cell * 0.3f, at)
         val isBad = end in bad
-        drawCircle(if (isBad) ERROR else Color.White, cell * 0.3f, at,
+        drawCircle(if (isBad) ERROR else themed(Color.White), cell * 0.3f, at,
             style = Stroke(if (isBad) 2.5.dp.toPx() else 1.dp.toPx()))
     }
 }
@@ -151,7 +152,7 @@ fun DumbbellBoard(
             }
         },
     ) { cell ->
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         if (broken != null && broken.rooms.isNotEmpty()) {
             for (r in 0 until rows) for (c in 0 until cols) {
                 if (roomIds[r][c] in broken.rooms) drawRect(BAD_ROOM, Offset(c * cell, r * cell), Size(cell, cell))
@@ -187,7 +188,7 @@ fun DumbbellBoard(
             val bad = broken?.numbers?.contains(r to c) == true
             val x = c * cell + cell * 0.1f
             val halo = android.graphics.Paint().apply {
-                color = Color.White.toArgb()
+                color = themed(Color.White).toArgb()
                 textSize = cell * 0.42f
                 isAntiAlias = true
                 style = android.graphics.Paint.Style.STROKE
@@ -195,7 +196,7 @@ fun DumbbellBoard(
             }
             val y = r * cell - halo.fontMetrics.ascent + cell * 0.04f
             val paint = android.graphics.Paint().apply {
-                color = (if (bad) ERROR else Color.Black).toArgb()
+                color = (if (bad) ERROR else themed(Color.Black)).toArgb()
                 textSize = cell * 0.42f
                 isAntiAlias = true
                 isFakeBoldText = bad

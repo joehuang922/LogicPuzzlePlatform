@@ -14,12 +14,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.DoubleChocoEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE = Color.Black
-private val WHITE_CELL = Color.White
+private val LINE: Color get() = themed(Color.Black)
+private val WHITE_CELL: Color get() = themed(Color.White)
 
 /** The web board's #ccc for gray cells: a given cell color, not player shading. */
-private val GRAY_CELL = Color(0xFFCCCCCC)
+private val GRAY_CELL: Color get() = themed(Color(0xFFCCCCCC))
 
 /**
  * Compose Canvas renderer for Double Choco (puzzle type 4), the analog of

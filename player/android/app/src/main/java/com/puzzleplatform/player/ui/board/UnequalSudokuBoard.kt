@@ -18,6 +18,7 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine.Gap
+import com.puzzleplatform.player.ui.theme.themed
 
 /** Gap between neighbouring squares, as a fraction of a square (as on web: 16 / 40). */
 internal const val GAP_RATIO = 0.4f
@@ -25,18 +26,18 @@ internal const val GAP_RATIO = 0.4f
 /** Half the gap, as a fraction of a slot (one square plus a gap). */
 internal const val SLOT_INSET = GAP_RATIO / 2f / (1f + GAP_RATIO)
 
-private val PAGE_BG = Color.White
-private val BOX_TINTS = listOf(Color(0xFFC9B8CF), Color(0xFFF5F2F6))
-private val CELL_BG = Color.White
+private val PAGE_BG: Color get() = themed(Color.White)
+private val BOX_TINTS get() = listOf(Color(0xFFC9B8CF), themed(Color(0xFFF5F2F6)))
+private val CELL_BG: Color get() = themed(Color.White)
 private val OUTLINE = Color(0xFF3A2430)
 private val SIGN = Color(0xFF3A2430)
-private val HINT_COLOR = Color.Black
-private val USER_COLOR = Color(0xFF888888)
-private val NOTE_COLOR = Color(0xFF999999)
+private val HINT_COLOR: Color get() = themed(Color.Black)
+private val USER_COLOR: Color get() = themed(Color(0xFF888888))
+private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))
 private val CONFLICT_COLOR = Color(0xFFD32F2F)
-private val SELECT_FILL = Color(0xFFBBDEFB)
-private val PEER_FILL = Color(0xFFE8F2FC)
-private val HINT_FOCUS_FILL = Color(0xFFFFF59D)
+private val SELECT_FILL: Color get() = themed(Color(0xFFBBDEFB))
+private val PEER_FILL: Color get() = themed(Color(0xFFE8F2FC))
+private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
 
 /**
  * Compose Canvas renderer for unequal sudoku (type 29), the analog of

@@ -16,12 +16,13 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HeyamaruEngine
 import com.puzzleplatform.player.puzzle.HeyawakeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color(0xFFEEEEEE)
-private val LINE_THIN = Color(0xFFBBBBBB)
-private val LINE_THICK = Color.Black
-private val CIRCLE = Color.Black
-private val DOT = Color(0xFF888888)
+private val GRID_BG: Color get() = themed(Color(0xFFEEEEEE))
+private val LINE_THIN: Color get() = themed(Color(0xFFBBBBBB))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val CIRCLE: Color get() = themed(Color.Black)
+private val DOT: Color get() = themed(Color(0xFF888888))
 private val ERROR = Color(0xFFDD3333)
 
 /**
@@ -95,7 +96,7 @@ fun HeyamaruBoard(
                 HeyamaruEngine.SINGLE -> 0.44f
                 else -> 0.5f
             }
-            drawClueText(clue, center, cell * size * (if (clue >= 10) 0.8f else 1f), if (room in err.rooms) ERROR else Color.Black)
+            drawClueText(clue, center, cell * size * (if (clue >= 10) 0.8f else 1f), if (room in err.rooms) ERROR else themed(Color.Black))
         }
     }
 }

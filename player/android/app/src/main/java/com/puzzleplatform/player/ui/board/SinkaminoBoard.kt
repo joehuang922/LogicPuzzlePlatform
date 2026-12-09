@@ -16,17 +16,18 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SinkaminoEngine
 import com.puzzleplatform.player.puzzle.SinkaminoRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFFAAAAAA)
-private val LINE_THICK = Color.Black
-private val BLACK_FILL = Color(0xFF333333)
-private val MARK_COLOR = Color(0xFF888888)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFFAAAAAA))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val BLACK_FILL: Color get() = themed(Color(0xFF333333))
+private val MARK_COLOR: Color get() = themed(Color(0xFF888888))
 // Given squares are drawn like the print; placed squares in blue, as on the web board.
-private val GIVEN_STROKE = Color(0xFF111111)
+private val GIVEN_STROKE: Color get() = themed(Color(0xFF111111))
 private val PLACED_STROKE = Color(0xFF1E5BB8)
-private val PLACED_FILL = Color(0xFFDBE8FB)
-private val ARROW_COLOR = Color(0xFF222222)
+private val PLACED_FILL: Color get() = themed(Color(0xFFDBE8FB))
+private val ARROW_COLOR: Color get() = themed(Color(0xFF222222))
 private val DRAFT_ARROW = Color(0xFF4A90D9)
 private const val SQUARE_INSET = 0.22f
 
@@ -83,7 +84,7 @@ fun SinkaminoBoard(
                 val topLeft = Offset(c * cell, r * cell)
                 when (grid.cellAt(r, c)) {
                     SinkaminoRules.BLACK -> drawRect(BLACK_FILL, topLeft = topLeft, size = Size(cell, cell))
-                    SinkaminoRules.GIVEN -> drawInsetSquare(topLeft, cell, inset, Color.White, GIVEN_STROKE, 1.5f)
+                    SinkaminoRules.GIVEN -> drawInsetSquare(topLeft, cell, inset, themed(Color.White), GIVEN_STROKE, 1.5f)
                     else -> when (valuesState.value[SinkaminoEngine.cellKey(c, r)] ?: SinkaminoEngine.UNSET) {
                         SinkaminoEngine.SQUARE -> drawInsetSquare(topLeft, cell, inset, PLACED_FILL, PLACED_STROKE, 2f)
                         SinkaminoEngine.MARKED -> drawCircle(

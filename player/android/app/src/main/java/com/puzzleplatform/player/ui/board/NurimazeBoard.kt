@@ -17,12 +17,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NurimazeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE_THIN = Color(0xFFBBBBBB)
-private val LINE_THICK = Color.Black
-private val MARK_DOT = Color.Black
-private val SYMBOL_COLOR = Color(0xFF111111)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE_THIN: Color get() = themed(Color(0xFFBBBBBB))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK_DOT: Color get() = themed(Color.Black)
+private val SYMBOL_COLOR: Color get() = themed(Color(0xFF111111))
 
 /**
  * Compose Canvas renderer for Nurimaze (puzzle type 3), the analog of

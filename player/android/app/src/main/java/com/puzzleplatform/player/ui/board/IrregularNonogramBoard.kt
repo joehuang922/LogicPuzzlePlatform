@@ -20,19 +20,20 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.IrregularNonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val PAPER = Color.White
-private val CLUE_BG = Color(0xFFF1F1F1)
-private val CLUE_LINE = Color(0xFFCCCCCC)
-private val THIN = Color(0xFFBBBBBB)
-private val THICK = Color(0xFF222222)
-private val CLUE_TEXT = Color(0xFF222222)
-private val CLUE_DONE = Color(0xFFAAAAAA)
+private val PAPER: Color get() = themed(Color.White)
+private val CLUE_BG: Color get() = themed(Color(0xFFF1F1F1))
+private val CLUE_LINE: Color get() = themed(Color(0xFFCCCCCC))
+private val THIN: Color get() = themed(Color(0xFFBBBBBB))
+private val THICK: Color get() = themed(Color(0xFF222222))
+private val CLUE_TEXT: Color get() = themed(Color(0xFF222222))
+private val CLUE_DONE: Color get() = themed(Color(0xFFAAAAAA))
 private val ERROR = Color(0xFFDD3333)
-private val FILL = Color(0xFF111111)
-private val CROSS = Color(0xFF999999)
-private val SELECT = Color(0xFFDBE8FF)
-private val PIN_EDGE = Color(0xFF888888)
+private val FILL: Color get() = themed(Color(0xFF111111))
+private val CROSS: Color get() = themed(Color(0xFF999999))
+private val SELECT: Color get() = themed(Color(0xFFDBE8FF))
+private val PIN_EDGE: Color get() = themed(Color(0xFF888888))
 
 /**
  * Deepest a pinned clue block gets (Nonogram's clue-band cap); also at most
@@ -214,7 +215,7 @@ fun IrregularNonogramBoard(
             fun y(r: Int) = (r - minR) * cell
             if (showLattice) {
                 for (r in 0 until latRows) for (c in 0 until latCols) {
-                    drawRect(Color(0xFFEEEEEE), Offset(c * cell, r * cell), Size(cell, cell), style = Stroke(1f))
+                    drawRect(themed(Color(0xFFEEEEEE)), Offset(c * cell, r * cell), Size(cell, cell), style = Stroke(1f))
                 }
             }
             // Clue blocks: here on the lattice when editing; the overlay draws them in play.

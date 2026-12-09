@@ -18,10 +18,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.OminoTreeEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val LINE = Color(0xFF111111)
-private val DASH_LINE = Color(0xFF888888)
-private val ARROW_FILL = Color(0xFF9A9A9A)
+private val LINE: Color get() = themed(Color(0xFF111111))
+private val DASH_LINE: Color get() = themed(Color(0xFF888888))
+private val ARROW_FILL: Color get() = themed(Color(0xFF9A9A9A))
 private val ERROR = Color(0xFFD32F2F)
 
 // A block arrow pointing right, centred on the origin, in cell units (as on web).
@@ -81,7 +82,7 @@ fun OminoTreeBoard(
             onSet.value(key, valuesState.value[key] != 1)
         },
     ) { cell ->
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
 
         board.arrows.forEachIndexed { i, a ->
             val (dr, dc) = OminoTreeEngine.STEP[a.dir] ?: return@forEachIndexed

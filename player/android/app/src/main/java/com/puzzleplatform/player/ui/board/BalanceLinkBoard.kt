@@ -19,15 +19,17 @@ import com.puzzleplatform.player.puzzle.NumberLinkEngine
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFBBBBBB)
-private val BLACK_FILL = Color(0xFF333333)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val BLACK_FILL: Color get() = themed(Color(0xFF333333))
 private val PATH_COLOR = Color(0xFF2563EB)
 // A line joining two matching symbols that isn't symmetric.
 private val UNBALANCED_COLOR = Color(0xFFDC2626)
-private val INK = Color(0xFF222222)
+private val INK: Color get() = themed(Color(0xFF222222))
 
 /**
  * Compose Canvas renderer for Balance Link (puzzle type 32), the analog of
@@ -132,7 +134,7 @@ fun BalanceLinkBoard(
             for (c in 0 until cols - 1) {
                 val key = NumberLinkEngine.hKey(r, c)
                 if (values[key] == NumberLinkEngine.SEGMENT) {
-                    drawLine(
+                    drawPlayerLine(
                         if (key in red) UNBALANCED_COLOR else PATH_COLOR,
                         Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
                         pathW, cap = StrokeCap.Round,
@@ -144,7 +146,7 @@ fun BalanceLinkBoard(
             for (c in 0 until cols) {
                 val key = NumberLinkEngine.vKey(r, c)
                 if (values[key] == NumberLinkEngine.SEGMENT) {
-                    drawLine(
+                    drawPlayerLine(
                         if (key in red) UNBALANCED_COLOR else PATH_COLOR,
                         Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 0.5f) * cell, (r + 1.5f) * cell),
                         pathW, cap = StrokeCap.Round,
@@ -201,7 +203,7 @@ fun DrawScope.drawBalanceSymbol(code: Int, center: Offset, r: Float, strokePx: F
         7 -> starPath(center, r, r * 0.32f, 4)
         else -> null
     }
-    val fill = if (BalanceLinkRules.isBlackSymbol(code)) INK else Color.White
+    val fill = if (BalanceLinkRules.isBlackSymbol(code)) INK else themed(Color.White)
     if (path == null) {
         drawCircle(fill, r * 0.9f, center)
         drawCircle(INK, r * 0.9f, center, style = Stroke(strokePx))

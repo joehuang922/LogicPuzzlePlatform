@@ -33,10 +33,11 @@ import androidx.compose.ui.unit.sp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SkeletonPuzzleEngine
 import com.puzzleplatform.player.puzzle.SkeletonRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val INK = Color(0xFF222222)
-private val THIN = Color(0xFF888888)
-private val SELECT_FILL = Color(0xFFDDE8FF)
+private val INK: Color get() = themed(Color(0xFF222222))
+private val THIN: Color get() = themed(Color(0xFF888888))
+private val SELECT_FILL: Color get() = themed(Color(0xFFDDE8FF))
 private val NON_CELL_EDIT = Color(0xFFE4E4E4)
 private val SLOT_LABEL = Color(0xFF99AABB)
 
@@ -142,11 +143,11 @@ fun SkeletonWordList(board: SkeletonRules.Board, used: Set<Int>) {
                         withStyle(
                             SpanStyle(
                                 textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                                color = if (struck) Color(0xFF999999) else Color.Unspecified,
+                                color = if (struck) themed(Color(0xFF999999)) else Color.Unspecified,
                             ),
                         ) { append(w.word) }
                         if (!w.hint.isNullOrBlank()) {
-                            withStyle(SpanStyle(fontSize = 11.sp, color = Color(0xFF888888))) { append(" (${w.hint})") }
+                            withStyle(SpanStyle(fontSize = 11.sp, color = themed(Color(0xFF888888)))) { append(" (${w.hint})") }
                         }
                     })
                 }
@@ -172,7 +173,7 @@ internal fun DrawScope.drawSkeleton(
     for (r in 0 until board.rows) for (c in 0 until board.cols) {
         val fill = when {
             (r to c) in highlight -> SELECT_FILL
-            cells[r][c] == 1 -> Color.White
+            cells[r][c] == 1 -> themed(Color.White)
             editing -> NON_CELL_EDIT
             else -> null
         } ?: continue
@@ -206,7 +207,7 @@ internal fun DrawScope.drawSkeleton(
     if (letters != null) {
         for (r in 0 until board.rows) for (c in 0 until board.cols) {
             val ch = letters.getOrNull(r)?.getOrNull(c).orEmpty()
-            if (ch.isNotEmpty()) drawText(ch, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), cell * 0.6f, Color.Black, centre = true)
+            if (ch.isNotEmpty()) drawText(ch, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), cell * 0.6f, themed(Color.Black), centre = true)
         }
     }
     if (editing) {

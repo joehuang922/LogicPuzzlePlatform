@@ -14,11 +14,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.ClueGridDraft
 import com.puzzleplatform.player.puzzle.HellGolfAuthoring
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_LAKE = Color(0xFF9CA3AF)
-private val MINI_GOAL = Color(0xFF374151)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_LAKE: Color get() = themed(Color(0xFF9CA3AF))
+private val MINI_GOAL: Color get() = themed(Color(0xFF374151))
 private val MINI_BALL = Color(0xFF2563EB)
 private val MINI_PROBLEM = Color(0xFFDD3333)
 

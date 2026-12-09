@@ -20,13 +20,14 @@ import androidx.compose.ui.graphics.toArgb
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HellGolfEngine
 import kotlin.math.hypot
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFBBBBBB)
-private val LAKE_FILL = Color(0xFF9CA3AF)
-private val LAKE_BORDER = Color(0xFF4B5563)
-private val GOAL_TEXT = Color(0xFF374151)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val LAKE_FILL: Color get() = themed(Color(0xFF9CA3AF))
+private val LAKE_BORDER: Color get() = themed(Color(0xFF4B5563))
+private val GOAL_TEXT: Color get() = themed(Color(0xFF374151))
 private val GOAL_DONE = Color(0xFF16A34A)
 private val LANDING = Color(0xFF22C55E)
 

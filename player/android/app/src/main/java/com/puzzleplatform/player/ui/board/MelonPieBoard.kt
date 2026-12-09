@@ -16,13 +16,15 @@ import com.puzzleplatform.player.puzzle.MelonPieEngine
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID = Color(0xFF888888)
-private val LINE = Color(0xFF333333)
-private val MARK = Color(0xFF888888)
+private val GRID: Color get() = themed(Color(0xFF888888))
+private val LINE: Color get() = themed(Color(0xFF333333))
+private val MARK: Color get() = themed(Color(0xFF888888))
 private val ERROR = Color(0xFFD32F2F)
-private val OUTLINE = Color(0xFF111111)
-internal val MELON_CIRCLE_FILL = listOf(Color.White, Color(0xFF111111), Color(0xFF9A9A9A))
+private val OUTLINE: Color get() = themed(Color(0xFF111111))
+internal val MELON_CIRCLE_FILL get() = listOf(themed(Color.White), themed(Color(0xFF111111)), themed(Color(0xFF9A9A9A)))
 
 // A dragged finger joins a point within this fraction of the spacing.
 private const val CAPTURE = 0.35f
@@ -150,7 +152,7 @@ fun MelonPieBoard(
     ) { cell ->
         fun at(r: Int, c: Int) = Offset((c + 0.5f) * cell, (r + 0.5f) * cell)
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
 
         val dash = PathEffect.dashPathEffect(floatArrayOf(cell * 0.1f, cell * 0.075f))
         for (r in 0..board.height) drawLine(GRID, at(r, 0), at(r, board.width), strokeWidth = 1.dp.toPx(), pathEffect = dash)
@@ -160,7 +162,7 @@ fun MelonPieBoard(
         val d = cell * 0.1f
         for (r in 0..board.height) for (c in 0 until board.width) {
             when (values[MelonPieEngine.hKey(r, c)]) {
-                MelonPieEngine.LINE -> drawLine(LINE, at(r, c), at(r, c + 1), strokeWidth = lineW, cap = StrokeCap.Round)
+                MelonPieEngine.LINE -> drawPlayerLine(LINE, at(r, c), at(r, c + 1), strokeWidth = lineW, cap = StrokeCap.Round)
                 MelonPieEngine.CROSS -> {
                     val m = Offset((c + 1f) * cell, (r + 0.5f) * cell)
                     drawLine(MARK, m + Offset(-d, -d), m + Offset(d, d), strokeWidth = 2.dp.toPx())
@@ -170,7 +172,7 @@ fun MelonPieBoard(
         }
         for (r in 0 until board.height) for (c in 0..board.width) {
             when (values[MelonPieEngine.vKey(r, c)]) {
-                MelonPieEngine.LINE -> drawLine(LINE, at(r, c), at(r + 1, c), strokeWidth = lineW, cap = StrokeCap.Round)
+                MelonPieEngine.LINE -> drawPlayerLine(LINE, at(r, c), at(r + 1, c), strokeWidth = lineW, cap = StrokeCap.Round)
                 MelonPieEngine.CROSS -> {
                     val m = Offset((c + 0.5f) * cell, (r + 1f) * cell)
                     drawLine(MARK, m + Offset(-d, -d), m + Offset(d, d), strokeWidth = 2.dp.toPx())
@@ -185,7 +187,7 @@ fun MelonPieBoard(
         val radius = cell * 0.2f
         board.circles.forEachIndexed { i, k ->
             val bad = broken?.circles?.contains(i) == true
-            drawCircle(MELON_CIRCLE_FILL.getOrElse(k.color) { Color.White }, radius, at(k.r, k.c))
+            drawCircle(MELON_CIRCLE_FILL.getOrElse(k.color) { themed(Color.White) }, radius, at(k.r, k.c))
             drawCircle(if (bad) ERROR else OUTLINE, radius, at(k.r, k.c), style = Stroke(if (bad) 2.5.dp.toPx() else 1.5.dp.toPx()))
         }
         for ((r, c) in problemPoints) {

@@ -14,10 +14,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.NurikabeAuthoring
 import com.puzzleplatform.player.puzzle.NurikabeDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color(0xFFEEEEEE)
-private val MINI_LINE = Color(0xFFAAAAAA)
-private val MINI_CLUE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color(0xFFEEEEEE))
+private val MINI_LINE: Color get() = themed(Color(0xFFAAAAAA))
+private val MINI_CLUE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**

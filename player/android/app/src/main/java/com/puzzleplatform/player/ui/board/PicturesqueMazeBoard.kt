@@ -20,10 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.PicturesqueMazeEngine
 import kotlin.math.floor
+import com.puzzleplatform.player.ui.theme.themed
 
-private val PAPER = Color.White
-private val WALL = Color(0xFF222222)
-private val PATH_LINE = Color.White
+private val PAPER: Color get() = themed(Color.White)
+private val WALL: Color get() = themed(Color(0xFF222222))
+private val PATH_LINE: Color get() = themed(Color.White)
 private val ERROR = Color(0xFFDD3333)
 private val ROUTE_FILL = Color(0xFFCFE3F7)
 private val ENTRANCE_MARK = Color(0xFF2A7A2A)
@@ -83,7 +84,7 @@ fun PicturesqueMazeBoard(
     val route = remember(board, showRoute) { if (showRoute) PicturesqueMazeEngine.solve(board).route else null }
     // The opening triangles sit outside the paper, on the screen background: white on a
     // dark theme so they stay visible.
-    val markerColor = if (isSystemInDarkTheme()) Color.White else WALL
+    val markerColor = if (isSystemInDarkTheme()) themed(Color.White) else WALL
 
     Column(
         modifier = modifier,

@@ -16,17 +16,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ComboSudokuEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val COMBO_BG = Color.White
-private val COMBO_LINE = Color.Black
-private val COMBO_GIVEN = Color.Black
-private val COMBO_USER = Color(0xFF888888)
-private val COMBO_NOTE = Color(0xFF999999)
+private val COMBO_BG: Color get() = themed(Color.White)
+private val COMBO_LINE: Color get() = themed(Color.Black)
+private val COMBO_GIVEN: Color get() = themed(Color.Black)
+private val COMBO_USER: Color get() = themed(Color(0xFF888888))
+private val COMBO_NOTE: Color get() = themed(Color(0xFF999999))
 private val COMBO_CONFLICT = Color(0xFFD32F2F)
 private val COMBO_SELECT = Color(0x9963A4FF)
 private val COMBO_PEER = Color(0x33BBDEFB)
 private val COMBO_FOCUS_BOARD = Color(0xFFFFA000)
-private val COMBO_HINT = Color(0xFFFFF59D) // the hinted next cell, amber like SudokuBoard
+private val COMBO_HINT: Color get() = themed(Color(0xFFFFF59D)) // the hinted next cell, amber like SudokuBoard
 private val MINI_PROBLEM_TINT = Color(0x33D32F2F)
 
 /**

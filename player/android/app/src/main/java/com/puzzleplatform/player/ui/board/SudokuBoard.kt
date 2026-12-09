@@ -12,17 +12,18 @@ import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val LINE = Color.Black
-private val HINT_COLOR = Color.Black
-private val USER_COLOR = Color(0xFF888888)
-private val NOTE_COLOR = Color(0xFF999999)
+private val GRID_BG: Color get() = themed(Color.White)
+private val LINE: Color get() = themed(Color.Black)
+private val HINT_COLOR: Color get() = themed(Color.Black)
+private val USER_COLOR: Color get() = themed(Color(0xFF888888))
+private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))
 private val CONFLICT_COLOR = Color(0xFFD32F2F)
 private val SELECT_FILL = Color(0x9963A4FF)
 private val PEER_FILL = Color(0x33BBDEFB)
 // Hint highlight (docs/auto-solve): the next cell to fill, in amber.
-private val HINT_FOCUS_FILL = Color(0xFFFFF59D)
+private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
 
 /**
  * Compose Canvas renderer for Sudoku, the analog of

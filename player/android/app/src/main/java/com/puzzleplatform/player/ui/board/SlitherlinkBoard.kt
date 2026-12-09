@@ -18,13 +18,15 @@ import com.puzzleplatform.player.puzzle.SlitherlinkEngine
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val DOT = Color(0xFF333333)
-private val LINE_COLOR = Color(0xFF111111)
-private val CROSS_COLOR = Color(0xFFBBBBBB)
-private val CLUE_COLOR = Color(0xFF222222)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val GRID_BG: Color get() = themed(Color.White)
+private val DOT: Color get() = themed(Color(0xFF333333))
+private val LINE_COLOR: Color get() = themed(Color(0xFF111111))
+private val CROSS_COLOR: Color get() = themed(Color(0xFFBBBBBB))
+private val CLUE_COLOR: Color get() = themed(Color(0xFF222222))
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 /** Margin around the grid, in cells, so border dots/edges are visible and easy to tap. */
 private const val PAD_CELLS = 0.5f
 
@@ -107,7 +109,7 @@ fun SlitherlinkBoard(
             val y = r * cell
             for (c in 0 until cols) {
                 when (values[SlitherlinkEngine.hKey(r, c)]) {
-                    SlitherlinkEngine.LINE -> drawLine(
+                    SlitherlinkEngine.LINE -> drawPlayerLine(
                         LINE_COLOR,
                         Offset(c * cell, y),
                         Offset((c + 1) * cell, y),
@@ -123,7 +125,7 @@ fun SlitherlinkBoard(
             for (c in 0..cols) {
                 val x = c * cell
                 when (values[SlitherlinkEngine.vKey(r, c)]) {
-                    SlitherlinkEngine.LINE -> drawLine(
+                    SlitherlinkEngine.LINE -> drawPlayerLine(
                         LINE_COLOR,
                         Offset(x, r * cell),
                         Offset(x, (r + 1) * cell),

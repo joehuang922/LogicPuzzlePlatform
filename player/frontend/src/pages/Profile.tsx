@@ -21,6 +21,7 @@ import {
 } from "../api/client";
 import { extractAnswer } from "../extractors";
 import { PuzzleDefinition } from "../types/puzzle";
+import CosmeticsPanel, { dropLockedChoices, LevelBadge, useCosmetics } from "../components/CosmeticsPanel";
 import ActivityHeatmap from "../components/ActivityHeatmap";
 import AchievementsPanel from "../components/AchievementsPanel";
 
@@ -31,6 +32,7 @@ const PROFILE_TABS = [
   { id: "missions", label: "Missions" },
   { id: "player", label: "Player" },
   { id: "achievements", label: "Achievements" },
+  { id: "style", label: "Style" },
 ] as const;
 type ProfileTab = (typeof PROFILE_TABS)[number]["id"];
 
@@ -76,6 +78,7 @@ export default function Profile() {
   const [setBonusXp, setSetBonusXp] = useState<Record<MissionPeriod, number> | null>(null);
   const [xp, setXp] = useState<PlayerXp | null>(null);
   const [xpError, setXpError] = useState<string | null>(null);
+  const cosmetics = useCosmetics();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: ProfileTab = PROFILE_TABS.some((t) => t.id === tabParam) ? (tabParam as ProfileTab) : "missions";
@@ -92,7 +95,10 @@ export default function Profile() {
       .catch((err) => setMissionsError(err.message))
       .finally(() =>
         getXp(HARDCODED_PLAYER_ID)
-          .then(setXp)
+          .then((res) => {
+            dropLockedChoices(res.cosmetics);
+            setXp(res);
+          })
           .catch((err) => setXpError(err.message))
       );
   }, []);
@@ -113,13 +119,18 @@ export default function Profile() {
   if (loading) return <p>Loading profile...</p>;
   if (error) return <p style={{ color: "red" }}>Error: {error}</p>;
 
+  const chosenTitle = cosmetics.title;
+  const titleName = xp?.cosmetics.find((c) => c.kind === "title" && c.id === chosenTitle && c.unlocked && c.id !== "none")?.name;
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const solvedCount = questionStats.reduce((n, s) => n + Number(s.solved), 0);
   const triedCount = questionStats.reduce((n, s) => n + Number(s.tried), 0);
 
   return (
     <div>
-      <h1>{playerName}</h1>
+      <h1>
+        {playerName}
+        {titleName && <span style={{ fontSize: "1rem", fontWeight: 600, color: XP_COLOR, marginLeft: "0.75rem" }}>{titleName}</span>}
+      </h1>
 
       <LevelSection xp={xp} error={xpError} />
 
@@ -164,6 +175,8 @@ export default function Profile() {
         typeLabels={Object.fromEntries(questionStats.map((s) => [s.typeId, s.typeJpLabel]))}
       />
       </>)}
+
+      {tab === "style" && <CosmeticsPanel xp={xp} error={xpError} />}
 
       {tab === "achievements" && (
         <AchievementsPanel achievements={achievements} series={achievementSeries} />
@@ -286,14 +299,18 @@ function LevelBar({ p, xp, height = 10 }: { p: LevelProgress; xp: number; height
 }
 
 function LevelSection({ xp, error }: { xp: PlayerXp | null; error: string | null }) {
+  const { frame: chosenFrame } = useCosmetics();
   if (error) return <p style={{ color: "red" }}>Couldn't load XP: {error}</p>;
   if (xp === null) return <p style={{ color: "#666" }}>Loading level...</p>;
+  // A choice saved on this device that isn't unlocked (any more) isn't shown.
+  const frameUnlocked = xp.cosmetics.some((c) => c.kind === "frame" && c.id === chosenFrame && c.unlocked);
+  const frame = frameUnlocked ? chosenFrame : "none";
   return (
     <div style={{
       display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap",
       padding: "0.75rem 1rem", border: `1px solid ${XP_COLOR}`, borderRadius: 8, marginBottom: "1rem",
     }}>
-      <div style={{ fontSize: "1.6rem", fontWeight: 700, color: XP_COLOR, whiteSpace: "nowrap" }}>Lv {xp.level}</div>
+      <LevelBadge level={xp.level} frame={frame} />
       <div style={{ flex: "1 1 240px", minWidth: 0, display: "flex", flexDirection: "column", gap: "0.3rem" }}>
         <LevelBar p={xp} xp={xp.total} />
         <div style={{ fontSize: "0.85rem", color: "#555", fontVariantNumeric: "tabular-nums" }}>

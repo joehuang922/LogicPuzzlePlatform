@@ -27,6 +27,17 @@ This is a solo project. Do not create pull requests or feature branches.
   `player/frontend/src/components/boardColors.ts` on web, `BoardColors.ROOM_SHADE` on
   Android. Never a near-black like `#333`: it hides the room borders. Text on shaded
   cells is black. This applies to new puzzles and to Android ports of web boards.
+- Board themes (XP cosmetics) recolor boards by role, not per board: web CSS in
+  `player/frontend/src/cosmetics.ts` remaps SVG fill/stroke attributes, Android routes
+  colors through `themed()` (`ui/theme/Cosmetics.kt`). So a board draws its neutrals
+  with the shared literals listed there (white paper, `#222`-style ink, `#bbb`-style
+  grid, `ROOM_SHADE`, pale highlights); a neutral outside those lists won't follow the
+  theme. On web, colors go in SVG attributes, not `style`. On Android, a top-level
+  color constant is a getter (`private val INK: Color get() = themed(Color(0xFF222222))`)
+  so it follows a theme change. Each theme maps `ROOM_SHADE` to its own mid-tone shade.
+- The player's loop or path on a loop/path board takes the chosen line style: on web
+  tag its segments `className="player-line"`, on Android draw them with
+  `drawPlayerLine` instead of `drawLine`. Error segments stay red.
 - Puzzles whose player input is "shade or mark cells" (empty / shaded / marked: LITS,
   Nurikabe, Nuritwin, Nurimaze, ...) share one interaction on Android: tap cycles
   empty -> shaded -> marked -> empty, with no paint-mode chips and no drag. To port

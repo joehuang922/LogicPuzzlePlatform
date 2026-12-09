@@ -364,7 +364,7 @@ export default function KuralinBoard({
                   key={`hl-${r}-${c}`}
                   x1={(c + 0.5) * CELL_SIZE} y1={(r + 0.5) * CELL_SIZE}
                   x2={(c + 1.5) * CELL_SIZE} y2={(r + 0.5) * CELL_SIZE}
-                  stroke="#555" strokeWidth={3} strokeLinecap="round" pointerEvents="none"
+                  stroke="#555" strokeWidth={3} className="player-line" strokeLinecap="round" pointerEvents="none"
                 />
               ) : null
             )
@@ -376,7 +376,7 @@ export default function KuralinBoard({
                   key={`vl-${r}-${c}`}
                   x1={(c + 0.5) * CELL_SIZE} y1={(r + 0.5) * CELL_SIZE}
                   x2={(c + 0.5) * CELL_SIZE} y2={(r + 1.5) * CELL_SIZE}
-                  stroke="#555" strokeWidth={3} strokeLinecap="round" pointerEvents="none"
+                  stroke="#555" strokeWidth={3} className="player-line" strokeLinecap="round" pointerEvents="none"
                 />
               ) : null
             )

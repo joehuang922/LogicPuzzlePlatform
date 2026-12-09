@@ -12,13 +12,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.HashiEngine
 import com.puzzleplatform.player.puzzle.HashiRules
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val INK = Color(0xFF222222)
-private val DONE_FILL = Color(0xFFD0D0D0)
+private val GRID_BG: Color get() = themed(Color.White)
+private val INK: Color get() = themed(Color(0xFF222222))
+private val DONE_FILL: Color get() = themed(Color(0xFFD0D0D0))
 private val ERROR_COLOR = Color(0xFFDD3333)
 private val ERROR_FILL = Color(0xFFF8D0D0)
-private val SELECT_FILL = Color(0xFFE0E8FF)
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 
 /**
  * Compose Canvas renderer for Hashi (puzzle type 34), the analog of
@@ -96,7 +97,7 @@ fun HashiBoard(
             val v = cells[r].getOrNull(c) ?: 0
             val at = centre(HashiRules.Point(r, c))
             if (!HashiRules.isIsland(v)) {
-                if (showEmptyPoints) drawCircle(Color(0xFFBBBBBB), cell * 0.05f, at)
+                if (showEmptyPoints) drawCircle(themed(Color(0xFFBBBBBB)), cell * 0.05f, at)
                 continue
             }
             val state = HashiRules.islandState(cells, bridges, r, c)
@@ -104,7 +105,7 @@ fun HashiBoard(
             val fill = when {
                 error -> ERROR_FILL
                 state == HashiRules.IslandState.DONE -> DONE_FILL
-                else -> Color.White
+                else -> themed(Color.White)
             }
             drawHashiIsland(v, at, cell, fill, if (error) ERROR_COLOR else INK)
         }
@@ -112,11 +113,11 @@ fun HashiBoard(
 }
 
 /** A circled island number [value] centred at [center] in a cell of side [cell]. */
-internal fun DrawScope.drawHashiIsland(value: Int, center: Offset, cell: Float, fill: Color = Color.White, ink: Color = INK) {
+internal fun DrawScope.drawHashiIsland(value: Int, center: Offset, cell: Float, fill: Color = themed(Color.White), ink: Color = INK) {
     val radius = cell * 0.42f
     drawCircle(fill, radius, center)
     drawCircle(ink, radius, center, style = Stroke(width = cell * 0.045f))
-    drawCenteredNumber(value, center, cell, if (ink == INK) Color.Black else ink)
+    drawCenteredNumber(value, center, cell, if (ink == INK) themed(Color.Black) else ink)
 }
 
 /**

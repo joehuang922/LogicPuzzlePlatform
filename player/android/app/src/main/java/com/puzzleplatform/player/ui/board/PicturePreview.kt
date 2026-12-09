@@ -10,11 +10,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.math.round
+import com.puzzleplatform.player.ui.theme.themed
 
 // Preview palette, as in Nonogram's: the ground is a mid grey so it can't be mistaken
 // for a white cell of the picture.
-private val PREVIEW_BG = Color(0xFFD9D9D9)
-private val PREVIEW_BORDER = Color(0xFFAAAAAA)
+private val PREVIEW_BG: Color get() = themed(Color(0xFFD9D9D9))
+private val PREVIEW_BORDER: Color get() = themed(Color(0xFFAAAAAA))
 /** The web boards' preview box is ~160px; cells there are 3..8px. */
 private val PREVIEW_MAX = 96.dp
 

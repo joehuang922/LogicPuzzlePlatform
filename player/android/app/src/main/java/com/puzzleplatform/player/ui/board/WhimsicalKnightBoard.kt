@@ -15,11 +15,13 @@ import com.puzzleplatform.player.puzzle.WhimsicalKnightEngine
 import com.puzzleplatform.player.puzzle.WhimsicalKnightEngine.Dot
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRAY_FILL = Color(0xFF8C8C8C)
-private val LINE = Color(0xFF222222)
+private val GRAY_FILL: Color get() = themed(Color(0xFF8C8C8C))
+private val LINE: Color get() = themed(Color(0xFF222222))
 private val ERROR = Color(0xFFD32F2F)
-private val CLUE_OUTLINE = Color(0xFF111111)
+private val CLUE_OUTLINE: Color get() = themed(Color(0xFF111111))
 
 // A dragged finger joins a dot within this fraction of the spacing; a knight-move drag
 // passes 0.45 from the dots it skips, so it can't catch them.
@@ -141,7 +143,7 @@ fun WhimsicalKnightBoard(
         },
     ) { cell ->
         fun at(dr: Int, dc: Int) = Offset((dc / 2f + 0.5f) * cell, (dr / 2f + 0.5f) * cell)
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
 
         val inset = cell * 0.1f
         for (r in 0 until rows - 1) {
@@ -162,18 +164,18 @@ fun WhimsicalKnightBoard(
             val stroke = Stroke(width = if (i in brokenClues) errorOutline else outline)
             val color = if (i in brokenClues) ERROR else CLUE_OUTLINE
             if (isCircle) {
-                drawCircle(Color.White, cell * 0.22f, center)
+                drawCircle(themed(Color.White), cell * 0.22f, center)
                 drawCircle(color, cell * 0.22f, center, style = stroke)
             } else {
                 val half = cell * 0.22f
                 val topLeft = Offset(center.x - half, center.y - half)
-                drawRect(Color.White, topLeft, Size(2 * half, 2 * half))
+                drawRect(themed(Color.White), topLeft, Size(2 * half, 2 * half))
                 drawRect(color, topLeft, Size(2 * half, 2 * half), style = stroke)
             }
         }
 
         segs.forEachIndexed { i, s ->
-            drawLine(
+            drawPlayerLine(
                 if (i in bad) ERROR else LINE,
                 at(2 * s.a.r, 2 * s.a.c),
                 at(2 * s.b.r, 2 * s.b.c),
@@ -183,7 +185,7 @@ fun WhimsicalKnightBoard(
         }
 
         for (r in 0 until rows) {
-            for (c in 0 until cols) drawCircle(Color(0xFF111111), cell * 0.07f, at(2 * r, 2 * c))
+            for (c in 0 until cols) drawCircle(themed(Color(0xFF111111)), cell * 0.07f, at(2 * r, 2 * c))
         }
     }
 }

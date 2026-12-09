@@ -11,10 +11,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.ThreeWayRoadDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_BG = Color.White
-private val MINI_LINE = Color(0xFFBBBBBB)
-private val MINI_OUTLINE = Color(0xFF222222)
+private val MINI_BG: Color get() = themed(Color.White)
+private val MINI_LINE: Color get() = themed(Color(0xFFBBBBBB))
+private val MINI_OUTLINE: Color get() = themed(Color(0xFF222222))
 private val MINI_PROBLEM = Color(0xFFDD3333)
 
 /**
@@ -49,7 +50,7 @@ fun ThreeWayRoadMiniBoard(
         val ring = maxOf(1f, cell * 0.06f)
         for (circle in draft.circles) {
             val center = Offset(left + circle.dc / 2f * cell, top + circle.dr / 2f * cell)
-            drawCircle(KURALIN_CIRCLE_FILL.getOrElse(circle.color) { Color.White }, radius, center)
+            drawCircle(KURALIN_CIRCLE_FILL.getOrElse(circle.color) { themed(Color.White) }, radius, center)
             drawCircle(MINI_OUTLINE, radius, center, style = Stroke(ring))
         }
         if (hasProblems) {

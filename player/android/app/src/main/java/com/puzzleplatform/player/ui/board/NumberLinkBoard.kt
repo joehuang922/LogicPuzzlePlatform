@@ -15,14 +15,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.NumberLinkEngine
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFCCCCCC)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFCCCCCC))
 private val PATH_COLOR = Color(0xFF2563EB)
-private val TOKEN_FILL = Color.White
-private val TOKEN_STROKE = Color(0xFF222222)
-private val TOKEN_TEXT = Color(0xFF222222)
+private val TOKEN_FILL: Color get() = themed(Color.White)
+private val TOKEN_STROKE: Color get() = themed(Color(0xFF222222))
+private val TOKEN_TEXT: Color get() = themed(Color(0xFF222222))
 
 /**
  * Compose Canvas renderer for Number Link (puzzle type 17), the analog of
@@ -104,7 +106,7 @@ fun NumberLinkBoard(
         for (r in 0 until rows) {
             for (c in 0 until cols - 1) {
                 if (values[NumberLinkEngine.hKey(r, c)] == NumberLinkEngine.SEGMENT) {
-                    drawLine(
+                    drawPlayerLine(
                         PATH_COLOR,
                         Offset((c + 0.5f) * cell, (r + 0.5f) * cell),
                         Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
@@ -117,7 +119,7 @@ fun NumberLinkBoard(
         for (r in 0 until rows - 1) {
             for (c in 0 until cols) {
                 if (values[NumberLinkEngine.vKey(r, c)] == NumberLinkEngine.SEGMENT) {
-                    drawLine(
+                    drawPlayerLine(
                         PATH_COLOR,
                         Offset((c + 0.5f) * cell, (r + 0.5f) * cell),
                         Offset((c + 0.5f) * cell, (r + 1.5f) * cell),

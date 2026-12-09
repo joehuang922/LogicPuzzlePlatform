@@ -18,20 +18,21 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.PictoLinkEngine
+import com.puzzleplatform.player.ui.theme.themed
 
-private val GRID_BG = Color.White
-private val BORDER = Color(0xFF222222)
-private val GRID_LINE = Color(0xFFCCCCCC)
+private val GRID_BG: Color get() = themed(Color.White)
+private val BORDER: Color get() = themed(Color(0xFF222222))
+private val GRID_LINE: Color get() = themed(Color(0xFFCCCCCC))
 // A linked pair and its path fill black; a wrong link is red under live validation.
-private val LINKED_FILL = Color.Black
+private val LINKED_FILL: Color get() = themed(Color.Black)
 private val ERROR_FILL = Color(0xFFDD3333)
 // A path still being drawn is a plain dark line; over a filled link the route stays
 // faintly visible so it can be found to erase.
-private val OPEN_PATH = Color(0xFF222222)
-private val LINKED_PATH = Color(0xFF555555)
-private val SELECT_FILL = Color(0xFFE0E8FF)
-private val CLUE_TEXT = Color(0xFF222222)
-private val CLUE_TEXT_FILLED = Color.White
+private val OPEN_PATH: Color get() = themed(Color(0xFF222222))
+private val LINKED_PATH: Color get() = themed(Color(0xFF555555))
+private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
+private val CLUE_TEXT: Color get() = themed(Color(0xFF222222))
+private val CLUE_TEXT_FILLED: Color get() = themed(Color.White)
 
 /**
  * Compose Canvas renderer for Picto Link (puzzle type 27), the analog of

@@ -13,8 +13,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.UnequalSudokuDraft
+import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_TINTS = listOf(Color(0xFFC9B8CF), Color(0xFFF5F2F6))
+private val MINI_TINTS get() = listOf(Color(0xFFC9B8CF), themed(Color(0xFFF5F2F6)))
 private val MINI_INK = Color(0xFF3A2430)
 private val PROBLEM_TINT = Color(0x33D32F2F)
 
@@ -37,7 +38,7 @@ fun UnequalSudokuMiniBoard(
         val square = slot - 2 * inset
         drawBoxPlates(draft.dims, slot, MINI_TINTS)
         val paint = android.graphics.Paint().apply {
-            color = Color.Black.toArgb()
+            color = themed(Color.Black).toArgb()
             textSize = square * 0.7f
             textAlign = android.graphics.Paint.Align.CENTER
             isAntiAlias = true
@@ -45,7 +46,7 @@ fun UnequalSudokuMiniBoard(
         val fm = paint.fontMetrics
         for (r in 0 until n) for (c in 0 until n) {
             val topLeft = Offset(c * slot + inset, r * slot + inset)
-            drawRect(Color.White, topLeft, Size(square, square))
+            drawRect(themed(Color.White), topLeft, Size(square, square))
             drawRect(MINI_INK, topLeft, Size(square, square), style = Stroke(0.5.dp.toPx()))
             val v = draft.givens["$c,$r"] ?: 0
             if (v in 1..n) {

@@ -16,12 +16,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.ShakashakaEngine
+import com.puzzleplatform.player.ui.theme.themed
 
 // Colors match the web ShakashakaBoard: near-black clue cells and triangles on white.
-private val WHITE_BG = Color.White
-private val BLACK_FILL = Color(0xFF222222)
-private val LINE_COLOR = Color(0xFF333333)
-private val MARK_COLOR = Color(0xFF666666)
+private val WHITE_BG: Color get() = themed(Color.White)
+private val BLACK_FILL: Color get() = themed(Color(0xFF222222))
+private val LINE_COLOR: Color get() = themed(Color(0xFF333333))
+private val MARK_COLOR: Color get() = themed(Color(0xFF666666))
 
 /**
  * Compose Canvas renderer for Shakashaka (puzzle type 11), the analog of
@@ -155,7 +156,7 @@ private fun trianglePath(state: Int, x: Float, y: Float, size: Float): Path {
 /** Draw a white clue number centered in black cell (col, row). */
 private fun DrawScope.drawClue(value: Int, col: Int, row: Int, cell: Float) {
     val paint = android.graphics.Paint().apply {
-        this.color = Color.White.toArgb()
+        this.color = themed(Color.White).toArgb()
         this.textSize = cell * 0.5f
         this.textAlign = android.graphics.Paint.Align.CENTER
         this.isAntiAlias = true

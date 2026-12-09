@@ -14,14 +14,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.CountryRoadEngine
+import com.puzzleplatform.player.ui.theme.themed
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 
-private val LINE_THIN = Color(0xFF555555)
-private val LINE_THICK = Color.Black
-private val MARK = Color(0xFF888888)
-private val LOOP = Color(0xFF333333)
+private val LINE_THIN: Color get() = themed(Color(0xFF555555))
+private val LINE_THICK: Color get() = themed(Color.Black)
+private val MARK: Color get() = themed(Color(0xFF888888))
+private val LOOP: Color get() = themed(Color(0xFF333333))
 private val ERROR = Color(0xFFD32F2F)
 private val BAD_ROOM = Color(0xFFFDE0E0)
-private val SELECT_FILL = Color(0xFFFFF3C4)
+private val SELECT_FILL: Color get() = themed(Color(0xFFFFF3C4))
 
 /**
  * Compose Canvas renderer for Country Road (puzzle type 41), the analog of
@@ -80,7 +82,7 @@ fun CountryRoadBoard(
         onDrawEnd = if (editing) null else { { drag.end() } },
     ) { cell ->
         val values = valuesState.value
-        drawRect(Color.White, Offset.Zero, Size(cols * cell, rows * cell))
+        drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         if (broken != null && broken.rooms.isNotEmpty()) {
             for (r in 0 until rows) for (c in 0 until cols) {
                 if (roomIds[r][c] in broken.rooms) drawRect(BAD_ROOM, Offset(c * cell, r * cell), Size(cell, cell))
@@ -107,7 +109,7 @@ fun CountryRoadBoard(
             if (n <= 0) continue
             val bad = broken?.numbers?.contains(r to c) == true
             val paint = android.graphics.Paint().apply {
-                color = (if (bad) ERROR else Color.Black).toArgb()
+                color = (if (bad) ERROR else themed(Color.Black)).toArgb()
                 textSize = cell * 0.42f
                 isAntiAlias = true
                 isFakeBoldText = bad
@@ -132,13 +134,13 @@ fun CountryRoadBoard(
         val loopW = cell * 0.12f
         for (r in 0 until rows) for (c in 0 until cols - 1) {
             if (values[CountryRoadEngine.hKey(r, c)] == 1) {
-                drawLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
+                drawPlayerLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 1.5f) * cell, (r + 0.5f) * cell),
                     strokeWidth = loopW, cap = StrokeCap.Round)
             }
         }
         for (r in 0 until rows - 1) for (c in 0 until cols) {
             if (values[CountryRoadEngine.vKey(r, c)] == 1) {
-                drawLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 0.5f) * cell, (r + 1.5f) * cell),
+                drawPlayerLine(LOOP, Offset((c + 0.5f) * cell, (r + 0.5f) * cell), Offset((c + 0.5f) * cell, (r + 1.5f) * cell),
                     strokeWidth = loopW, cap = StrokeCap.Round)
             }
         }
