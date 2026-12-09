@@ -1,6 +1,7 @@
 package com.puzzleplatform.player.ui.theme
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -80,7 +81,7 @@ private fun BoardPalette.of(role: Role): Color = when (role) {
  * snapshot state, so boards redraw when the theme changes.
  */
 fun themed(color: Color): Color {
-    val theme = Cosmetics.choice.theme
+    val theme = Cosmetics.boardTheme
     if (theme == "classic") return color
     val palette = PALETTES[theme] ?: return color
     val role = ROLE_OF[color.copy(alpha = 1f).toArgb()] ?: return color
@@ -142,7 +143,7 @@ fun DrawScope.drawPlayerLine(
         drawLine(color, start, end, strokeWidth, cap = cap)
         return
     }
-    val palette = PALETTES[Cosmetics.choice.theme] ?: PALETTES.getValue("classic")
+    val palette = PALETTES[Cosmetics.boardTheme] ?: PALETTES.getValue("classic")
     val c = when {
         style.ink -> palette.ink
         style.soft -> palette.soft
@@ -162,7 +163,18 @@ data class CosmeticChoice(
     val frame: String = "none",
     /** A title id from the API's catalog; "none" for no title. */
     val title: String = "none",
-)
+    /** The theme boards use while the device is in dark mode, or [SAME_THEME] for [theme]. */
+    val darkTheme: String = SAME_THEME,
+) {
+    /** The theme boards use, given whether the device is in dark mode. */
+    fun boardTheme(systemDark: Boolean): String = if (systemDark && darkTheme != SAME_THEME) darkTheme else theme
+}
+
+/** [CosmeticChoice.darkTheme] for "keep the day theme in dark mode". */
+const val SAME_THEME = "same"
+
+/** The themes offered for dark mode: those drawn on a dark board. */
+val DARK_THEMES = listOf("midnight", "blueprint", "chalkboard")
 
 /** The player's choice, saved in SharedPreferences and held as snapshot state. */
 object Cosmetics {
@@ -171,16 +183,25 @@ object Cosmetics {
     var choice by mutableStateOf(CosmeticChoice())
         private set
 
+    /** Whether the device is in dark mode; kept up to date by PuzzlePlayerTheme. */
+    var systemDark by mutableStateOf(false)
+
+    /** The theme boards draw in now. Reads snapshot state, so boards redraw on a change. */
+    val boardTheme: String get() = choice.boardTheme(systemDark)
+
     private var context: Context? = null
 
     fun init(context: Context) {
         this.context = context.applicationContext
+        systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         choice = CosmeticChoice(
             theme = p.getString("theme", null)?.takeIf { it in PALETTES } ?: "classic",
             line = p.getString("line", null)?.takeIf { it in LINE_STYLES } ?: "classic",
             frame = p.getString("frame", null)?.takeIf { it in FRAME_COLORS } ?: "none",
             title = p.getString("title", null) ?: "none",
+            darkTheme = p.getString("darkTheme", null)?.takeIf { it in DARK_THEMES } ?: SAME_THEME,
         )
     }
 
@@ -191,6 +212,7 @@ object Cosmetics {
             ?.putString("line", next.line)
             ?.putString("frame", next.frame)
             ?.putString("title", next.title)
+            ?.putString("darkTheme", next.darkTheme)
             ?.apply()
     }
 
@@ -202,6 +224,7 @@ object Cosmetics {
             line = if (ok("line", choice.line)) choice.line else "classic",
             frame = if (ok("frame", choice.frame)) choice.frame else "none",
             title = if (ok("title", choice.title)) choice.title else "none",
+            darkTheme = if (ok("theme", choice.darkTheme)) choice.darkTheme else SAME_THEME,
         )
         if (fixed != choice) save(fixed)
     }

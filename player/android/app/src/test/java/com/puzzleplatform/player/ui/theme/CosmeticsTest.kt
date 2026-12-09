@@ -7,7 +7,10 @@ import org.junit.Test
 
 class CosmeticsTest {
     @After
-    fun reset() = Cosmetics.save(CosmeticChoice())
+    fun reset() {
+        Cosmetics.save(CosmeticChoice())
+        Cosmetics.systemDark = false
+    }
 
     @Test
     fun classicLeavesColorsAlone() {
@@ -42,5 +45,23 @@ class CosmeticsTest {
         Cosmetics.save(CosmeticChoice(theme = "midnight", line = "neon", frame = "gold", title = "novice"))
         Cosmetics.dropLocked(mapOf("theme" to setOf("classic", "midnight"), "line" to setOf("classic"), "frame" to setOf("none", "gold"), "title" to setOf("none")))
         assertEquals(CosmeticChoice(theme = "midnight", line = "classic", frame = "gold", title = "none"), Cosmetics.choice)
+    }
+
+    @Test
+    fun darkModeThemeAppliesOnlyWhileDeviceIsDark() {
+        Cosmetics.save(CosmeticChoice(theme = "sakura", darkTheme = "midnight"))
+        Cosmetics.systemDark = false
+        assertEquals(PALETTES.getValue("sakura").paper, themed(Color.White))
+        Cosmetics.systemDark = true
+        assertEquals(PALETTES.getValue("midnight").paper, themed(Color.White))
+        Cosmetics.save(Cosmetics.choice.copy(darkTheme = SAME_THEME))
+        assertEquals(PALETTES.getValue("sakura").paper, themed(Color.White))
+    }
+
+    @Test
+    fun dropLockedResetsLockedDarkTheme() {
+        Cosmetics.save(CosmeticChoice(darkTheme = "chalkboard"))
+        Cosmetics.dropLocked(mapOf("theme" to setOf("classic", "midnight")))
+        assertEquals(SAME_THEME, Cosmetics.choice.darkTheme)
     }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PuzzleDefinition, PuzzleRenderer } from "../types/puzzle";
-import { boardThemeCss, loadCosmetics, onCosmeticsChange } from "../cosmetics";
+import { boardThemeCss, boardThemeOf, loadCosmetics, onCosmeticsChange } from "../cosmetics";
 
 const rendererRegistry = new Map<number, PuzzleRenderer>();
 
@@ -46,11 +46,11 @@ export default function PuzzleBoard({ puzzle, initialAnswer, restoreValues, onVa
 
 /** Applies the player's board theme and line style (cosmetics.ts) to the board inside. */
 export function BoardThemeFrame({ children }: { children: React.ReactNode }) {
-  const [choice, setChoice] = useState(loadCosmetics);
-  useEffect(() => onCosmeticsChange(() => setChoice(loadCosmetics())), []);
-  const css = boardThemeCss(choice.theme, choice.line);
+  const [{ choice, theme }, setState] = useState(() => ({ choice: loadCosmetics(), theme: boardThemeOf(loadCosmetics()) }));
+  useEffect(() => onCosmeticsChange(() => setState({ choice: loadCosmetics(), theme: boardThemeOf(loadCosmetics()) })), []);
+  const css = boardThemeCss(theme, choice.line);
   return (
-    <div className={`board-theme theme-${choice.theme} line-${choice.line}`}>
+    <div className={`board-theme theme-${theme} line-${choice.line}`}>
       {css && <style>{css}</style>}
       {children}
     </div>

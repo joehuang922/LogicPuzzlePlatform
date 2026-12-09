@@ -36,9 +36,11 @@ import com.puzzleplatform.player.data.model.CosmeticView
 import com.puzzleplatform.player.data.model.PlayerXp
 import com.puzzleplatform.player.ui.theme.BoardPalette
 import com.puzzleplatform.player.ui.theme.Cosmetics
+import com.puzzleplatform.player.ui.theme.DARK_THEMES
 import com.puzzleplatform.player.ui.theme.FRAME_COLORS
 import com.puzzleplatform.player.ui.theme.LINE_STYLES
 import com.puzzleplatform.player.ui.theme.PALETTES
+import com.puzzleplatform.player.ui.theme.SAME_THEME
 
 private val ACCENT = Color(0xFF7E57C2)
 
@@ -170,6 +172,30 @@ fun CosmeticsPanel(xp: PlayerXp) {
                     val p = PALETTES[t.id] ?: PALETTES.getValue("classic")
                     Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) { themePreview(p) }
                 }
+            }
+        }
+
+        Text("In dark mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            "Switch boards to a dark theme while your phone is in dark mode.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(
+                selected = choice.darkTheme == SAME_THEME,
+                onClick = { Cosmetics.save(choice.copy(darkTheme = SAME_THEME)) },
+                label = { Text("Keep my theme", style = MaterialTheme.typography.labelMedium) },
+            )
+            for (t in of("theme").filter { it.id in DARK_THEMES }) {
+                FilterChip(
+                    selected = choice.darkTheme == t.id,
+                    enabled = t.unlocked,
+                    onClick = { Cosmetics.save(choice.copy(darkTheme = t.id)) },
+                    label = {
+                        Text(if (t.unlocked) t.name else "🔒 ${t.name} · ${t.requirement}", style = MaterialTheme.typography.labelMedium)
+                    },
+                )
             }
         }
 

@@ -126,9 +126,16 @@ export interface CosmeticChoice {
   frame: FrameId;
   /** A title id from the API's catalog; "none" for no title. */
   title: string;
+  /** The theme boards use while the device is in dark mode, or "same" for `theme`. */
+  darkTheme: ThemeId | typeof SAME_THEME;
 }
 
-const DEFAULT_CHOICE: CosmeticChoice = { theme: "classic", line: "classic", frame: "none", title: "none" };
+export const SAME_THEME = "same";
+
+/** The themes offered for dark mode: those drawn on a dark board. */
+export const DARK_THEMES: ThemeId[] = ["midnight", "blueprint", "chalkboard"];
+
+const DEFAULT_CHOICE: CosmeticChoice = { theme: "classic", line: "classic", frame: "none", title: "none", darkTheme: SAME_THEME };
 const STORAGE_KEY = "cosmetics";
 const listeners = new Set<() => void>();
 
@@ -150,6 +157,7 @@ function readStoredCosmetics(): CosmeticChoice {
       line: saved.line && saved.line in LINE_STYLES ? saved.line : DEFAULT_CHOICE.line,
       frame: saved.frame && saved.frame in FRAME_COLORS ? saved.frame : DEFAULT_CHOICE.frame,
       title: typeof saved.title === "string" ? saved.title : DEFAULT_CHOICE.title,
+      darkTheme: saved.darkTheme && DARK_THEMES.includes(saved.darkTheme as ThemeId) ? saved.darkTheme : SAME_THEME,
     };
   } catch {
     return DEFAULT_CHOICE;
@@ -166,7 +174,39 @@ export function saveCosmetics(choice: CosmeticChoice) {
   listeners.forEach((l) => l());
 }
 
+/** Also called when the device switches between light and dark mode. */
 export function onCosmeticsChange(listener: () => void): () => void {
+  watchDarkMode();
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+// --- Dark mode -------------------------------------------------------------
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+let darkMedia: MediaQueryList | null | undefined;
+
+function darkModeQuery(): MediaQueryList | null {
+  if (darkMedia === undefined) {
+    darkMedia = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(DARK_QUERY) : null;
+  }
+  return darkMedia;
+}
+
+let watching = false;
+function watchDarkMode() {
+  const media = darkModeQuery();
+  if (watching || !media) return;
+  watching = true;
+  media.addEventListener?.("change", () => listeners.forEach((l) => l()));
+}
+
+/** Whether the device is in dark mode. */
+export function systemDark(): boolean {
+  return darkModeQuery()?.matches ?? false;
+}
+
+/** The theme boards draw in, given whether the device is in dark mode. */
+export function boardThemeOf(choice: CosmeticChoice, dark: boolean = systemDark()): ThemeId {
+  return dark && choice.darkTheme !== SAME_THEME ? choice.darkTheme : choice.theme;
 }

@@ -1,8 +1,8 @@
 package com.puzzleplatform.player.ui.board
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -82,9 +82,9 @@ fun PicturesqueMazeBoard(
     val path = remember(board, userValues) { PicturesqueMazeEngine.path(board, userValues) }
     val drawn = path.size > 1
     val route = remember(board, showRoute) { if (showRoute) PicturesqueMazeEngine.solve(board).route else null }
-    // The opening triangles sit outside the paper, on the screen background: white on a
-    // dark theme so they stay visible.
-    val markerColor = if (isSystemInDarkTheme()) themed(Color.White) else WALL
+    // The opening triangles sit outside the paper, on the screen background, so they take
+    // the screen's text color, not the board theme's.
+    val markerColor = MaterialTheme.colorScheme.onBackground
 
     Column(
         modifier = modifier,

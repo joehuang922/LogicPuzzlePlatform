@@ -3,6 +3,7 @@ import { CosmeticView, PlayerXp } from "../api/client";
 import {
   BoardPalette,
   CosmeticChoice,
+  DARK_THEMES,
   FRAME_COLORS,
   FrameId,
   LINE_STYLES,
@@ -10,6 +11,7 @@ import {
   loadCosmetics,
   onCosmeticsChange,
   PALETTES,
+  SAME_THEME,
   saveCosmetics,
   ThemeId,
 } from "../cosmetics";
@@ -36,6 +38,7 @@ export function dropLockedChoices(cosmetics: CosmeticView[]) {
     line: ok("line", choice.line) ? choice.line : "classic",
     frame: ok("frame", choice.frame) ? choice.frame : "none",
     title: ok("title", choice.title) ? choice.title : "none",
+    darkTheme: choice.darkTheme !== SAME_THEME && !ok("theme", choice.darkTheme) ? SAME_THEME : choice.darkTheme,
   };
   if (JSON.stringify(fixed) !== JSON.stringify(choice)) saveCosmetics(fixed);
 }
@@ -149,6 +152,32 @@ function Tile({ item, selected, onSelect, children }: {
   );
 }
 
+function Chip({ label, requirement, selected, unlocked, onSelect }: {
+  label: string;
+  requirement?: string;
+  selected: boolean;
+  unlocked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={!unlocked}
+      aria-pressed={selected}
+      onClick={onSelect}
+      title={unlocked ? undefined : `Unlocks at: ${requirement}`}
+      style={{
+        padding: "0.3rem 0.8rem", borderRadius: 999, font: "inherit", fontSize: "0.85rem",
+        border: `2px solid ${selected ? ACCENT : "#ddd"}`, background: selected ? "#f3eefb" : "#fff",
+        color: unlocked ? "#222" : "#999", cursor: unlocked ? "pointer" : "not-allowed",
+      }}
+    >
+      {unlocked ? "" : "🔒 "}{label}
+      {!unlocked && <span style={{ fontSize: "0.75rem" }}> · {requirement}</span>}
+    </button>
+  );
+}
+
 const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "0.6rem", marginBottom: "1.5rem" };
 
 export default function CosmeticsPanel({ xp, error }: { xp: PlayerXp | null; error: string | null }) {
@@ -178,6 +207,22 @@ export default function CosmeticsPanel({ xp, error }: { xp: PlayerXp | null; err
         ))}
       </div>
 
+      <h3 style={{ marginBottom: "0.25rem" }}>In dark mode</h3>
+      <p style={{ color: "#666", fontSize: "0.85rem", marginTop: 0 }}>Switch boards to a dark theme while your device is in dark mode.</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1.5rem" }}>
+        <Chip label="Keep my theme" selected={choice.darkTheme === SAME_THEME} unlocked onSelect={() => set({ darkTheme: SAME_THEME })} />
+        {of("theme").filter((t) => DARK_THEMES.includes(t.id as ThemeId)).map((t) => (
+          <Chip
+            key={t.id}
+            label={t.name}
+            requirement={t.requirement}
+            selected={choice.darkTheme === t.id}
+            unlocked={t.unlocked}
+            onSelect={() => set({ darkTheme: t.id as ThemeId })}
+          />
+        ))}
+      </div>
+
       <h2>Line style</h2>
       <p style={{ color: "#666", fontSize: "0.85rem", marginTop: "-0.5rem" }}>For loop and path puzzles: Masyu, Slitherlink, Country Road, Number Link and others.</p>
       <div style={grid}>
@@ -201,27 +246,16 @@ export default function CosmeticsPanel({ xp, error }: { xp: PlayerXp | null; err
 
       <h2>Title</h2>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1.5rem" }}>
-        {titles.map((t) => {
-          const selected = choice.title === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              disabled={!t.unlocked}
-              aria-pressed={selected}
-              onClick={() => set({ title: t.id })}
-              title={t.unlocked ? undefined : `Unlocks at: ${t.requirement}`}
-              style={{
-                padding: "0.3rem 0.8rem", borderRadius: 999, font: "inherit", fontSize: "0.85rem",
-                border: `2px solid ${selected ? ACCENT : "#ddd"}`, background: selected ? "#f3eefb" : "#fff",
-                color: t.unlocked ? "#222" : "#999", cursor: t.unlocked ? "pointer" : "not-allowed",
-              }}
-            >
-              {t.unlocked ? "" : "🔒 "}{t.name}
-              {!t.unlocked && <span style={{ fontSize: "0.75rem" }}> · {t.requirement}</span>}
-            </button>
-          );
-        })}
+        {titles.map((t) => (
+          <Chip
+            key={t.id}
+            label={t.name}
+            requirement={t.requirement}
+            selected={choice.title === t.id}
+            unlocked={t.unlocked}
+            onSelect={() => set({ title: t.id })}
+          />
+        ))}
       </div>
       {find("title", choice.title) === undefined && choice.title !== "none" && (
         <p style={{ color: "#888", fontSize: "0.85rem" }}>Your saved title isn't available any more.</p>
