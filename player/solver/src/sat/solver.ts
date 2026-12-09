@@ -112,21 +112,26 @@ export class SatSolver {
   newVars(count: number): number {
     const first = this.nVars;
     const n = this.nVars + count;
-    const grow = <T extends Int8Array | Int32Array | Float64Array | Uint8Array>(a: T, size: number, fill = 0): T => {
-      const b = new (a.constructor as { new (n: number): T })(size);
-      b.set(a);
-      if (fill) b.fill(fill as never, a.length);
-      return b;
-    };
-    this.val = grow(this.val, 2 * n);
-    this.level = grow(this.level, n);
-    this.reason = grow(this.reason, n, -1);
-    this.activity = grow(this.activity, n);
-    this.phase = grow(this.phase, n);
-    this.seen = grow(this.seen, n);
-    this.heapPos = grow(this.heapPos, n, -1);
-    this.trail = grow(this.trail, n);
-    this.watchSize = grow(this.watchSize, 2 * n);
+    // Per-variable arrays grow by doubling: encodings add variables one at a time (a
+    // 25x25 Number Link has ~20k), and regrowing every array per call was quadratic.
+    if (n > this.reason.length) {
+      const cap = Math.max(n, 2 * this.reason.length, 64);
+      const grow = <T extends Int8Array | Int32Array | Float64Array | Uint8Array>(a: T, size: number, fill = 0): T => {
+        const b = new (a.constructor as { new (n: number): T })(size);
+        b.set(a);
+        if (fill) b.fill(fill as never, a.length);
+        return b;
+      };
+      this.val = grow(this.val, 2 * cap);
+      this.level = grow(this.level, cap);
+      this.reason = grow(this.reason, cap, -1);
+      this.activity = grow(this.activity, cap);
+      this.phase = grow(this.phase, cap);
+      this.seen = grow(this.seen, cap);
+      this.heapPos = grow(this.heapPos, cap, -1);
+      this.trail = grow(this.trail, cap);
+      this.watchSize = grow(this.watchSize, 2 * cap);
+    }
     for (let v = first; v < n; v++) {
       this.watches.push(new Int32Array(8), new Int32Array(8));
     }
@@ -604,7 +609,9 @@ export function exactly(solver: SatSolver, lits: number[], k: number): boolean {
     const pick: number[] = [];
     const rec = (start: number): boolean => {
       if (pick.length === size) return f(pick);
-      for (let i = start; i < n; i++) {
+      // Stop where too few literals remain to fill the subset: unpruned, "at least 1 of
+      // 27" walked all 2^27 partial subsets (a 25x25 Number Link's colour clauses).
+      for (let i = start; i <= n - (size - pick.length); i++) {
         pick.push(lits[i]);
         if (!rec(i + 1)) return false;
         pick.pop();

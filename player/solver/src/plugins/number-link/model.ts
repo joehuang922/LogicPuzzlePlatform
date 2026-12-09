@@ -86,7 +86,12 @@ export class NumberLinkModel implements ConstraintModel<NumberLinkSolution> {
     private readonly dead: boolean
   ) {}
 
-  static fromCanon(canon: NumberLinkCanon): NumberLinkModel {
+  /**
+   * `probeUntil` (a `Date.now()` instant) stops the root probing early, keeping what it
+   * has deduced so far: probing only narrows the search, and on a 25x25 with 27 pairs it
+   * alone ran ~10 s (more on Lambda), past the gate's whole budget.
+   */
+  static fromCanon(canon: NumberLinkCanon, probeUntil?: number): NumberLinkModel {
     const spec = buildSpec(canon);
     const { lat, words } = spec;
     const state = new Int8Array(lat.edgeCount).fill(UNDECIDED);
@@ -98,7 +103,7 @@ export class NumberLinkModel implements ConstraintModel<NumberLinkSolution> {
     }
     const m = new NumberLinkModel(spec, state, colours, Paths.create(lat.nodeCount), spec.malformed);
     if (m.dead) return m;
-    return m.run([], Array.from({ length: lat.nodeCount }, (_, x) => x)).probe();
+    return m.run([], Array.from({ length: lat.nodeCount }, (_, x) => x)).probe(probeUntil);
   }
 
   isDead(): boolean {
@@ -310,14 +315,15 @@ export class NumberLinkModel implements ConstraintModel<NumberLinkSolution> {
     }
   }
 
-  /** Failed-literal probing over undecided edges, to a fixpoint. */
-  private probe(): NumberLinkModel {
+  /** Failed-literal probing over undecided edges, to a fixpoint or until `until`. */
+  private probe(until?: number): NumberLinkModel {
     if (this.dead) return this;
     let m: NumberLinkModel = this;
     for (let changed = true; changed; ) {
       changed = false;
       for (let e = 0; e < m.state.length; e++) {
         if (m.state[e] !== UNDECIDED) continue;
+        if (until !== undefined && Date.now() >= until) return m;
         for (const v of [ON, OFF]) {
           if (m.withEdge(e, v).dead) {
             m = m.withEdge(e, v === ON ? OFF : ON);

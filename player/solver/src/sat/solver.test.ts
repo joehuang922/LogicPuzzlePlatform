@@ -137,6 +137,29 @@ describe("SatSolver", () => {
     }
   });
 
+  it("encodes exactly-1 of many literals without enumerating every subset", () => {
+    // "At least 1 of 40" is one clause; unpruned, the subset walk took 2^40 steps.
+    const s = new SatSolver();
+    s.newVars(40);
+    const t = Date.now();
+    exactly(s, Array.from({ length: 40 }, (_, v) => lit(v)), 1);
+    expect(Date.now() - t).toBeLessThan(1_000);
+    expect(s.solve()).toBe(true);
+    expect(Array.from({ length: 40 }, (_, v) => s.value(v)).filter(Boolean).length).toBe(1);
+  });
+
+  it("adds variables one at a time in linear time", () => {
+    const s = new SatSolver();
+    const t = Date.now();
+    for (let v = 0; v < 50_000; v++) s.newVars(1);
+    expect(Date.now() - t).toBeLessThan(2_000);
+    expect(s.varCount).toBe(50_000);
+    s.addClause([lit(49_999, true)]);
+    s.addClause([lit(0), lit(49_999)]);
+    expect(s.solve()).toBe(true);
+    expect(s.value(0)).toBe(true);
+  });
+
   it("throws the budget error past its deadline", () => {
     const s = new SatSolver();
     const P = 11;

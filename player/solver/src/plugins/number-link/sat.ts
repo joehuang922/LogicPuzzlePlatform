@@ -26,7 +26,10 @@ export function classifyNumberLink(
   budget?: SearchBudget,
   satOptions?: SatOptions
 ): { verdict: Verdict; solution: NumberLinkSolution | null } {
-  const facts = NumberLinkModel.fromCanon(canon).rootFacts();
+  // Root probing gets at most half the budget; the SAT search needs the rest.
+  const deadline = budget?.deadline;
+  const probeUntil = deadline === undefined ? undefined : Date.now() + Math.max(0, deadline - Date.now()) / 2;
+  const facts = NumberLinkModel.fromCanon(canon, probeUntil).rootFacts();
   if (facts.dead) return { verdict: "none", solution: null };
   const { lattice: lat, edges, ends } = facts;
   const solver = new SatSolver(satOptions);
@@ -113,11 +116,11 @@ export function classifyNumberLink(
   }
   if (!ok) return { verdict: "none", solution: null };
 
-  const deadline = budget?.deadline;
   const state = new Int8Array(lat.edgeCount);
   /** Solve until a loop-free model (true) or none (false), cutting loops on the way. */
   const solveLoopFree = (): boolean => {
     for (;;) {
+      if (deadline !== undefined && Date.now() >= deadline) throw new SearchBudgetExceeded(solver.conflicts);
       if (!solver.solve(deadline)) return false;
       for (let e = 0; e < lat.edgeCount; e++) state[e] = edgeVar[e] >= 0 ? (solver.value(edgeVar[e]) ? ON : OFF) : edges[e];
       const loops = closedLoops(lat, state, endpoint);
