@@ -1,0 +1,16 @@
+{
+  "width": 6,
+  "height": 6,
+  "triangles": [
+    [0, 3],
+    [2, 0],
+    [2, 2],
+    [4, 2]
+  ],
+  "circles": [
+    {"dr": 4, "dc": 9, "color": 1},
+    {"dr": 7, "dc": 8, "color": 2},
+    {"dr": 10, "dc": 1, "color": 0},
+    {"dr": 10, "dc": 10, "color": 1}
+  ]
+}

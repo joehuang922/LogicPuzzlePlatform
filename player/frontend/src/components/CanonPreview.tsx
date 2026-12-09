@@ -53,7 +53,8 @@ import TetroChainKBoard from "./TetroChainKBoard";
 import ChainBlockBoard from "./ChainBlockBoard";
 import NikuzukeBoard from "./NikuzukeBoard";
 import HeyamaruBoard from "./HeyamaruBoard";
-import { NurimazeCanon, DoubleChocoCanon, SlitherlinkCanon, NonogramCanon, MasyuCanon, PencilsCanon, NuritwinCanon, SlalomCanon, ShakashakaCanon, KakuroCanon, YajilinCanon, FillominoCanon, LitsCanon, ChocoBananaCanon, NumberLinkCanon, AkariCanon, HellGolfCanon, TentaishowCanon, HeyawakeCanon, ShikakuCanon, NorinoriCanon, NurikabeCanon, RippleEffectCanon, HitoriCanon, PictoLinkCanon, KuralinCanon, UnequalSudokuCanon, ZigzagSudokuCanon, ChainSudokuCanon, CornerChainCanon, SinkaminoCanon, BalanceLinkCanon, LRingCanon, PerfectLRingCanon, MannequinGate2Canon, HashiCanon, SkeletonPuzzleCanon, ZebraRopeCanon, WhimsicalKnightCanon, OminoTreeCanon, MinusRoomCanon, TilePaintCanon, CountryRoadCanon, PicturesqueMazeCanon, IrregularNonogramCanon, YajilixCanon, MajorityYajilixCanon, HalfFullPaintCanon, MelonPieCanon, TetroChainKCanon, ChainBlockCanon, NikuzukeCanon, HeyamaruCanon } from "../types/canon";
+import ThreeWayRoadBoard from "./ThreeWayRoadBoard";
+import { NurimazeCanon, DoubleChocoCanon, SlitherlinkCanon, NonogramCanon, MasyuCanon, PencilsCanon, NuritwinCanon, SlalomCanon, ShakashakaCanon, KakuroCanon, YajilinCanon, FillominoCanon, LitsCanon, ChocoBananaCanon, NumberLinkCanon, AkariCanon, HellGolfCanon, TentaishowCanon, HeyawakeCanon, ShikakuCanon, NorinoriCanon, NurikabeCanon, RippleEffectCanon, HitoriCanon, PictoLinkCanon, KuralinCanon, UnequalSudokuCanon, ZigzagSudokuCanon, ChainSudokuCanon, CornerChainCanon, SinkaminoCanon, BalanceLinkCanon, LRingCanon, PerfectLRingCanon, MannequinGate2Canon, HashiCanon, SkeletonPuzzleCanon, ZebraRopeCanon, WhimsicalKnightCanon, OminoTreeCanon, MinusRoomCanon, TilePaintCanon, CountryRoadCanon, PicturesqueMazeCanon, IrregularNonogramCanon, YajilixCanon, MajorityYajilixCanon, HalfFullPaintCanon, MelonPieCanon, TetroChainKCanon, ChainBlockCanon, NikuzukeCanon, HeyamaruCanon, ThreeWayRoadCanon } from "../types/canon";
 
 export default function CanonPreview({
   puzzleType,
@@ -242,6 +243,9 @@ export default function CanonPreview({
   }
   if (puzzleType === 55 && typeof parsed.width === "number" && typeof parsed.height === "number" && Array.isArray(parsed.rooms)) {
     return <HeyamaruBoard canon={parsed as unknown as HeyamaruCanon} readonly />;
+  }
+  if (puzzleType === 56 && parsed.width && parsed.height && Array.isArray(parsed.triangles) && Array.isArray(parsed.circles)) {
+    return <ThreeWayRoadBoard canon={parsed as unknown as ThreeWayRoadCanon} readonly />;
   }
   return <p style={{ color: "#666", fontSize: "0.85rem" }}>No preview available for this puzzle type.</p>;
 }

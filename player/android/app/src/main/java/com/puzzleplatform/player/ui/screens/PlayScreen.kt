@@ -116,6 +116,7 @@ import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
 import com.puzzleplatform.player.ui.board.MelonPieBoard
 import com.puzzleplatform.player.ui.board.TetroChainKBoard
+import com.puzzleplatform.player.ui.board.ThreeWayRoadBoard
 import com.puzzleplatform.player.ui.board.ChainBlockBoard
 import com.puzzleplatform.player.ui.board.TilePaintBoard
 import com.puzzleplatform.player.ui.board.ZebraRopeBoard
@@ -840,6 +841,13 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onSetEdge = vm::setUserValue,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Three-way Road: a tap cycles unset -> shaded -> dot (shared cycle); ▽ cells take no input.
+                                56 -> ThreeWayRoadBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Tetro Chain K: a tap cycles unset -> shaded -> dot (shared cycle).

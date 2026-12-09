@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from numpy.typing import NDArray
 
 from puzzle_parsers.board_grid import BoardGrid
-from puzzle_parsers.ring_probe import RING_SUPPORT, fill_ratio, probe_ring
+from puzzle_parsers.ring_probe import RADII, RING_SUPPORT, fill_ratio, probe_ring
 
 # Inner-disk brightness / paper brightness thresholds for colour.
 BLACK_MAX = 0.40
@@ -34,8 +34,15 @@ class DetectedCircle:
     color: int  # 0 = white, 1 = black, 2 = gray
 
 
-def probe_lattice_circles(gray: NDArray, grid: BoardGrid) -> list[DetectedCircle]:
-    """Test every edge midpoint and interior corner of the grid for a circle."""
+def probe_lattice_circles(
+    gray: NDArray, grid: BoardGrid, *, radii: tuple[float, ...] = RADII, disk: float = 0.08
+) -> list[DetectedCircle]:
+    """Test every edge midpoint and interior corner of the grid for a circle.
+
+    ``radii`` and ``disk`` (the colour sample's half-size), as fractions of the pitch, are
+    the circles' print size: the defaults fit Kuralin's; Three-way Road's small circles
+    use ``ring_probe.SMALL_RADII`` and a 0.05 disk.
+    """
     pitch = min(grid.cell_w, grid.cell_h)
     circles: list[DetectedCircle] = []
     for dr in range(1, 2 * grid.rows):
@@ -43,10 +50,10 @@ def probe_lattice_circles(gray: NDArray, grid: BoardGrid) -> list[DetectedCircle
             if dr % 2 == 1 and dc % 2 == 1:
                 continue
             x0, y0 = grid.point(dr, dc)
-            ring = probe_ring(gray, x0, y0, pitch)
+            ring = probe_ring(gray, x0, y0, pitch, radii)
             if ring.support < RING_SUPPORT:
                 continue
-            ratio = fill_ratio(gray, ring.cx, ring.cy, pitch)
+            ratio = fill_ratio(gray, ring.cx, ring.cy, pitch, disk)
             circles.append(DetectedCircle(dr=dr, dc=dc, color=circle_color(ratio)))
     return circles
 

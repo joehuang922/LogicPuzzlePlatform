@@ -19,6 +19,9 @@ from numpy.typing import NDArray
 RING_SUPPORT = 0.75
 # Circle radii tried and the centre search window, as fractions of the pitch.
 RADII = (0.14, 0.16, 0.18, 0.20, 0.22)
+# For circles printed small (Three-way Road's, ~0.11 of the pitch). Not merged into RADII:
+# a small ring fits inside other types' marks and changes what they read.
+SMALL_RADII = (0.09, 0.10, 0.11, 0.12, 0.13)
 OFFSETS = np.linspace(-0.1, 0.1, 9)
 # A sample is ink when it is this much darker than the local paper.
 INK_CONTRAST = 45.0
@@ -29,6 +32,7 @@ class Ring:
     support: float  # best fraction of inked perimeter samples
     cx: float
     cy: float
+    r: float = 0.0  # radius (pixels) of the best ring
 
 
 def paper_level(gray: NDArray, cx: float, cy: float, pitch: float) -> float:
@@ -40,7 +44,9 @@ def paper_level(gray: NDArray, cx: float, cy: float, pitch: float) -> float:
     return float(np.percentile(patch, 85)) if patch.size else 255.0
 
 
-def probe_ring(gray: NDArray, x0: float, y0: float, pitch: float) -> Ring:
+def probe_ring(
+    gray: NDArray, x0: float, y0: float, pitch: float, radii: tuple[float, ...] = RADII
+) -> Ring:
     """Best ring near (x0, y0), searching the centre and radius together."""
     h, w = gray.shape
     dark_thr = paper_level(gray, x0, y0, pitch) - INK_CONTRAST
@@ -49,7 +55,7 @@ def probe_ring(gray: NDArray, x0: float, y0: float, pitch: float) -> Ring:
     cx = x0 + ox.ravel() * pitch
     cy = y0 + oy.ravel() * pitch
     best = Ring(0.0, x0, y0)
-    for f in RADII:
+    for f in radii:
         r = f * pitch
         n = max(24, int(2 * np.pi * r / 3))
         angles = 2 * np.pi * np.arange(n) / n
@@ -62,14 +68,18 @@ def probe_ring(gray: NDArray, x0: float, y0: float, pitch: float) -> Ring:
         support = np.where(counts > 0, dark.sum(axis=1) / np.maximum(counts, 1), 0.0)
         k = int(np.argmax(support))
         if support[k] > best.support:
-            best = Ring(float(support[k]), float(cx[k]), float(cy[k]))
+            best = Ring(float(support[k]), float(cx[k]), float(cy[k]), float(r))
     return best
 
 
-def fill_ratio(gray: NDArray, cx: float, cy: float, pitch: float) -> float:
-    """Inner-disk brightness over paper brightness: ~1 open, <0.4 solid black."""
+def fill_ratio(gray: NDArray, cx: float, cy: float, pitch: float, disk: float = 0.08) -> float:
+    """Inner-disk brightness over paper brightness: ~1 open, <0.4 solid black.
+
+    ``disk`` is the sampled square's half-size as a fraction of the pitch; it must stay
+    inside the circle's outline.
+    """
     h, w = gray.shape
-    r = max(2, int(pitch * 0.08))
+    r = max(2, int(pitch * disk))
     ci, cj = int(round(cy)), int(round(cx))
     disk = gray[max(0, ci - r):min(h, ci + r + 1), max(0, cj - r):min(w, cj + r + 1)]
     if not disk.size:

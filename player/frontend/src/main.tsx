@@ -58,6 +58,7 @@ import { tetroChainKRenderer } from "./renderers/tetroChainK";
 import { chainBlockRenderer } from "./renderers/chainBlock";
 import { nikuzukeRenderer } from "./renderers/nikuzuke";
 import { heyamaruRenderer } from "./renderers/heyamaru";
+import { threeWayRoadRenderer } from "./renderers/threeWayRoad";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -114,6 +115,7 @@ registerRenderer(tetroChainKRenderer);
 registerRenderer(chainBlockRenderer);
 registerRenderer(nikuzukeRenderer);
 registerRenderer(heyamaruRenderer);
+registerRenderer(threeWayRoadRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

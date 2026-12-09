@@ -412,6 +412,10 @@ fun AdminQuestionScreen(
                                 AuthoringType.TETRO_CHAIN_K ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "circles, and set its title. A red tile has no circles or a misplaced circle."
+                                AuthoringType.THREE_WAY_ROAD ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "triangles or circles, and set its title. A red tile has no clues, a " +
+                                        "misplaced clue or a triangle in a corner."
                                 AuthoringType.MELON_PIE ->
                                     "Tap a tile to review its photo and lattice side by side, fix mis-read " +
                                         "circles, and set its title. A red tile has no circles, a colour with an " +
@@ -768,6 +772,10 @@ private fun ReviewScreen(
                         "Compare the photo with the grid — pinch to zoom the photo. Tap an edge midpoint or " +
                             "corner to cycle its circle (none, white, gray, black). Add or remove a row or column " +
                             "at the edge."
+                    AuthoringType.THREE_WAY_ROAD ->
+                        "Compare the photo with the grid — pinch to zoom the photo. Tap a cell centre to toggle " +
+                            "its ▽; tap an edge midpoint or corner to cycle its circle (none, white, gray, black). " +
+                            "Add or remove a row or column at the edge."
                     AuthoringType.MELON_PIE ->
                         "Compare the photo with the lattice — pinch to zoom the photo. Tap a grid point to " +
                             "cycle its circle (none, white, gray, black). Add or remove a row or column at the edge."

@@ -128,3 +128,25 @@ describe("heyamaru canon (type 55)", () => {
     expect(() => validateCanon(55, board(5))).toThrow(/more than twice/);
   });
 });
+
+describe("three-way road canon (type 56)", () => {
+  const road = (name: string) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/three-way-road/${name}.canon.json`), "utf8"));
+
+  it("accepts the samples", () => {
+    for (const name of ["example", "1", "2", "3", "4", "5"]) {
+      expect(() => validateCanon(56, road(`board-three-way-road-${name}`))).not.toThrow();
+    }
+  });
+
+  it("rejects misplaced triangles and circles", () => {
+    const base = { width: 3, height: 3, triangles: [[1, 1]], circles: [{ dr: 2, dc: 2, color: 0 }] };
+    expect(() => validateCanon(56, base)).not.toThrow();
+    expect(() => validateCanon(56, { ...base, triangles: [[3, 0]] })).toThrow(/triangle at R4C1 is outside/);
+    expect(() => validateCanon(56, { ...base, triangles: [[1, 1], [1, 1]] })).toThrow(/two triangles at R2C2/);
+    expect(() => validateCanon(56, { ...base, circles: [{ dr: 3, dc: 3, color: 0 }] })).toThrow(/cell centre/);
+    expect(() => validateCanon(56, { ...base, circles: [{ dr: 6, dc: 2, color: 0 }] })).toThrow(/outside/);
+    expect(() => validateCanon(56, { ...base, circles: [...base.circles, { dr: 2, dc: 2, color: 1 }] })).toThrow(/two circles/);
+    expect(() => validateCanon(56, { ...base, triangles: undefined })).toThrow();
+  });
+});

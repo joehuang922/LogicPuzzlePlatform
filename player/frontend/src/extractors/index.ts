@@ -54,6 +54,7 @@ import { tetroChainKExtractor } from "./tetroChainK";
 import { chainBlockExtractor } from "./chainBlock";
 import { nikuzukeExtractor } from "./nikuzuke";
 import { heyamaruExtractor } from "./heyamaru";
+import { threeWayRoadExtractor } from "./threeWayRoad";
 
 const extractorRegistry = new Map<number, AnswerExtractor>();
 
@@ -116,6 +117,7 @@ registerExtractor(tetroChainKExtractor);
 registerExtractor(chainBlockExtractor);
 registerExtractor(nikuzukeExtractor);
 registerExtractor(heyamaruExtractor);
+registerExtractor(threeWayRoadExtractor);
 
 export function getExtractor(puzzleType: number): AnswerExtractor | undefined {
   return extractorRegistry.get(puzzleType);

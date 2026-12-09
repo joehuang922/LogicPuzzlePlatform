@@ -50,6 +50,7 @@ import com.puzzleplatform.player.ui.board.NurikabeMiniBoard
 import com.puzzleplatform.player.ui.board.ChainBlockMiniBoard
 import com.puzzleplatform.player.ui.board.NikuzukeMiniBoard
 import com.puzzleplatform.player.ui.board.HeyamaruMiniBoard
+import com.puzzleplatform.player.ui.board.ThreeWayRoadMiniBoard
 import com.puzzleplatform.player.ui.board.SinkaminoMiniBoard
 import com.puzzleplatform.player.ui.board.BalanceLinkMiniBoard
 import com.puzzleplatform.player.ui.board.LRingMiniBoard
@@ -436,6 +437,10 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(heyamaru = t(it.heyamaru)) } },
         )
+        AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadEditor(
+            draft = board.threeWayRoad,
+            onChange = { t -> onChange { it.copy(threeWayRoad = t(it.threeWayRoad)) } },
+        )
         AuthoringType.MELON_PIE -> MelonPieEditor(
             draft = board.melonPie,
             onChange = { t -> onChange { it.copy(melonPie = t(it.melonPie)) } },
@@ -537,6 +542,8 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.CHAIN_BLOCK -> ChainBlockMiniBoard(draft = board.chainBlock, hasProblems = hasProblems, size = size)
         AuthoringType.NIKUZUKE -> NikuzukeMiniBoard(draft = board.nikuzuke, hasProblems = hasProblems, size = size)
         AuthoringType.HEYAMARU -> HeyamaruMiniBoard(draft = board.heyamaru, hasProblems = hasProblems, size = size)
+        AuthoringType.THREE_WAY_ROAD ->
+            ThreeWayRoadMiniBoard(draft = board.threeWayRoad, hasProblems = hasProblems, size = size)
         AuthoringType.SINKAMINO -> SinkaminoMiniBoard(draft = board.sinkamino, hasProblems = hasProblems, size = size)
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)

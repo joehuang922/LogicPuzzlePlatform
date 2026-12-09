@@ -57,6 +57,7 @@ import TetroChainKEditor from "./TetroChainKEditor";
 import ChainBlockEditor from "./ChainBlockEditor";
 import NikuzukeEditor from "./NikuzukeEditor";
 import HeyamaruEditor from "./HeyamaruEditor";
+import ThreeWayRoadEditor from "./ThreeWayRoadEditor";
 
 // Puzzle types that have a visual board editor.
 export const EDITOR_TYPE_NAMES = [
@@ -67,7 +68,7 @@ export const EDITOR_TYPE_NAMES = [
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
-  "nikuzuke", "heyamaru",
+  "nikuzuke", "heyamaru", "three-way-road",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -143,6 +144,7 @@ function CanonEditor({
     case "chain-sudoku": return <ChainSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "nikuzuke": return <NikuzukeEditor initialJson={canonRepr} onChange={onChange} />;
     case "heyamaru": return <HeyamaruEditor initialJson={canonRepr} onChange={onChange} />;
+    case "three-way-road": return <ThreeWayRoadEditor initialJson={canonRepr} onChange={onChange} />;
     default: return null;
   }
 }

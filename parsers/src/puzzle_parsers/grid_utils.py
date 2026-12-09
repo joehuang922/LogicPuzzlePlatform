@@ -354,9 +354,14 @@ def _interior_within(gray: NDArray, box: NDArray) -> NDArray:
     (bx0, by0), (bx1, by1) = box.min(axis=0), box.max(axis=0)
     bw, bh = bx1 - bx0, by1 - by0
     tol = 0.01 * max(bw, bh)
+    # A board's inside fills most of a box that fits it. The floor is a fraction of the
+    # image, lowered to half the box for a small box: on a page of several boards
+    # (three-way road at 2000px: puzzle 1 over the wider puzzle 2) the box spans puzzle
+    # 1's rows and puzzle 2's columns, and puzzle 1's inside is 14% of the frame.
+    min_area = min(0.15 * h * w, 0.5 * float(bw) * float(bh))
     holes = [
         c for c, link in zip(contours, hierarchy[0])
-        if link[3] != -1 and cv2.contourArea(c) >= 0.15 * h * w
+        if link[3] != -1 and cv2.contourArea(c) >= min_area
     ]
     for contour in sorted(holes, key=cv2.contourArea, reverse=True)[:5]:
         quad = _corners_from_contour(contour)

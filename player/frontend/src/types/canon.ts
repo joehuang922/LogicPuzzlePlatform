@@ -872,6 +872,21 @@ export interface TetroChainKAnswer {
   states: number[][];
 }
 
+// Three-way Road (type 56). Tetro Chain K's circles plus ▽ cells; the white cells form a
+// connected road where a ▽ has 3 white neighbours and every other white cell 2.
+export interface ThreeWayRoadCanon {
+  width: number;
+  height: number;
+  // [row, col] cells holding a ▽ (always white)
+  triangles: [number, number][];
+  circles: HalfFullPaintCircle[];
+}
+
+export interface ThreeWayRoadAnswer {
+  // height x width; 0 unset, 1 shaded, 2 dot (marked white)
+  states: number[][];
+}
+
 // Chain Block (type 51). Black clue cells hold a number (the size of their block) or a
 // question mark (-1, size unknown); the player shades blocks chained through corners.
 export interface ChainBlockCanon {

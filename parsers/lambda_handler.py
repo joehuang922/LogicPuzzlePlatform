@@ -177,6 +177,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 55:
         from puzzle_parsers.heyamaru.parser import HeyamaruParser
         return HeyamaruParser(ocr_backend=ocr)
+    if puzzle_type == 56:
+        from puzzle_parsers.three_way_road.parser import ThreeWayRoadParser
+        return ThreeWayRoadParser()
     if puzzle_type == 42:
         from puzzle_parsers.perfect_l_ring.parser import PerfectLRingParser
         return PerfectLRingParser()

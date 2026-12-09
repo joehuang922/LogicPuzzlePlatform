@@ -55,6 +55,7 @@ import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
+import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
 
 const ajv = new Ajv();
 
@@ -114,6 +115,7 @@ const validators: Record<number, ValidateFunction> = {
   53: ajv.compile(chainSudokuSchema),
   54: ajv.compile(nikuzukeSchema),
   55: ajv.compile(heyamaruSchema),
+  56: ajv.compile(threeWayRoadSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -695,6 +697,33 @@ const semanticChecks: Record<number, (data: any) => void> = {
       }
       const key = `${dr},${dc}`;
       if (seen.has(key)) throw new Error(`Invalid tetro chain k: two circles at (${dr},${dc})`);
+      seen.add(key);
+    }
+  },
+  // Three-way Road: every ▽ is a cell of the board, listed once; circles sit on grid lines
+  // inside the board, one per spot. Mirrors threeWayRoadFormatProblems in
+  // frontend/src/components/threeWayRoadRules.ts.
+  56: (data: { width: number; height: number; triangles: number[][]; circles: { dr: number; dc: number }[] }) => {
+    const { width, height, triangles, circles } = data;
+    const cells = new Set<string>();
+    for (const [r, c] of triangles) {
+      if (r >= height || c >= width) {
+        throw new Error(`Invalid three-way road: triangle at R${r + 1}C${c + 1} is outside the ${width}x${height} grid`);
+      }
+      const key = `${r},${c}`;
+      if (cells.has(key)) throw new Error(`Invalid three-way road: two triangles at R${r + 1}C${c + 1}`);
+      cells.add(key);
+    }
+    const seen = new Set<string>();
+    for (const { dr, dc } of circles) {
+      if (dr > 2 * height - 1 || dc > 2 * width - 1) {
+        throw new Error(`Invalid three-way road: circle at (${dr},${dc}) is outside the ${width}x${height} grid`);
+      }
+      if (dr % 2 === 1 && dc % 2 === 1) {
+        throw new Error(`Invalid three-way road: circle at (${dr},${dc}) is at a cell centre; circles sit on grid lines`);
+      }
+      const key = `${dr},${dc}`;
+      if (seen.has(key)) throw new Error(`Invalid three-way road: two circles at (${dr},${dc})`);
       seen.add(key);
     }
   },

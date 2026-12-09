@@ -1,0 +1,19 @@
+{
+  "width": 8,
+  "height": 8,
+  "triangles": [
+    [0, 5],
+    [4, 0],
+    [5, 4],
+    [5, 5]
+  ],
+  "circles": [
+    {"dr": 2, "dc": 2, "color": 2},
+    {"dr": 4, "dc": 7, "color": 2},
+    {"dr": 5, "dc": 4, "color": 1},
+    {"dr": 6, "dc": 10, "color": 2},
+    {"dr": 7, "dc": 14, "color": 1},
+    {"dr": 14, "dc": 1, "color": 2},
+    {"dr": 14, "dc": 6, "color": 2}
+  ]
+}
