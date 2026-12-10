@@ -1509,6 +1509,10 @@ export default function Admin() {
     <div>
       <h1>Admin</h1>
       <p>
+        <Link to="/admin/dashboard">Dashboard →</Link>{" "}
+        <span style={{ color: "#666" }}>question, type and collection counts</span>
+      </p>
+      <p>
         <Link to="/admin/nonogram-strips">Big nonogram from clue strips →</Link>{" "}
         <span style={{ color: "#666" }}>for a board too big for one photo</span>
       </p>
