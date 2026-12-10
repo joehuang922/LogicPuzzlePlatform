@@ -56,8 +56,10 @@ _OUTSIDE_CELLS = 0.35
 # border quad and every gap is within this range of a cell (see _fits_border).
 _BORDER_FIT_CELLS = 0.5
 _GAP_RANGE = (0.6, 1.45)
-# How far (in cells) the span / median gap may be from the gap count.
+# How far (in cells) the gaps, each over the median of the gaps within
+# _COUNT_WINDOW_GAPS of it, may add up from the gap count.
 _CELL_COUNT_TOL = 0.5
+_COUNT_WINDOW_GAPS = 4
 # A gap within this many cells of 2 or 3 cells is a line (or two) the trace
 # missed, and is filled in. The outermost gap gets the looser tolerance when
 # the two gaps inside it are clean single cells: a curled page edge
@@ -558,14 +560,20 @@ def _fits_border(tracks: NDArray, lo: float, hi: float, pitch: float) -> bool:
     if not np.all((gaps >= _GAP_RANGE[0]) & (gaps <= _GAP_RANGE[1])):
         return False
     # A stray line splits one cell into two gaps that each pass the range
-    # while the gaps around them flex, so also count cells: the span in
-    # median gaps must match the number of gaps (the 50x64 double choco photo
-    # at 1600px traced 66 column lines spanning 63.6 median gaps). The outer
-    # gaps are left out: a curled edge foreshortens them (the curled kakuro
-    # photo at 2000px, 0.73 cell, is a clean trace).
-    inner = means[1:-1] if len(means) >= 5 else means
-    count = (inner[-1] - inner[0]) / np.median(np.diff(means))
-    return abs(count - (len(inner) - 1)) <= _CELL_COUNT_TOL
+    # while the gaps around them flex, so also count cells: the gaps, each in
+    # units of the median gap around it, must add up to the number of gaps
+    # (the 50x64 double choco photo at 1600px traced 66 column lines spanning
+    # 63.6 median gaps). The local median follows perspective's gradual change
+    # of cell size: on the 50x64 yajilin photo columns widen from 0.96 to 1.02
+    # cell across the page, and one board-wide median miscounted that clean
+    # trace by 0.67 cell. The outer gaps are left out: a curled edge
+    # foreshortens them (the curled kakuro photo at 2000px, 0.73 cell, is a
+    # clean trace).
+    g = np.diff(means)
+    inner = g[1:-1] if len(g) >= 4 else g
+    r = _COUNT_WINDOW_GAPS
+    local = np.array([np.median(inner[max(0, i - r):i + r + 1]) for i in range(len(inner))])
+    return abs(float(np.sum(inner / local)) - len(inner)) <= _CELL_COUNT_TOL
 
 
 def _misfit(tracks: NDArray) -> float:
