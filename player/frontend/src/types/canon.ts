@@ -973,3 +973,29 @@ export interface StaringArrows2Answer {
   // rows x cols: 1 = up, 2 = right, 3 = down, 4 = left, 5 = dot, 0 = empty (black cells 0)
   arrows: number[][];
 }
+
+// Fake Arrow (type 61). Rooms by thick walls (as Country Road); some cells hold a white
+// arrow. The player draws a directed loop and paints each room's one wrong arrow black.
+export interface FakeArrowCanon {
+  // rows x cols; 0 = no arrow, 1 = up, 2 = right, 3 = down, 4 = left
+  cells: number[][];
+  grids: {
+    // (rows - 1) x cols; 1 = wall between (r, c) and (r + 1, c)
+    h: number[][];
+    // rows x (cols - 1); 1 = wall between (r, c) and (r, c + 1)
+    v: number[][];
+  };
+}
+
+export interface FakeArrowAnswer {
+  edges: {
+    // rows x (cols - 1); 1 = loop segment between (r, c) and (r, c + 1)
+    h: number[][];
+    // (rows - 1) x cols; 1 = loop segment between (r, c) and (r + 1, c)
+    v: number[][];
+  };
+  // rows x cols; 1 = arrow painted black (declared fake); 0 on cells without an arrow
+  fakes: number[][];
+  // rows x cols; 0 none, 1 = × (plain cell, unused), 2 = • (true arrow / used cell); aids only
+  marks: number[][];
+}

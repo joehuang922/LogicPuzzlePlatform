@@ -140,12 +140,14 @@ The loop has no stored direction: the true (unpainted) arrows give it.
 
 ### Appearance
 
-- White paper, `#bbb`-style dashed thin lines, thick ink walls and border, as in the print.
+- White paper, dashed thin lines, thick ink walls and border, as in the print.
 - Arrows as in the print: a white (paper-filled) block arrow with an ink outline, filling
   most of the cell.
 - A painted (fake) arrow: the cell fills with the shared `ROOM_SHADE` (black would hide the
   walls), and the arrow fills solid ink on it, like the printed answer's black arrows.
-- × and • marks in muted gray (`#888`), under the loop.
+- × and • marks in muted gray (`#888`), under the loop; a • on an arrow cell sits in its
+  top-left corner, clear of the arrow.
+- Thin lines and walls come from Country Road's grid drawer (dashed thin lines, as Dumbbell).
 - Loop: a thick dark stroke between cell centres, on top, tagged `player-line` (follows
   the chosen line style); error segments red.
 
@@ -195,10 +197,22 @@ mode. Problem rooms / walls are outlined red.
   come from `crop_cell`; the shared empty-cell test keeps blank cells out. No digits, so no
   EasyOCR and no entry in `_OCR_TYPES`.
 - **Accuracy bar:** size, walls and arrow positions must be right; directions should be
-  right on the samples, and the editor's click-to-cycle fixes misreads.
-- Each sample's parse is hand-checked, pinned as `docs/fake-arrow/<sample>.canon.json` at
-  full and Android size (Gemini reads stubbed), and its unique CP-SAT solution saved as
-  `<sample>.solution.json`.
+  right on the samples, and the editor's click-to-cycle fixes misreads. Live Gemini read
+  every arrow of all five boards right (at 2000px).
+- **Board 3** is half under a hand, at 24% of the frame's height and 8% of its area: under
+  the shared small-board contour pass's floors, while a weakly inked projection box (edge
+  support ~0.57) around hand and page won. `find_quadrilateral_border` now takes, before
+  such a box, a small bordered grid (down to 5% of the frame) whose edges are ink almost
+  all round (support >= 0.9 and 0.25 over the box). The whole parser suite still passes.
+- Board 3's photo is also blurred: its horizontal room wall inks at ~3.5-4.4, its vertical
+  one at ~6, thin lines at 2.5 and under. Both readings close every room, so the shared
+  wall classifier keeps or drops the horizontal wall depending on the exact scale (dropped
+  at full size). Its test asserts the size, arrows and vertical wall, and either reading of
+  the horizontal one; the review editor fixes a missed wall.
+- The four other boards are pinned in `tests/test_fake_arrow_parser.py` at full size and
+  at 2000px with the Gemini reads stubbed; their canons (and the rule example's, transcribed
+  by hand) are `docs/fake-arrow/*.canon.json`, each with its unique CP-SAT solution in
+  `*.solution.json`.
 
 # Android port
 

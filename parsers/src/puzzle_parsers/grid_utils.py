@@ -118,6 +118,9 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
     box_support = _edge_support(gray, box)
     if best is None or box_support > best_support:
         if box_support >= _BORDER_SUPPORT_MIN:
+            small = _small_board_beating(gray, box_support)
+            if small is not None:
+                return small
             inner = _board_inside_box(gray, box, box_support)
             return inner if inner is not None else _interior_within(gray, box)
         best, best_support = box, box_support
@@ -188,6 +191,30 @@ def _holds_grid(gray: NDArray, quad: NDArray) -> bool:
     M = cv2.getPerspectiveTransform(q, np.float32([[0, 0], [W, 0], [W, H], [0, H]]))
     pitch = estimate_cell_pitch(cv2.warpPerspective(gray, M, (W, H)))
     return bool(pitch) and min(W, H) / pitch >= _GRID_MIN_CELLS
+
+
+def _small_board_beating(gray: NDArray, support: float) -> NDArray | None:
+    """A small bordered grid inked far better than a projection box of ``support``.
+
+    A photo where a hand covers half the frame (fake arrow board 3) leaves the complete
+    board at 24% of the frame's height and 8% of its area, under the small-board pass's
+    floors, while the projection box spans hand and page with weak support (~0.57). A
+    contour down to 5% of the frame whose every edge is ink and which holds a grid is the
+    board; a box only slightly worse inked keeps winning, so boards the box found are
+    unchanged.
+    """
+    for close_k in (1, 3, 5, 7):
+        quad = _find_border_via_contours(gray, close_k, min_span=0.25, min_area=0.05)
+        if (
+            quad is not None
+            and _edge_support(gray, quad) >= max(_SMALL_BOARD_SUPPORT, support + 0.25)
+            and _holds_grid(gray, quad)
+        ):
+            return quad
+    return None
+
+
+_SMALL_BOARD_SUPPORT = 0.9
 
 
 def _find_border_via_contours(

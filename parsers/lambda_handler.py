@@ -192,6 +192,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 60:
         from puzzle_parsers.staring_arrows_2.parser import StaringArrows2Parser
         return StaringArrows2Parser(ocr_backend=ocr)
+    if puzzle_type == 61:
+        from puzzle_parsers.fake_arrow.parser import FakeArrowParser
+        return FakeArrowParser()
     if puzzle_type == 42:
         from puzzle_parsers.perfect_l_ring.parser import PerfectLRingParser
         return PerfectLRingParser()

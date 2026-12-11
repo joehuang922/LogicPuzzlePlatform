@@ -35,6 +35,7 @@ from puzzle_parsers.three_way_road.models import ThreeWayRoadBoard
 from puzzle_parsers.dumbbell.models import DumbbellBoard
 from puzzle_parsers.dot_plate.models import DotPlateBoard
 from puzzle_parsers.staring_arrows_2.models import StaringArrows2Board
+from puzzle_parsers.fake_arrow.models import FakeArrowBoard
 from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
@@ -102,6 +103,7 @@ MODELS = {
     "minus-room": MinusRoomBoard,
     "tile-paint": TilePaintBoard,
     "country-road": CountryRoadBoard,
+    "fake-arrow": FakeArrowBoard,
 }
 
 

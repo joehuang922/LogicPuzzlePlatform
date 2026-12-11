@@ -266,3 +266,32 @@ describe("staring arrows 2 canon (type 60)", () => {
     expect(() => validateCanon(60, { cells: [[-1, 6], [-1, -1]] })).toThrow();
   });
 });
+
+describe("fake arrow canon (type 61)", () => {
+  const dir = join(__dirname, "../../../../docs/fake-arrow");
+
+  it("accepts the samples", () => {
+    const names = readdirSync(dir).filter((f) => f.endsWith(".canon.json"));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(() => validateCanon(61, JSON.parse(readFileSync(join(dir, name), "utf8")))).not.toThrow();
+    }
+  });
+
+  it("rejects a room with no arrow, a stray wall, a bad code and a tiny board", () => {
+    const zeros = (r: number, c: number) => Array.from({ length: r }, () => Array(c).fill(0));
+    // Two rooms (left and right columns); only the left one has an arrow.
+    expect(() =>
+      validateCanon(61, { cells: [[1, 0], [0, 0]], grids: { h: zeros(1, 2), v: [[1], [1]] } })
+    ).toThrow(/R1C2 has no arrow/);
+    expect(() =>
+      validateCanon(61, { cells: [[1, 2], [0, 0]], grids: { h: zeros(1, 2), v: [[1], [1]] } })
+    ).not.toThrow();
+    // A wall that stops halfway.
+    expect(() =>
+      validateCanon(61, { cells: [[1, 0], [0, 0]], grids: { h: zeros(1, 2), v: [[1], [0]] } })
+    ).toThrow(/doesn't close off a room/);
+    expect(() => validateCanon(61, { cells: [[5, 0], [0, 0]], grids: { h: zeros(1, 2), v: zeros(2, 1) } })).toThrow();
+    expect(() => validateCanon(61, { cells: [[1, 0]], grids: { h: [], v: [[0]] } })).toThrow();
+  });
+});

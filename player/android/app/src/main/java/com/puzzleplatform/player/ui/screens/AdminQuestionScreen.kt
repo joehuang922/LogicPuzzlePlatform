@@ -456,6 +456,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and board side by side, fix mis-read " +
                                         "black cells or numbers, and set its title. A red tile has a number " +
                                         "bigger than its white neighbours, no numbers, or no white cells."
+                                AuthoringType.FAKE_ARROW ->
+                                    "Tap a tile to review its photo and board side by side, fix mis-read " +
+                                        "arrows or walls, and set its title. A red tile has a wall that " +
+                                        "doesn't close off a room, a room with no arrow, or only one room."
                                 AuthoringType.PICTURESQUE_MAZE ->
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
@@ -858,6 +862,10 @@ private fun ReviewScreen(
                     AuthoringType.STARING_ARROWS_2 ->
                         "Compare the photo with the board — pinch to zoom the photo. Tap a cell to cycle " +
                             "it white → black → 0 … 4 → white. Add or remove a row or column at the edge."
+                    AuthoringType.FAKE_ARROW ->
+                        "Compare the photo with the board — pinch to zoom the photo. In Arrows, tap a cell " +
+                            "to cycle none → ↑ → → → ↓ → ←; in Walls, tap a line between two cells to toggle " +
+                            "its wall. Add or remove a row or column at the edge."
                     AuthoringType.PICTURESQUE_MAZE ->
                         "Compare the photo with the maze — pinch to zoom the photo. Route shows the shortest " +
                             "route (its picture should look right); tap a line between two cells to toggle its " +

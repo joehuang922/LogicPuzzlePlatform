@@ -31,6 +31,7 @@ import com.puzzleplatform.player.ui.board.CountryRoadMiniBoard
 import com.puzzleplatform.player.ui.board.OreDangoMiniBoard
 import com.puzzleplatform.player.ui.board.DotPlateMiniBoard
 import com.puzzleplatform.player.ui.board.StaringArrows2MiniBoard
+import com.puzzleplatform.player.ui.board.FakeArrowMiniBoard
 import com.puzzleplatform.player.ui.board.YajilixMiniBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintMiniBoard
 import com.puzzleplatform.player.ui.board.MelonPieMiniBoard
@@ -460,6 +461,10 @@ fun BoardDraftEditor(
             draft = board.staringArrows2,
             onChange = { t -> onChange { it.copy(staringArrows2 = t(it.staringArrows2)) } },
         )
+        AuthoringType.FAKE_ARROW -> FakeArrowEditor(
+            draft = board.fakeArrow,
+            onChange = { t -> onChange { it.copy(fakeArrow = t(it.fakeArrow)) } },
+        )
         AuthoringType.MELON_PIE -> MelonPieEditor(
             draft = board.melonPie,
             onChange = { t -> onChange { it.copy(melonPie = t(it.melonPie)) } },
@@ -568,6 +573,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.DOT_PLATE -> DotPlateMiniBoard(draft = board.dotPlate, hasProblems = hasProblems, size = size)
         AuthoringType.STARING_ARROWS_2 ->
             StaringArrows2MiniBoard(draft = board.staringArrows2, hasProblems = hasProblems, size = size)
+        AuthoringType.FAKE_ARROW -> FakeArrowMiniBoard(draft = board.fakeArrow, hasProblems = hasProblems, size = size)
         AuthoringType.SINKAMINO -> SinkaminoMiniBoard(draft = board.sinkamino, hasProblems = hasProblems, size = size)
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)

@@ -63,6 +63,7 @@ import { threeWayRoadRenderer } from "./renderers/threeWayRoad";
 import { dumbbellRenderer } from "./renderers/dumbbell";
 import { dotPlateRenderer } from "./renderers/dotPlate";
 import { staringArrows2Renderer } from "./renderers/staringArrows2";
+import { fakeArrowRenderer } from "./renderers/fakeArrow";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -124,6 +125,7 @@ registerRenderer(threeWayRoadRenderer);
 registerRenderer(dumbbellRenderer);
 registerRenderer(dotPlateRenderer);
 registerRenderer(staringArrows2Renderer);
+registerRenderer(fakeArrowRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

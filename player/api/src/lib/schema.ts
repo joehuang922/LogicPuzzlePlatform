@@ -60,6 +60,7 @@ import dumbbellSchema from "../../../../schemas/canon/dumbbell.json";
 import oreDangoSchema from "../../../../schemas/canon/ore-dango.json";
 import dotPlateSchema from "../../../../schemas/canon/dot-plate.json";
 import staringArrows2Schema from "../../../../schemas/canon/staring-arrows-2.json";
+import fakeArrowSchema from "../../../../schemas/canon/fake-arrow.json";
 
 const ajv = new Ajv();
 
@@ -124,6 +125,7 @@ const validators: Record<number, ValidateFunction> = {
   58: ajv.compile(oreDangoSchema),
   59: ajv.compile(dotPlateSchema),
   60: ajv.compile(staringArrows2Schema),
+  61: ajv.compile(fakeArrowSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -760,6 +762,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Staring Arrows 2: a rectangular grid, no number larger than its white neighbours.
   // Mirrors staringArrows2FormatProblems in frontend/src/components/staringArrows2Rules.ts.
   60: (data: { cells: number[][] }) => checkStaringArrows2(data),
+  // Fake Arrow: walls close rooms and every room holds an arrow (its one wrong arrow). Mirrors fakeArrowFormatProblems in
+  // frontend/src/components/fakeArrowRules.ts.
+  61: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkFakeArrow(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {
@@ -936,6 +941,22 @@ function checkOneNumberRooms(name: string, data: { cells: number[][]; grids: { h
       const prev = numbered.get(room[r][c]);
       if (prev) throw new Error(`Invalid ${name}: two numbers in one room (${prev} and R${r + 1}C${c + 1})`);
       numbered.set(room[r][c], `R${r + 1}C${c + 1}`);
+    }
+  }
+}
+
+function checkFakeArrow(data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }): void {
+  checkCellsAndRoomWalls("fake arrow", data);
+  const { cells, grids } = data;
+  const rows = cells.length;
+  const cols = cells[0].length;
+  if (rows < 2 || cols < 2) throw new Error("Invalid fake arrow: the board must be at least 2x2");
+  const room = roomIds(rows, cols, grids.h, grids.v);
+  const armed = new Set<number>();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (cells[r][c] > 0) armed.add(room[r][c]);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!armed.has(room[r][c])) throw new Error(`Invalid fake arrow: the room at R${r + 1}C${c + 1} has no arrow`);
     }
   }
 }

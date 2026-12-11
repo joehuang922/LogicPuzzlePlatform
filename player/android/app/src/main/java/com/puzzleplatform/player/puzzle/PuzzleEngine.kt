@@ -115,6 +115,7 @@ object PuzzleEngines {
         OreDangoEngine,
         DotPlateEngine,
         StaringArrows2Engine,
+        FakeArrowEngine,
     ).associateBy { it.puzzleType }
 
     fun forType(puzzleType: Int): PuzzleEngine? = engines[puzzleType]

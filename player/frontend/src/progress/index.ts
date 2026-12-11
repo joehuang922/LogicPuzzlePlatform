@@ -59,6 +59,7 @@ import { computeThreeWayRoadProgress } from "./threeWayRoad";
 import { computeDumbbellProgress } from "./dumbbell";
 import { computeDotPlateProgress } from "./dotPlate";
 import { computeStaringArrows2Progress } from "./staringArrows2";
+import { computeFakeArrowProgress } from "./fakeArrow";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -131,6 +132,7 @@ register(computeThreeWayRoadProgress);
 register(computeDumbbellProgress);
 register(computeDotPlateProgress);
 register(computeStaringArrows2Progress);
+register(computeFakeArrowProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

@@ -1,0 +1,60 @@
+{
+  "title": "Fake Arrow Canonical Representation",
+  "description": "Rectangle grid divided into rooms by thick walls; some cells hold a white arrow, and every room holds at least one",
+  "type": "object",
+  "required": [
+    "cells",
+    "grids"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid: 0 = no arrow, 1 = up, 2 = right, 3 = down, 4 = left",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "minItems": 2
+      },
+      "minItems": 2
+    },
+    "grids": {
+      "type": "object",
+      "required": [
+        "h",
+        "v"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "(m-1) x n array: h[r][c] = thick border below cell[r][c]. 0=thin, 1=thick",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "v": {
+          "description": "m x (n-1) array: v[r][c] = thick border right of cell[r][c]. 0=thin, 1=thick",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

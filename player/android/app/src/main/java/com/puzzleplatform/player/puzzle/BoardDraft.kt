@@ -78,6 +78,7 @@ data class BoardDraft(
     val oreDango: OreDangoEngine.Board = OreDangoEngine.Board(emptyList(), emptyList(), emptyList()),
     val dotPlate: DotPlateEngine.Board = DotPlateEngine.Board(emptyList(), emptyList(), emptyList()),
     val staringArrows2: StaringArrows2Engine.Board = StaringArrows2Engine.Board(emptyList()),
+    val fakeArrow: CountryRoadEngine.Board = CountryRoadEngine.Board(emptyList(), emptyList(), emptyList()),
 ) {
     /**
      * What the type's misread check finds wrong with this board — the list that turns
@@ -142,6 +143,7 @@ data class BoardDraft(
         AuthoringType.ORE_DANGO -> OreDangoAuthoring.problems(oreDango)
         AuthoringType.DOT_PLATE -> DotPlateAuthoring.problems(dotPlate)
         AuthoringType.STARING_ARROWS_2 -> StaringArrows2Authoring.problems(staringArrows2)
+        AuthoringType.FAKE_ARROW -> FakeArrowAuthoring.problems(fakeArrow)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.problems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.problems(irregularNonogram)
     }
@@ -188,6 +190,7 @@ data class BoardDraft(
         AuthoringType.ORE_DANGO -> OreDangoAuthoring.formatProblems(oreDango)
         AuthoringType.DOT_PLATE -> DotPlateAuthoring.formatProblems(dotPlate)
         AuthoringType.STARING_ARROWS_2 -> StaringArrows2Authoring.formatProblems(staringArrows2)
+        AuthoringType.FAKE_ARROW -> FakeArrowAuthoring.formatProblems(fakeArrow)
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuAuthoring.formatProblems(zigzagSudoku)
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
@@ -321,6 +324,8 @@ data class BoardDraft(
             CanonBoard(DotPlateAuthoring.canonFromDraft(dotPlate), dotPlate.cols, dotPlate.rows)
         AuthoringType.STARING_ARROWS_2 ->
             CanonBoard(StaringArrows2Authoring.canonFromDraft(staringArrows2), staringArrows2.cols, staringArrows2.rows)
+        AuthoringType.FAKE_ARROW ->
+            CanonBoard(FakeArrowAuthoring.canonFromDraft(fakeArrow), fakeArrow.cols, fakeArrow.rows)
         AuthoringType.HALF_FULL_PAINT ->
             CanonBoard(HalfFullPaintAuthoring.canonFromDraft(halfFullPaint), halfFullPaint.cols, halfFullPaint.rows)
         AuthoringType.MAJORITY_YAJILIX -> CanonBoard(
@@ -407,6 +412,7 @@ data class BoardDraft(
             AuthoringType.DOT_PLATE -> BoardDraft(dotPlate = DotPlateAuthoring.draftFromCanon(canon))
             AuthoringType.STARING_ARROWS_2 ->
                 BoardDraft(staringArrows2 = StaringArrows2Authoring.draftFromCanon(canon))
+            AuthoringType.FAKE_ARROW -> BoardDraft(fakeArrow = FakeArrowAuthoring.draftFromCanon(canon))
             AuthoringType.PICTURESQUE_MAZE ->
                 BoardDraft(picturesqueMaze = PicturesqueMazeAuthoring.draftFromCanon(canon))
             AuthoringType.IRREGULAR_NONOGRAM ->

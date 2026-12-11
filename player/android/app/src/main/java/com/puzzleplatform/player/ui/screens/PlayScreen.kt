@@ -115,6 +115,7 @@ import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
 import com.puzzleplatform.player.ui.board.DotPlateBoard
 import com.puzzleplatform.player.ui.board.StaringArrows2Board
+import com.puzzleplatform.player.ui.board.FakeArrowBoard
 import com.puzzleplatform.player.ui.board.YajilixBoard
 import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
@@ -868,6 +869,15 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onCycleEdge = { key, next -> vm.putUserValue(key, next) },
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Fake Arrow: drag draws the loop; a tap cycles the cell through the shared
+                                // shade/mark cycle (arrow: white -> black fake -> •; plain cell: × -> •).
+                                61 -> FakeArrowBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
+                                    onApplyChanges = vm::putUserValues,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Staring Arrows 2: drag places a facing pair (or one arrow), a tap dots / clears.
