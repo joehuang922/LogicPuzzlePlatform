@@ -529,6 +529,10 @@ BORDER_SEARCH_MAX_SIDE = 2000
 # Margin (fraction of the coarse board size) kept around it for the full-
 # resolution corner refinement; small enough to leave a neighbouring puzzle out.
 _REFINE_MARGIN = 0.05
+# An Android-sized image is searched again inside the board's box only when the
+# box (with its margin) leaves out this much of the frame; otherwise the second
+# search would see the same image.
+_REFINE_MAX_AREA = 0.9
 # Every rectified board is rescaled to this cell size, so grid detection's
 # pixel-sized kernels always run at one density whatever the source. Samples
 # span 29-266 px/cell natively; every target in 64-90 parsed all of them, at
@@ -579,20 +583,27 @@ def rectify_board(
         gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     h, w = gray.shape[:2]
     s = BORDER_SEARCH_MAX_SIDE / max(h, w)
+    # Pick the board on an Android-sized copy, then re-find its corners at full
+    # resolution inside that board's box: the coarse corners alone sat up to
+    # ~0.12 cell inside a thick border (hitori), shifting every crop. An image
+    # already at Android size is searched again inside its box too, so it reads
+    # like the full-size photo: on staring arrows 2 sample 1 the first search
+    # took a projection box from the page's top rule down to the board, and only
+    # the search inside that box, where the board is most of the frame, found it.
     if s < 1:
-        # Pick the board on an Android-sized copy, then re-find its corners at
-        # full resolution inside that board's box: the coarse corners alone sat
-        # up to ~0.12 cell inside a thick border (hitori), shifting every crop.
         small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
         coarse = find_quadrilateral_border(small) / s
-        (x0, y0), (x1, y1) = coarse.min(axis=0), coarse.max(axis=0)
-        mx, my = (x1 - x0) * _REFINE_MARGIN, (y1 - y0) * _REFINE_MARGIN
-        cx0, cy0 = int(max(0, x0 - mx)), int(max(0, y0 - my))
-        cx1, cy1 = int(min(w, x1 + mx)), int(min(h, y1 + my))
+    else:
+        coarse = find_quadrilateral_border(gray)
+    (x0, y0), (x1, y1) = coarse.min(axis=0), coarse.max(axis=0)
+    mx, my = (x1 - x0) * _REFINE_MARGIN, (y1 - y0) * _REFINE_MARGIN
+    cx0, cy0 = int(max(0, x0 - mx)), int(max(0, y0 - my))
+    cx1, cy1 = int(min(w, x1 + mx)), int(min(h, y1 + my))
+    if s < 1 or (cx1 - cx0) * (cy1 - cy0) < _REFINE_MAX_AREA * w * h:
         crop = gray[cy0:cy1, cx0:cx1]
         quad = (find_quadrilateral_border(crop) + np.float32([cx0, cy0])).astype(np.float32)
     else:
-        quad = find_quadrilateral_border(gray)
+        quad = coarse
     _check_board_shape(quad)
     native, _, _ = warp_to_rectangle(image, quad)
     board = RectifiedBoard(warped=normalize_cell_scale(native), quad=quad, native=native)

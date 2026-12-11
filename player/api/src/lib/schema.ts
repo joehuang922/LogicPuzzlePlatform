@@ -59,6 +59,7 @@ import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
 import dumbbellSchema from "../../../../schemas/canon/dumbbell.json";
 import oreDangoSchema from "../../../../schemas/canon/ore-dango.json";
 import dotPlateSchema from "../../../../schemas/canon/dot-plate.json";
+import staringArrows2Schema from "../../../../schemas/canon/staring-arrows-2.json";
 
 const ajv = new Ajv();
 
@@ -122,6 +123,7 @@ const validators: Record<number, ValidateFunction> = {
   57: ajv.compile(dumbbellSchema),
   58: ajv.compile(oreDangoSchema),
   59: ajv.compile(dotPlateSchema),
+  60: ajv.compile(staringArrows2Schema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -302,6 +304,33 @@ export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][]
     const g = find(k);
     if (clueOf.has(g)) fail(`one skeleton passes through two clues (${clueOf.get(g)}, R${r + 1}C${c + 1})`);
     clueOf.set(g, `R${r + 1}C${c + 1}`);
+  }
+}
+
+/**
+ * Staring Arrows 2 (type 60) format problems; see semanticChecks[60]. Mirrors
+ * staringArrows2FormatProblems in frontend/src/components/staringArrows2Rules.ts: the
+ * grid is rectangular and at least 2x2, and no number is larger than its count of white
+ * neighbours.
+ */
+export function checkStaringArrows2(data: { cells: number[][] }): void {
+  const fail = (msg: string) => {
+    throw new Error(`Invalid staring arrows 2: ${msg}`);
+  };
+  const rows = data.cells.length;
+  const cols = data.cells[0].length;
+  if (data.cells.some((row) => row.length !== cols)) fail("cells must be rectangular");
+  if (rows < 2 || cols < 2) fail("the board must be at least 2x2 cells");
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = data.cells[r][c];
+      if (v < 0 || v > 4) continue;
+      let white = 0;
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        if (data.cells[r + dr]?.[c + dc] === -1) white++;
+      }
+      if (v > white) fail(`the ${v} at R${r + 1}C${c + 1} has only ${white} white neighbours`);
+    }
   }
 }
 
@@ -728,6 +757,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // with more than 3 lines. Mirrors dotPlateFormatProblems in
   // frontend/src/components/dotPlateRules.ts.
   59: (data: { dots: number[][]; grids: { h: number[][]; v: number[][] } }) => checkDotPlate(data),
+  // Staring Arrows 2: a rectangular grid, no number larger than its white neighbours.
+  // Mirrors staringArrows2FormatProblems in frontend/src/components/staringArrows2Rules.ts.
+  60: (data: { cells: number[][] }) => checkStaringArrows2(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

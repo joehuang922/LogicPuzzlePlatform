@@ -247,3 +247,22 @@ describe("dot plate canon (type 59)", () => {
     expect(() => validateCanon(59, bad)).toThrow(/grids.h must be 2x3/);
   });
 });
+
+describe("staring arrows 2 canon (type 60)", () => {
+  const dir = join(__dirname, "../../../../docs/staring-arrows-2");
+
+  it("accepts the samples", () => {
+    const names = readdirSync(dir).filter((f) => f.endsWith(".canon.json"));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(() => validateCanon(60, JSON.parse(readFileSync(join(dir, name), "utf8")))).not.toThrow();
+    }
+  });
+
+  it("rejects a ragged grid and a number too big for its white neighbours", () => {
+    expect(() => validateCanon(60, { cells: [[-1, -1], [-1]] })).toThrow();
+    expect(() => validateCanon(60, { cells: [[3, -1], [-1, -1]] })).toThrow(/only 2 white neighbours/);
+    expect(() => validateCanon(60, { cells: [[2, -1], [-1, -1]] })).not.toThrow();
+    expect(() => validateCanon(60, { cells: [[-1, 6], [-1, -1]] })).toThrow();
+  });
+});

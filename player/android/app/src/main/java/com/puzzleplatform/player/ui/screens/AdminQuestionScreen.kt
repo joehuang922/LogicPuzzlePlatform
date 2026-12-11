@@ -452,6 +452,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and board side by side, fix mis-read " +
                                         "dots or given lines, and set its title. A red tile has a dot on a " +
                                         "corner, a dot with more than 3 lines, or no dots."
+                                AuthoringType.STARING_ARROWS_2 ->
+                                    "Tap a tile to review its photo and board side by side, fix mis-read " +
+                                        "black cells or numbers, and set its title. A red tile has a number " +
+                                        "bigger than its white neighbours, no numbers, or no white cells."
                                 AuthoringType.PICTURESQUE_MAZE ->
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
@@ -851,6 +855,9 @@ private fun ReviewScreen(
                         "Compare the photo with the board — pinch to zoom the photo. In Dots, tap a grid " +
                             "point to add or remove its dot; in Lines, tap an edge to toggle a given line. " +
                             "Add or remove a row or column at the edge."
+                    AuthoringType.STARING_ARROWS_2 ->
+                        "Compare the photo with the board — pinch to zoom the photo. Tap a cell to cycle " +
+                            "it white → black → 0 … 4 → white. Add or remove a row or column at the edge."
                     AuthoringType.PICTURESQUE_MAZE ->
                         "Compare the photo with the maze — pinch to zoom the photo. Route shows the shortest " +
                             "route (its picture should look right); tap a line between two cells to toggle its " +

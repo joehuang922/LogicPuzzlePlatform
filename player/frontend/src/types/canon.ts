@@ -963,3 +963,13 @@ export interface DotPlateAnswer {
     v: number[][];
   };
 }
+
+export interface StaringArrows2Canon {
+  // rows x cols: -1 = white, 0-4 = black cell with that number, 5 = black cell
+  cells: number[][];
+}
+
+export interface StaringArrows2Answer {
+  // rows x cols: 1 = up, 2 = right, 3 = down, 4 = left, 5 = dot, 0 = empty (black cells 0)
+  arrows: number[][];
+}

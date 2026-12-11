@@ -58,6 +58,7 @@ import { oreDangoExtractor } from "./oreDango";
 import { threeWayRoadExtractor } from "./threeWayRoad";
 import { dumbbellExtractor } from "./dumbbell";
 import { dotPlateExtractor } from "./dotPlate";
+import { staringArrows2Extractor } from "./staringArrows2";
 
 const extractorRegistry = new Map<number, AnswerExtractor>();
 
@@ -124,6 +125,7 @@ registerExtractor(oreDangoExtractor);
 registerExtractor(threeWayRoadExtractor);
 registerExtractor(dumbbellExtractor);
 registerExtractor(dotPlateExtractor);
+registerExtractor(staringArrows2Extractor);
 
 export function getExtractor(puzzleType: number): AnswerExtractor | undefined {
   return extractorRegistry.get(puzzleType);

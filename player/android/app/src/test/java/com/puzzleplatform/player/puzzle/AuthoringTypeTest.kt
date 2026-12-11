@@ -41,9 +41,9 @@ class AuthoringTypeTest {
                 AuthoringType.PERFECT_L_RING, AuthoringType.MANNEQUIN_GATE_2, AuthoringType.YAJILIX,
                 AuthoringType.MAJORITY_YAJILIX, AuthoringType.MELON_PIE, AuthoringType.TETRO_CHAIN_K,
                 AuthoringType.NIKUZUKE, AuthoringType.HEYAMARU, AuthoringType.THREE_WAY_ROAD,
-                AuthoringType.DUMBBELL, AuthoringType.ORE_DANGO, AuthoringType.DOT_PLATE,
+                AuthoringType.DUMBBELL, AuthoringType.ORE_DANGO, AuthoringType.DOT_PLATE, AuthoringType.STARING_ARROWS_2,
             ),
-            ordered.takeLast(15),
+            ordered.takeLast(16),
         )
     }
 }

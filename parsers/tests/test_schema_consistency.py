@@ -34,6 +34,7 @@ from puzzle_parsers.tetro_chain_k.models import TetroChainKBoard
 from puzzle_parsers.three_way_road.models import ThreeWayRoadBoard
 from puzzle_parsers.dumbbell.models import DumbbellBoard
 from puzzle_parsers.dot_plate.models import DotPlateBoard
+from puzzle_parsers.staring_arrows_2.models import StaringArrows2Board
 from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
@@ -83,6 +84,7 @@ MODELS = {
     "three-way-road": ThreeWayRoadBoard,
     "dumbbell": DumbbellBoard,
     "dot-plate": DotPlateBoard,
+    "staring-arrows-2": StaringArrows2Board,
     "chain-block": ChainBlockBoard,
     "nikuzuke": NikuzukeBoard,
     "heyamaru": HeyamaruBoard,

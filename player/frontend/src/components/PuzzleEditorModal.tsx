@@ -59,6 +59,7 @@ import NikuzukeEditor from "./NikuzukeEditor";
 import HeyamaruEditor from "./HeyamaruEditor";
 import OreDangoEditor from "./OreDangoEditor";
 import DotPlateEditor from "./DotPlateEditor";
+import StaringArrows2Editor from "./StaringArrows2Editor";
 import ThreeWayRoadEditor from "./ThreeWayRoadEditor";
 import DumbbellEditor from "./DumbbellEditor";
 
@@ -71,7 +72,7 @@ export const EDITOR_TYPE_NAMES = [
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
-  "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate",
+  "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -151,6 +152,7 @@ function CanonEditor({
     case "dumbbell": return <DumbbellEditor initialJson={canonRepr} onChange={onChange} />;
     case "ore-dango": return <OreDangoEditor initialJson={canonRepr} onChange={onChange} />;
     case "dot-plate": return <DotPlateEditor initialJson={canonRepr} onChange={onChange} />;
+    case "staring-arrows-2": return <StaringArrows2Editor initialJson={canonRepr} onChange={onChange} />;
     default: return null;
   }
 }

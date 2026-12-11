@@ -1,0 +1,19 @@
+{
+  "title": "Staring Arrows 2 Canonical Representation",
+  "description": "Rectangle grid of white cells and black cells, some black cells numbered 0-4. The player places arrows in white cells so every arrow faces exactly one partner in its row or column with at least one white cell between them, each number counts the arrows beside it, and the arrow-free white cells are connected.",
+  "type": "object",
+  "required": ["cells"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid: -1=white, 0-4=black cell with that number, 5=black cell with no number",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": -1, "maximum": 5 },
+        "minItems": 2
+      },
+      "minItems": 2
+    }
+  }
+}

@@ -114,6 +114,7 @@ import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
 import com.puzzleplatform.player.ui.board.DotPlateBoard
+import com.puzzleplatform.player.ui.board.StaringArrows2Board
 import com.puzzleplatform.player.ui.board.YajilixBoard
 import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
@@ -867,6 +868,13 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onCycleEdge = { key, next -> vm.putUserValue(key, next) },
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Staring Arrows 2: drag places a facing pair (or one arrow), a tap dots / clears.
+                                60 -> StaringArrows2Board(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onSetValues = vm::putUserValues,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Three-way Road: a tap cycles unset -> shaded -> dot (shared cycle); ▽ cells take no input.
