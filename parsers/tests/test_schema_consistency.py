@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from puzzle_parsers.sudoku.models import SudokuBoard
+from puzzle_parsers.block_kakuro.models import BlockKakuroBoard
 from puzzle_parsers.combo_sudoku.models import ComboSudokuBoard
 from puzzle_parsers.nurimaze.models import NurimazeBoard
 from puzzle_parsers.number_link.models import NumberLinkBoard
@@ -104,6 +105,7 @@ MODELS = {
     "tile-paint": TilePaintBoard,
     "country-road": CountryRoadBoard,
     "fake-arrow": FakeArrowBoard,
+    "block-kakuro": BlockKakuroBoard,
 }
 
 

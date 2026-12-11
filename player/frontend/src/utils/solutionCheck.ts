@@ -337,6 +337,8 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.values, cells.length, cells[0].length);
     return sol && digits(sol);
   },
+  // Block Kakuro: kakuro's answer and keys.
+  62: (canon, s) => CHECKS[12](canon, s),
   // Yajilin: { blacks: rows x cols, edges: { h: rows x (cols-1), v: (rows-1) x cols } };
   // "b:row,col" -> 1 shaded, 2 marked unshaded; "h:row,col" / "v:row,col" -> 1 line.
   13: (canon, s) => {

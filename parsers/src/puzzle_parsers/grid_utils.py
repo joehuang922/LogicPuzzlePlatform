@@ -9,6 +9,7 @@ Provides reusable building blocks for:
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1331,7 +1332,10 @@ _WALL_PCT = 40
 
 
 def classify_border_thickness(
-    warped_gray: NDArray, grid: BoardGrid, debug_dir: str | None = None
+    warped_gray: NDArray,
+    grid: BoardGrid,
+    debug_dir: str | None = None,
+    outside: Sequence[Sequence[bool]] | None = None,
 ) -> tuple[list[list[int]], list[list[int]]]:
     """Classify each internal wall of a room board as thick (1) or thin (0).
 
@@ -1344,6 +1348,12 @@ def classify_border_thickness(
     3. Rooms are closed, so a thick wall can't end in the middle of the board:
        where one does, flip the least certain wall at that corner (see
        ``_close_dangling_walls``).
+
+    ``outside`` (rows x cols, optional) marks cells that hold no rooms, such
+    as block kakuro's clue cells: a wall beside one is not measured (thin,
+    and out of the thickness split, where a black clue cell's edge would
+    read as a wide line), and a thick wall may end against one as it does
+    at the board border.
 
     Returns (h_borders, v_borders):
       h_borders: (rows-1) x cols — border below cell[r][c]
@@ -1359,7 +1369,16 @@ def classify_border_thickness(
              for r in range(rows - 1) for c in range(cols)]
     walls += [("v", v_lines[c + 1], h_lines[r], h_lines[r + 1], scan_w, seed_w)
               for r in range(rows) for c in range(cols - 1)]
-    flat = [_wall_width(_wall_samples(warped_gray, *wall)) for wall in walls]
+    beside_outside = (
+        [bool(outside[r][c] or outside[r + 1][c]) for r in range(rows - 1) for c in range(cols)]
+        + [bool(outside[r][c] or outside[r][c + 1]) for r in range(rows) for c in range(cols - 1)]
+        if outside is not None
+        else [False] * len(walls)
+    )
+    flat = [
+        0.0 if skip else _wall_width(_wall_samples(warped_gray, *wall))
+        for wall, skip in zip(walls, beside_outside)
+    ]
     n_h = (rows - 1) * cols
     h_widths = [flat[r * cols:(r + 1) * cols] for r in range(rows - 1)]
     v_widths = [flat[n_h + r * (cols - 1):n_h + (r + 1) * (cols - 1)] for r in range(rows)]
@@ -1376,12 +1395,12 @@ def classify_border_thickness(
     for threshold in (otsu, _valley_between_classes(positive, otsu), _widest_gap(positive, otsu)):
         h_try = [[int(w > threshold) for w in row] for row in h_widths]
         v_try = [[int(w > threshold) for w in row] for row in v_widths]
-        dangling = len(_dangling_corners(h_try, v_try))
+        dangling = len(_dangling_corners(h_try, v_try, outside))
         margin = float(np.abs(positive - threshold).min()) if positive.size else 0.0
         if best is None or (dangling, -margin) < (best[0], -best[1]):
             best = (dangling, margin, threshold, h_try, v_try)
     _, _, threshold, h_borders, v_borders = best
-    _close_dangling_walls(h_borders, v_borders, h_widths, v_widths, threshold)
+    _close_dangling_walls(h_borders, v_borders, h_widths, v_widths, threshold, outside)
 
     if debug_dir:
         vis = grid.warped.copy()
@@ -1445,11 +1464,16 @@ def line_width_across(gray: NDArray, a: NDArray, b: NDArray, reach: float) -> fl
     return float(np.median(widths))
 
 
-def _dangling_corners(h: list[list[int]], v: list[list[int]]) -> list[tuple[int, int]]:
+def _dangling_corners(
+    h: list[list[int]],
+    v: list[list[int]],
+    outside: Sequence[Sequence[bool]] | None = None,
+) -> list[tuple[int, int]]:
     """Interior grid corners where exactly one thick wall meets (a dead end).
 
     Corner (r, c) joins h[r][c], h[r][c+1] (left/right) and v[r][c], v[r+1][c]
-    (above/below).
+    (above/below). A corner touching an ``outside`` cell is no dead end: a
+    wall may stop there as at the border.
     """
     rows, cols = len(v), len(h[0]) if h else 0
     return [
@@ -1457,6 +1481,10 @@ def _dangling_corners(h: list[list[int]], v: list[list[int]]) -> list[tuple[int,
         for r in range(rows - 1)
         for c in range(cols - 1)
         if h[r][c] + h[r][c + 1] + v[r][c] + v[r + 1][c] == 1
+        and not (
+            outside is not None
+            and (outside[r][c] or outside[r][c + 1] or outside[r + 1][c] or outside[r + 1][c + 1])
+        )
     ]
 
 
@@ -1466,6 +1494,7 @@ def _close_dangling_walls(
     h_widths: list[list[float]],
     v_widths: list[list[float]],
     threshold: float,
+    outside: Sequence[Sequence[bool]] | None = None,
 ) -> None:
     """Repair dead-end thick walls in place.
 
@@ -1477,18 +1506,18 @@ def _close_dangling_walls(
     left or no flip helps.
     """
     walls = {"h": (h, h_widths), "v": (v, v_widths)}
-    count = len(_dangling_corners(h, v))
+    count = len(_dangling_corners(h, v, outside))
     for _ in range(4 * count):
         if count == 0:
             return
         options: list[tuple[float, str, int, int]] = []
-        for r, c in _dangling_corners(h, v):
+        for r, c in _dangling_corners(h, v, outside):
             for kind, wr, wc in (("h", r, c), ("h", r, c + 1), ("v", r, c), ("v", r + 1, c)):
                 options.append((abs(walls[kind][1][wr][wc] - threshold), kind, wr, wc))
         for _, kind, wr, wc in sorted(set(options)):
             grid = walls[kind][0]
             grid[wr][wc] ^= 1
-            after = len(_dangling_corners(h, v))
+            after = len(_dangling_corners(h, v, outside))
             if after < count:
                 count = after
                 break

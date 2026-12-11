@@ -146,6 +146,23 @@ export interface KakuroAnswer {
   values: number[][];
 }
 
+// Block Kakuro (type 62): a kakuro grid plus blocks, rectangles of empty cells whose
+// digits are all different and add up to `sum` (printed in the bottom-right cell).
+// Blocks may overlap. Answers and player values are kakuro's.
+export interface KakuroBlock {
+  top: number; // row of the top-left cell
+  left: number; // col of the top-left cell
+  rows: number;
+  cols: number;
+  sum: number;
+}
+
+export interface BlockKakuroCanon extends KakuroCanon {
+  blocks: KakuroBlock[];
+}
+
+export type BlockKakuroAnswer = KakuroAnswer;
+
 export type YajilinClue = {
   dir: "up" | "down" | "left" | "right";
   num: number;

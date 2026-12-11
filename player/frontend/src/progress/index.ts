@@ -60,6 +60,7 @@ import { computeDumbbellProgress } from "./dumbbell";
 import { computeDotPlateProgress } from "./dotPlate";
 import { computeStaringArrows2Progress } from "./staringArrows2";
 import { computeFakeArrowProgress } from "./fakeArrow";
+import { computeBlockKakuroProgress } from "./blockKakuro";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -133,6 +134,7 @@ register(computeDumbbellProgress);
 register(computeDotPlateProgress);
 register(computeStaringArrows2Progress);
 register(computeFakeArrowProgress);
+register(computeBlockKakuroProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

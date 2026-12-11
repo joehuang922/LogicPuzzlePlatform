@@ -36,7 +36,7 @@ Blocks are rectangles of 1-9 cells (1×k strips, 2×2, 2×3, 3×3, ...). They ma
 - [block-kakuro-rules.jpg](block-kakuro-rules.jpg): the magazine's rule page and worked example
 - [block-kakuro-q122.jpg](block-kakuro-q122.jpg): 10×10, four strip blocks
 - [block-kakuro-q124.jpg](block-kakuro-q124.jpg): 10×10, four strip blocks
-- [block-kakuro-q128.jpg](block-kakuro-q128.jpg): 16×20, many overlapping blocks, blue print; part of Q129 below it
+- [block-kakuro-q128.jpg](block-kakuro-q128.jpg): 15×20, many overlapping blocks, blue print; part of Q129 below it
 - [block-kakuro-q130.jpg](block-kakuro-q130.jpg): 28×24, blue print; also has the prize-answer boxes (see Parser)
 
 ## Answer structure description
@@ -101,12 +101,12 @@ Exactly as kakuro (same board, numpad and keyboard):
 
 Shares the kakuro parser's board and clue reading, triangle style (`docs/kakuro`, `parsers/src/puzzle_parsers/kakuro/parser.py`), then reads blocks:
 
-- **Board and clues:** `rectify_board` → `find_grid_lines`; clue cells and the right/down numbers as kakuro (Gemini `DualIntegerTarget`, so the type joins `_OCR_TYPES`). Q128 and Q130 are printed in blue: check the triangle-style detection on them.
-- **Thick lines:** `grid_utils.classify_border_thickness(warped_gray, grid)` gives every thick edge. Board-border edges are ignored.
+- **Board and clues:** `rectify_board` → `find_grid_lines`; clue cells and the right/down numbers as kakuro (Gemini `DualIntegerTarget`, so the type joins `_OCR_TYPES`). The blue print of Q128 and Q130 reads as the triangle style. These photos are grey newsprint: at the first threshold offset the paper grain bridged into fake lines, and the flatten trace bent Q128's middle columns by a third of a cell. `flatten.py` now retraces at the next offset when a trace saw under 85% of its line points directly (shared by every parser; the only other sample it changes is a double choco photo at upload size).
+- **Thick lines:** `grid_utils.classify_border_thickness(warped_gray, grid, outside=clue cells)`. A clue cell holds no block: its edges are left unmeasured (a black triangle's edge reads as a wide line and skews the thick/thin split), and a block outline may end against one, as at the board border.
 - **Block sums:** an empty cell holding a number in its bottom-right corner is a block's bottom-right cell. Read the corner crop with EasyOCR (`cell_ocr.read_cells`, multi-digit, 1-45). Cells inside a block are white, so a crop needs no inversion.
-- **Rectangles:** from each sum cell, the block's top-left is found by walking up its right edge and left along its bottom edge while the edge stays thick, and keeping the rectangle whose four sides are all thick (try the candidate corners nearest first, so a collinear neighbouring outline doesn't stretch it). This handles overlaps, whose outlines cross inside other blocks.
-- **Ignored:** thick boxes with no sum: the inner box of an overlap, and Q130's prize-answer boxes (□, the magazine's competition answer).
-- **Accuracy bar:** grid, clue cells and blocks right; a misread number or two is the admin editor's job.
+- **Rectangles:** for each sum cell, try every top-left corner giving a block of at most 9 empty cells whose size can make the sum (n(n+1)/2 to n(19-n)/2). A side is thick, thin, or unknown (it runs along a clue cell or the board border). Reject a candidate with any thin side; keep the one with the most thick sides, then the smallest. This handles overlaps, whose outlines cross inside other blocks.
+- **Ignored:** thick boxes with no sum (the inner box of an overlap), and one-cell boxes: a block of one cell would be a given digit, which the puzzle never prints. Q130's prize-answer box (□, the magazine's competition answer) reads as one with a stray 3.
+- **Accuracy bar:** grid, clue cells and blocks right; a misread number or two is the admin editor's job. All four samples parse to the same canon at full and Android size, and each has exactly one solution (`docs/block-kakuro/*.canon.json`, pinned in `parsers/tests/test_block_kakuro_parser.py`).
 
 # Misc
 

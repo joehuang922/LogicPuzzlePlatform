@@ -518,7 +518,7 @@ function QuestionForm({
       } else if (typeId === 11 && canon.cells) {
         h = canon.cells.length;
         w = canon.cells[0].length;
-      } else if (typeId === 12 && canon.cells) {
+      } else if ((typeId === 12 || typeId === 62) && canon.cells) {
         h = canon.cells.length;
         w = canon.cells[0].length;
       } else if (typeId === 13 && canon.cells) {

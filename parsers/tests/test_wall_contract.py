@@ -18,7 +18,7 @@ from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.grid_utils import _close_dangling_walls, classify_border_thickness
 
 PKG = Path(__file__).resolve().parent.parent / "src" / "puzzle_parsers"
-ROOM_PACKAGES = {"heyawake", "lits", "norinori", "nurimaze", "nuritwin", "ripple_effect"}
+ROOM_PACKAGES = {"block_kakuro", "heyawake", "lits", "norinori", "nurimaze", "nuritwin", "ripple_effect"}
 _OWN_CLASSIFIER = re.compile(r"^def \w*(classify_borders|border_width|wall_width|thickness)\w*\(", re.M)
 # Not a room wall: a big nonogram's clue strip has no rooms and no rectified
 # board to classify. It measures its grid lines only to find the every-5th
@@ -68,6 +68,24 @@ def test_digit_above_a_thin_wall_does_not_make_it_thick():
     assert h[0][0] == 0  # thin wall under the digit bar
     assert h[1] == [1, 1, 1, 1]  # the thick horizontal
     assert [row[1] for row in v] == [1, 1, 1, 1]  # the thick vertical (right of col 1)
+    assert sum(map(sum, h)) == 4 and sum(map(sum, v)) == 4
+
+
+def test_walls_beside_outside_cells_are_thin_and_unmeasured():
+    """Block kakuro's clue cells hold no block: a black cell's edge would read
+    as a wide wall, and a block's outline may stop against one."""
+    grid = _synthetic_board(thick_v_col=2, digit_above_row=3)
+    img = cv2.cvtColor(grid.warped, cv2.COLOR_BGR2GRAY)
+    cv2.rectangle(img, (240, 0), (320, 80), 0, -1)  # black cell (0, 3)
+    cv2.rectangle(img, (0, 240), (80, 320), 0, -1)  # black cell (3, 0)
+    grid = BoardGrid(warped=cv2.cvtColor(img, cv2.COLOR_GRAY2BGR), h_lines=grid.h_lines, v_lines=grid.v_lines)
+    outside = [[False] * 4 for _ in range(4)]
+    outside[0][3] = outside[3][0] = True
+    h, v = classify_border_thickness(img, grid, outside=outside)
+    assert h[0][3] == 0 and v[0][2] == 0  # around (0, 3)
+    assert h[2][0] == 0 and v[3][0] == 0  # around (3, 0)
+    assert h[1] == [1, 1, 1, 1]
+    assert [row[1] for row in v] == [1, 1, 1, 1]
     assert sum(map(sum, h)) == 4 and sum(map(sum, v)) == 4
 
 

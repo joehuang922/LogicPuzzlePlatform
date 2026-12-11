@@ -73,7 +73,7 @@ export const EDITOR_TYPE_NAMES = [
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
-  "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow",
+  "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -106,6 +106,7 @@ function CanonEditor({
     case "slalom": return <SlalomEditor initialCanon={canonRepr} onChange={onChange} />;
     case "shakashaka": return <ShakashakaEditor initialJson={canonRepr} onChange={onChange} />;
     case "kakuro": return <KakuroEditor initialCanon={canonRepr} onChange={onChange} />;
+    case "block-kakuro": return <KakuroEditor initialCanon={canonRepr} onChange={onChange} withBlocks />;
     case "yajilin": return <YajilinEditor initialCanon={canonRepr} onChange={onChange} />;
     case "fillomino": return <FillominoEditor initialJson={canonRepr} onChange={onChange} />;
     case "lits": return <LitsEditor initialJson={canonRepr} onChange={onChange} />;

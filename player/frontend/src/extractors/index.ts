@@ -60,6 +60,7 @@ import { dumbbellExtractor } from "./dumbbell";
 import { dotPlateExtractor } from "./dotPlate";
 import { staringArrows2Extractor } from "./staringArrows2";
 import { fakeArrowExtractor } from "./fakeArrow";
+import { blockKakuroExtractor } from "./blockKakuro";
 
 const extractorRegistry = new Map<number, AnswerExtractor>();
 
@@ -128,6 +129,7 @@ registerExtractor(dumbbellExtractor);
 registerExtractor(dotPlateExtractor);
 registerExtractor(staringArrows2Extractor);
 registerExtractor(fakeArrowExtractor);
+registerExtractor(blockKakuroExtractor);
 
 export function getExtractor(puzzleType: number): AnswerExtractor | undefined {
   return extractorRegistry.get(puzzleType);

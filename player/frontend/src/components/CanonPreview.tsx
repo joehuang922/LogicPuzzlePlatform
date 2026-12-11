@@ -10,6 +10,7 @@ import NuritwinBoard from "./NuritwinBoard";
 import SlalomBoard from "./SlalomBoard";
 import ShakashakaBoard from "./ShakashakaBoard";
 import KakuroBoard from "./KakuroBoard";
+import BlockKakuroBoard from "./BlockKakuroBoard";
 import YajilinBoard from "./YajilinBoard";
 import FillominoBoard from "./FillominoBoard";
 import LitsBoard from "./LitsBoard";
@@ -59,7 +60,7 @@ import StaringArrows2Board from "./StaringArrows2Board";
 import FakeArrowBoard from "./FakeArrowBoard";
 import ThreeWayRoadBoard from "./ThreeWayRoadBoard";
 import DumbbellBoard from "./DumbbellBoard";
-import { NurimazeCanon, DoubleChocoCanon, SlitherlinkCanon, NonogramCanon, MasyuCanon, PencilsCanon, NuritwinCanon, SlalomCanon, ShakashakaCanon, KakuroCanon, YajilinCanon, FillominoCanon, LitsCanon, ChocoBananaCanon, NumberLinkCanon, AkariCanon, HellGolfCanon, TentaishowCanon, HeyawakeCanon, ShikakuCanon, NorinoriCanon, NurikabeCanon, RippleEffectCanon, HitoriCanon, PictoLinkCanon, KuralinCanon, UnequalSudokuCanon, ZigzagSudokuCanon, ChainSudokuCanon, CornerChainCanon, SinkaminoCanon, BalanceLinkCanon, LRingCanon, PerfectLRingCanon, MannequinGate2Canon, HashiCanon, SkeletonPuzzleCanon, ZebraRopeCanon, WhimsicalKnightCanon, OminoTreeCanon, MinusRoomCanon, TilePaintCanon, CountryRoadCanon, PicturesqueMazeCanon, IrregularNonogramCanon, YajilixCanon, MajorityYajilixCanon, HalfFullPaintCanon, MelonPieCanon, TetroChainKCanon, ChainBlockCanon, NikuzukeCanon, HeyamaruCanon, ThreeWayRoadCanon, DumbbellCanon, OreDangoCanon, DotPlateCanon, StaringArrows2Canon, FakeArrowCanon } from "../types/canon";
+import { NurimazeCanon, DoubleChocoCanon, SlitherlinkCanon, NonogramCanon, MasyuCanon, PencilsCanon, NuritwinCanon, SlalomCanon, ShakashakaCanon, KakuroCanon, YajilinCanon, FillominoCanon, LitsCanon, ChocoBananaCanon, NumberLinkCanon, AkariCanon, HellGolfCanon, TentaishowCanon, HeyawakeCanon, ShikakuCanon, NorinoriCanon, NurikabeCanon, RippleEffectCanon, HitoriCanon, PictoLinkCanon, KuralinCanon, UnequalSudokuCanon, ZigzagSudokuCanon, ChainSudokuCanon, CornerChainCanon, SinkaminoCanon, BalanceLinkCanon, LRingCanon, PerfectLRingCanon, MannequinGate2Canon, HashiCanon, SkeletonPuzzleCanon, ZebraRopeCanon, WhimsicalKnightCanon, OminoTreeCanon, MinusRoomCanon, TilePaintCanon, CountryRoadCanon, PicturesqueMazeCanon, IrregularNonogramCanon, YajilixCanon, MajorityYajilixCanon, HalfFullPaintCanon, MelonPieCanon, TetroChainKCanon, ChainBlockCanon, NikuzukeCanon, HeyamaruCanon, ThreeWayRoadCanon, DumbbellCanon, OreDangoCanon, DotPlateCanon, StaringArrows2Canon, FakeArrowCanon, BlockKakuroCanon } from "../types/canon";
 
 export default function CanonPreview({
   puzzleType,
@@ -119,6 +120,9 @@ export default function CanonPreview({
   }
   if (puzzleType === 12 && parsed.cells) {
     return <KakuroBoard canon={parsed as unknown as KakuroCanon} readonly />;
+  }
+  if (puzzleType === 62 && parsed.cells && Array.isArray(parsed.blocks)) {
+    return <BlockKakuroBoard canon={parsed as unknown as BlockKakuroCanon} readonly />;
   }
   if (puzzleType === 13 && parsed.cells) {
     return <YajilinBoard canon={parsed as unknown as YajilinCanon} readonly />;

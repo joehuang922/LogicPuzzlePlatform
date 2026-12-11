@@ -1,0 +1,13 @@
+{
+  "cells": [
+    [{"type": "clue"}, {"type": "clue", "down": 17}, {"type": "clue", "down": 26}, {"type": "clue"}, {"type": "clue"}],
+    [{"type": "clue", "right": 16}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "down": 16}, {"type": "clue", "down": 13}],
+    [{"type": "clue", "right": 29}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue"}, {"type": "clue", "right": 21}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue"}, {"type": "clue", "right": 6}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}]
+  ],
+  "blocks": [
+    {"top": 2, "left": 2, "rows": 2, "cols": 2, "sum": 30},
+    {"top": 3, "left": 3, "rows": 2, "cols": 2, "sum": 17}
+  ]
+}

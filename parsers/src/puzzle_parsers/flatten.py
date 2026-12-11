@@ -87,6 +87,17 @@ _THIN_CELLS = 0.2
 # offset is tried only when the first trace fails, so a board that traces at
 # 3 is unchanged.
 _BINARY_OFFSETS = (3, 8)
+# A trace can pass _fits_border and still be mostly guesses: on a photo of
+# grey newsprint (the block kakuro samples) the paper grain survives offset 3
+# and the vertical close bridges it into runs between the lines, so half the
+# strips lose their real lines and the tracks are stitched through the gaps,
+# one bent a third of a cell. A trace whose strips saw under
+# _MIN_SEEN of its line points directly is retraced at the next offset, and
+# that trace is kept if it sees _BETTER_SEEN more (0.67 -> 0.95 on Q128). On
+# the other samples the offsets differ by at most 0.11, except a double choco
+# photo at the upload size (0.58 -> 0.99).
+_MIN_SEEN = 0.85
+_BETTER_SEEN = 0.15
 # A page bends neighbouring lines together, so a traced point that strays
 # more than this (in cells) from its neighbours' bend is a slip: ink between
 # two lines (a digit, leftover shading) pulled the trace. On the 50x64 double
@@ -128,13 +139,16 @@ def flatten_board(
         work = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY)
     h_edges = (margin, margin + nh * to_work)
     v_edges = (margin, margin + nw * to_work)
+    traced = None
     for offset in _BINARY_OFFSETS:
-        traced = _trace_grid(work, offset, h_edges, v_edges)
-        if traced is not None:
+        attempt = _trace_grid(work, offset, h_edges, v_edges)
+        if attempt is not None and (traced is None or attempt[5] >= traced[5] + _BETTER_SEEN):
+            traced = attempt
+        if traced is not None and traced[5] >= _MIN_SEEN:
             break
-    else:
+    if traced is None:
         return board
-    h_tracks, xc, v_tracks, yc, pitch = traced
+    h_tracks, xc, v_tracks, yc, pitch, _ = traced
     h_tracks = _fix_bend_outliers(h_tracks, pitch)
     v_tracks = _fix_bend_outliers(v_tracks, pitch)
     if max(_misfit(h_tracks), _misfit(v_tracks)) < _MIN_MISFIT_CELLS * pitch:
@@ -163,11 +177,12 @@ def flatten_board(
 
 def _trace_grid(
     work: NDArray, offset: int, h_edges: tuple[float, float], v_edges: tuple[float, float]
-) -> tuple[NDArray, NDArray, NDArray, NDArray, float] | None:
+) -> tuple[NDArray, NDArray, NDArray, NDArray, float, float] | None:
     """Trace both axes' lines on ``work`` binarised at ``offset``.
 
-    Returns ``(h_tracks, xc, v_tracks, yc, pitch)`` when the lines span the
-    border quad with about a cell per gap, else ``None``.
+    Returns ``(h_tracks, xc, v_tracks, yc, pitch, seen)`` when the lines span
+    the border quad with about a cell per gap, else ``None``. ``seen`` is the
+    lower of the two axes' fractions of line points a strip saw directly.
     """
     binary = _binary(work, offset)
     _erase_solid(binary, work, _WORK_PX)
@@ -181,7 +196,7 @@ def _trace_grid(
         v_traced = _trace_lines(binary, 1, pitch)
         if h_traced is None or v_traced is None:
             return None
-        (h_tracks, xc), (v_tracks, yc) = h_traced, v_traced
+        (h_tracks, xc, h_seen), (v_tracks, yc, v_seen) = h_traced, v_traced
         measured = float(np.median(np.concatenate([
             np.diff(h_tracks.mean(axis=1)), np.diff(v_tracks.mean(axis=1))
         ])))
@@ -197,7 +212,7 @@ def _trace_grid(
     v_tracks = _add_border(v_tracks, *v_edges, pitch)
     if not (_fits_border(h_tracks, *h_edges, pitch) and _fits_border(v_tracks, *v_edges, pitch)):
         return None
-    return h_tracks, xc, v_tracks, yc, pitch
+    return h_tracks, xc, v_tracks, yc, pitch, min(h_seen, v_seen)
 
 
 
@@ -352,13 +367,16 @@ def _strip_positions(prof: NDArray, pitch: float) -> list[float]:
     return lines
 
 
-def _trace_lines(binary: NDArray, axis: int, pitch: float) -> tuple[NDArray, NDArray] | None:
+def _trace_lines(
+    binary: NDArray, axis: int, pitch: float
+) -> tuple[NDArray, NDArray, float] | None:
     """Trace the grid lines of one axis through strips.
 
     ``axis=0`` traces horizontal lines: the image is cut into vertical strips
-    and each line's y is found per strip. Returns ``(tracks, centres)``:
+    and each line's y is found per strip. Returns ``(tracks, centres, seen)``:
     ``tracks[k, s]`` is line k's position in strip s, ``centres[s]`` the
-    strip's centre along the line.
+    strip's centre along the line, ``seen`` the fraction of track points with
+    a line found in their strip within 0.1 cell (the rest are filled in).
     """
     mask = _line_mask(binary, axis, pitch)
     along = mask.shape[1] if axis == 0 else mask.shape[0]
@@ -437,7 +455,12 @@ def _trace_lines(binary: NDArray, axis: int, pitch: float) -> tuple[NDArray, NDA
                 out.append(out[-1] + (t - out[-1]) / (k - q + 1))
         if gap >= 0.5 * pitch:
             out.append(t)
-    return np.array(out), centres
+    tracks_out = np.array(out)
+    seen = np.mean([
+        bool(strips[s]) and min(abs(p - t[s]) for p in strips[s]) < 0.1 * pitch
+        for t in tracks_out for s in range(n)
+    ])
+    return tracks_out, centres, float(seen)
 
 
 def _dominant_extent(

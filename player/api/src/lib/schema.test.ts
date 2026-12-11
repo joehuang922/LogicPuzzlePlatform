@@ -295,3 +295,44 @@ describe("fake arrow canon (type 61)", () => {
     expect(() => validateCanon(61, { cells: [[1, 0]], grids: { h: [], v: [[0]] } })).toThrow();
   });
 });
+
+describe("block kakuro canon (type 62)", () => {
+  const dir = join(__dirname, "../../../../docs/block-kakuro");
+  const example = () => JSON.parse(readFileSync(join(dir, "block-kakuro-example.canon.json"), "utf8"));
+
+  it("accepts the samples", () => {
+    const names = readdirSync(dir).filter((f) => f.endsWith(".canon.json"));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(() => validateCanon(62, JSON.parse(readFileSync(join(dir, name), "utf8")))).not.toThrow();
+    }
+  });
+
+  it("requires blocks and rejects malformed ones", () => {
+    const { cells } = example();
+    expect(() => validateCanon(62, { cells })).toThrow();
+    expect(() => validateCanon(62, { cells, blocks: [] })).not.toThrow();
+    const one = (b: object) => validateCanon(62, { cells, blocks: [b] });
+    expect(() => one({ top: 3, left: 3, rows: 2, cols: 3, sum: 17 })).toThrow(/off the grid/);
+    expect(() => one({ top: 1, left: 2, rows: 2, cols: 2, sum: 20 })).toThrow(/covers the clue cell R2C4/);
+    expect(() => one({ top: 2, left: 2, rows: 2, cols: 2, sum: 9 })).toThrow(/can't add up to 9/);
+    expect(() => one({ top: 2, left: 2, rows: 2, cols: 2, sum: 31 })).toThrow(/can't add up to 31/);
+    expect(() => one({ top: 2, left: 2, rows: 2, cols: 2, sum: 10 })).not.toThrow();
+    expect(() => one({ top: 2, left: 2, rows: 2, cols: 2, sum: 30, extra: 1 })).toThrow();
+    expect(() =>
+      validateCanon(62, {
+        cells,
+        blocks: [
+          { top: 3, left: 3, rows: 2, cols: 2, sum: 17 },
+          { top: 4, left: 2, rows: 1, cols: 3, sum: 6 },
+        ],
+      })
+    ).toThrow(/two blocks end at R5C5/);
+  });
+
+  it("rejects a block of more than 9 cells", () => {
+    const row = [{ type: "clue", right: 45 }, ...Array.from({ length: 10 }, () => ({ type: "empty" }))];
+    const cells = [Array.from({ length: 11 }, () => ({ type: "clue" })), row];
+    expect(() => validateCanon(62, { cells, blocks: [{ top: 1, left: 1, rows: 1, cols: 10, sum: 45 }] })).toThrow();
+  });
+});

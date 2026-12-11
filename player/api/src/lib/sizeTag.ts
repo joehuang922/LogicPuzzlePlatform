@@ -7,6 +7,7 @@ export const SUDOKU = 1;
 export const COMBO_SUDOKU = 2;
 export const NONOGRAM = 6;
 export const KAKURO = 12;
+export const BLOCK_KAKURO = 62;
 export const PICTURESQUE_MAZE = 44;
 
 export interface SizedRow {
@@ -33,6 +34,7 @@ export function sizeTag(p: SizedRow): SizeTag | null {
     case COMBO_SUDOKU:
       return tagFor(p.subboards ?? 0, 10, 20);
     case KAKURO:
+    case BLOCK_KAKURO:
       return tagFor(cells, 500, 1000);
     case NONOGRAM:
       return tagFor(cells, 3000, 5000);

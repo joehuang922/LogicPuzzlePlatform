@@ -9,6 +9,7 @@ private const val SUDOKU = 1
 private const val COMBO_SUDOKU = 2
 private const val NONOGRAM = 6
 private const val KAKURO = 12
+private const val BLOCK_KAKURO = 62
 private const val PICTURESQUE_MAZE = 44
 
 /**
@@ -24,7 +25,7 @@ private const val PICTURESQUE_MAZE = 44
 fun Puzzle.sizeTag(): SizeTag? = when (puzzleType) {
     SUDOKU -> tagFor(sudokuSide(), big = 16, giant = 25)
     COMBO_SUDOKU -> tagFor((canonRepr["subboards"] as? JsonArray)?.size ?: 0, big = 10, giant = 20)
-    KAKURO -> tagFor(cellCount(), big = 500, giant = 1000)
+    KAKURO, BLOCK_KAKURO -> tagFor(cellCount(), big = 500, giant = 1000)
     NONOGRAM -> tagFor(cellCount(), big = 3000, giant = 5000)
     PICTURESQUE_MAZE -> tagFor(cellCount(), big = 9600, giant = 28800)
     else -> tagFor(cellCount(), big = 1000, giant = 2000)

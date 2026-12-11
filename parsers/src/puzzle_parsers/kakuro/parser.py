@@ -107,13 +107,20 @@ class KakuroParser(PuzzleParser):
     def _parse_image(
         self, img_array: np.ndarray, debug_dir: str | None = None
     ) -> KakuroBoard:
+        _, _, cells = self._read_board(img_array, debug_dir=debug_dir)
+        return KakuroBoard(cells=cells)
+
+    def _read_board(
+        self, img_array: np.ndarray, debug_dir: str | None = None
+    ) -> tuple[BoardGrid, NDArray, list[list[KakuroClueCell | KakuroEmptyCell]]]:
+        """The board's grid, its warped grey image and its cells (block kakuro reuses it)."""
         with timed("kakuro grid detect"):
             geom = detect_kakuro_grid(img_array, debug_dir=debug_dir)
         warped_gray = cv2.cvtColor(geom.warped, cv2.COLOR_BGR2GRAY)
 
         with timed("kakuro classify + recognize"):
             cells = self._classify_cells(warped_gray, geom, debug_dir=debug_dir)
-        return KakuroBoard(cells=cells)
+        return geom, warped_gray, cells
 
     def _classify_cells(
         self,

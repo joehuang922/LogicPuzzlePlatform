@@ -1,6 +1,7 @@
 import { SolverPlugin } from "./types";
 import { sudokuPlugin } from "./plugins/sudoku";
 import { kakuroPlugin } from "./plugins/kakuro";
+import { blockKakuroPlugin } from "./plugins/block-kakuro";
 import { litsPlugin } from "./plugins/lits";
 import { slitherlinkPlugin } from "./plugins/slitherlink";
 import { nonogramPlugin } from "./plugins/nonogram";
@@ -49,6 +50,7 @@ function register(plugin: AnyPlugin) {
 
 register(sudokuPlugin);
 register(kakuroPlugin);
+register(blockKakuroPlugin);
 register(litsPlugin);
 register(slitherlinkPlugin);
 register(nonogramPlugin);

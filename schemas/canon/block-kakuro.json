@@ -1,0 +1,107 @@
+{
+  "title": "Block Kakuro Canonical Representation",
+  "description": "A kakuro grid plus blocks: thick-outlined rectangles of empty cells whose digits are all different and add up to the block's sum. Blocks may overlap.",
+  "type": "object",
+  "required": [
+    "cells",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid of cell objects. Each cell is either a clue or empty.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "clue"
+                },
+                "right": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 45
+                },
+                "down": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 45
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "empty"
+                }
+              }
+            }
+          ]
+        },
+        "minItems": 1
+      },
+      "minItems": 1
+    },
+    "blocks": {
+      "description": "Rectangles of empty cells: top-left (top, left) as (row, col), size rows x cols, and the digit total. The sum is printed in the bottom-right cell.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "top",
+          "left",
+          "rows",
+          "cols",
+          "sum"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "top": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "cols": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "sum": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 45
+          }
+        }
+      }
+    }
+  }
+}

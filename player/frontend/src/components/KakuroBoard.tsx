@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { KakuroCanon } from "../types/canon";
+import { KakuroCanon, KakuroBlock } from "../types/canon";
 import { getRuns, analyzeKakuro } from "../liveValidators/kakuro";
+import { analyzeBlocks, blocksSolved } from "./blockKakuroRules";
 import RadialInput from "./RadialInput";
 
 interface KakuroBoardProps {
-  canon: KakuroCanon;
+  /** A Block Kakuro (type 62) canon adds `blocks`: drawn, live-checked and part of the solution. */
+  canon: KakuroCanon & { blocks?: KakuroBlock[] };
   initialUserValues?: Record<string, number>;
   onValuesChange?: (values: Record<string, number>) => void;
   onComplete?: () => void;
@@ -16,7 +18,7 @@ const CELL_SIZE = 40;
 const PAD = 12;
 
 function validateSolution(
-  canon: KakuroCanon,
+  canon: KakuroCanon & { blocks?: KakuroBlock[] },
   values: Record<string, number>
 ): boolean {
   const rows = canon.cells.length;
@@ -47,7 +49,7 @@ function validateSolution(
     // Check uniqueness
     if (new Set(digits).size !== digits.length) return false;
   }
-  return true;
+  return blocksSolved(canon.blocks ?? [], values);
 }
 
 export default function KakuroBoard({
@@ -59,6 +61,7 @@ export default function KakuroBoard({
   liveValidate,
 }: KakuroBoardProps) {
   const { cells } = canon;
+  const blocks = canon.blocks ?? [];
   const rows = cells.length;
   const cols = cells[0].length;
   const svgWidth = cols * CELL_SIZE + PAD * 2;
@@ -93,10 +96,18 @@ export default function KakuroBoard({
   // Live-validation annotations, only computed when the toggle is on:
   //   cellErrors — empty cells whose value participates in a sum/duplicate violation.
   //   clueErrors — clue hints ("c,r:right" / "c,r:down") whose sum is violated.
-  const { errors, clueErrors } = useMemo(() => {
-    if (!liveValidate) return { errors: new Set<string>(), clueErrors: new Set<string>() };
+  //   blockErrors — indexes of blocks (Block Kakuro) already broken.
+  const { errors, clueErrors, blockErrors } = useMemo(() => {
+    if (!liveValidate) {
+      return { errors: new Set<string>(), clueErrors: new Set<string>(), blockErrors: new Set<number>() };
+    }
     const a = analyzeKakuro(canon, values);
-    return { errors: a.cellErrors, clueErrors: a.clueErrors };
+    const b = analyzeBlocks(canon.blocks ?? [], values);
+    return {
+      errors: new Set([...a.cellErrors, ...b.cellErrors]),
+      clueErrors: a.clueErrors,
+      blockErrors: b.blockErrors,
+    };
   }, [canon, values, liveValidate]);
 
   const handleCellClick = useCallback(
@@ -272,6 +283,41 @@ export default function KakuroBoard({
       />
     );
   }
+
+  // Blocks (Block Kakuro): a thick outline per block (overlapping outlines both drawn)
+  // and its sum small in the bottom-right corner of its bottom-right cell, as printed.
+  blocks.forEach((b, i) => {
+    const x = PAD + b.left * CELL_SIZE;
+    const y = PAD + b.top * CELL_SIZE;
+    elements.push(
+      <rect
+        key={`block-${i}`}
+        x={x}
+        y={y}
+        width={b.cols * CELL_SIZE}
+        height={b.rows * CELL_SIZE}
+        fill="none"
+        stroke="#222"
+        strokeWidth={3}
+        pointerEvents="none"
+      />
+    );
+    elements.push(
+      <text
+        key={`block-sum-${i}`}
+        x={x + b.cols * CELL_SIZE - 3}
+        y={y + b.rows * CELL_SIZE - 4}
+        textAnchor="end"
+        fontSize={CELL_SIZE * 0.26}
+        fontFamily="sans-serif"
+        fontWeight="bold"
+        fill={blockErrors.has(i) ? "#c00" : "#222"}
+        pointerEvents="none"
+      >
+        {b.sum}
+      </text>
+    );
+  });
 
   // Click targets
   const targets: JSX.Element[] = [];

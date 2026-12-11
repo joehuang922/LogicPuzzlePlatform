@@ -61,6 +61,7 @@ import oreDangoSchema from "../../../../schemas/canon/ore-dango.json";
 import dotPlateSchema from "../../../../schemas/canon/dot-plate.json";
 import staringArrows2Schema from "../../../../schemas/canon/staring-arrows-2.json";
 import fakeArrowSchema from "../../../../schemas/canon/fake-arrow.json";
+import blockKakuroSchema from "../../../../schemas/canon/block-kakuro.json";
 
 const ajv = new Ajv();
 
@@ -126,6 +127,7 @@ const validators: Record<number, ValidateFunction> = {
   59: ajv.compile(dotPlateSchema),
   60: ajv.compile(staringArrows2Schema),
   61: ajv.compile(fakeArrowSchema),
+  62: ajv.compile(blockKakuroSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -306,6 +308,43 @@ export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][]
     const g = find(k);
     if (clueOf.has(g)) fail(`one skeleton passes through two clues (${clueOf.get(g)}, R${r + 1}C${c + 1})`);
     clueOf.set(g, `R${r + 1}C${c + 1}`);
+  }
+}
+
+/**
+ * Block Kakuro (type 62) format problems; see semanticChecks[62]. Mirrors
+ * blockKakuroFormatProblems in frontend/src/components/blockKakuroRules.ts: a
+ * rectangular grid, and every block on the grid, over empty cells only, of at
+ * most 9 cells, with a sum its size can reach, and no two blocks sharing the
+ * bottom-right cell their sums are printed in.
+ */
+export function checkBlockKakuro(data: {
+  cells: { type: string }[][];
+  blocks: { top: number; left: number; rows: number; cols: number; sum: number }[];
+}): void {
+  const fail = (msg: string) => {
+    throw new Error(`Invalid block kakuro: ${msg}`);
+  };
+  const rows = data.cells.length;
+  const cols = data.cells[0].length;
+  if (data.cells.some((row) => row.length !== cols)) fail("cells must be rectangular");
+  const corners = new Set<string>();
+  for (const b of data.blocks) {
+    const name = `the block at R${b.top + 1}C${b.left + 1}`;
+    if (b.top + b.rows > rows || b.left + b.cols > cols) fail(`${name} runs off the grid`);
+    const n = b.rows * b.cols;
+    if (n > 9) fail(`${name} has ${n} cells (at most 9)`);
+    for (let r = b.top; r < b.top + b.rows; r++) {
+      for (let c = b.left; c < b.left + b.cols; c++) {
+        if (data.cells[r][c].type !== "empty") fail(`${name} covers the clue cell R${r + 1}C${c + 1}`);
+      }
+    }
+    const min = (n * (n + 1)) / 2;
+    const max = (n * (19 - n)) / 2;
+    if (b.sum < min || b.sum > max) fail(`${name}: ${n} different digits can't add up to ${b.sum}`);
+    const corner = `${b.top + b.rows - 1},${b.left + b.cols - 1}`;
+    if (corners.has(corner)) fail(`two blocks end at R${b.top + b.rows}C${b.left + b.cols}`);
+    corners.add(corner);
   }
 }
 
@@ -765,6 +804,7 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Fake Arrow: walls close rooms and every room holds an arrow (its one wrong arrow). Mirrors fakeArrowFormatProblems in
   // frontend/src/components/fakeArrowRules.ts.
   61: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkFakeArrow(data),
+  62: (data: Parameters<typeof checkBlockKakuro>[0]) => checkBlockKakuro(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

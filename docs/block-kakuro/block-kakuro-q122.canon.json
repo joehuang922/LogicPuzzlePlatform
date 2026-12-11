@@ -1,0 +1,20 @@
+{
+  "cells": [
+    [{"type": "clue"}, {"type": "clue", "down": 12}, {"type": "clue", "down": 8}, {"type": "clue"}, {"type": "clue", "down": 26}, {"type": "clue", "down": 17}, {"type": "clue"}, {"type": "clue", "down": 15}, {"type": "clue", "down": 17}, {"type": "clue", "down": 28}],
+    [{"type": "clue", "right": 4}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 16, "down": 36}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 20}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue", "right": 33}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 7, "down": 6}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue"}, {"type": "clue", "down": 23}, {"type": "clue", "right": 16, "down": 14}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 18, "down": 6}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue", "right": 24}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 17, "down": 23}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue", "right": 11}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 9, "down": 23}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "down": 25}, {"type": "clue", "down": 10}],
+    [{"type": "clue", "right": 31}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 20, "down": 20}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue"}, {"type": "clue", "down": 13}, {"type": "clue", "right": 12, "down": 16}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 25, "down": 16}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue", "right": 45}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}],
+    [{"type": "clue", "right": 22}, {"type": "empty"}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 14}, {"type": "empty"}, {"type": "empty"}, {"type": "clue", "right": 10}, {"type": "empty"}, {"type": "empty"}]
+  ],
+  "blocks": [
+    {"top": 2, "left": 4, "rows": 2, "cols": 1, "sum": 15},
+    {"top": 2, "left": 8, "rows": 2, "cols": 2, "sum": 14},
+    {"top": 6, "left": 2, "rows": 1, "cols": 3, "sum": 24},
+    {"top": 8, "left": 6, "rows": 1, "cols": 3, "sum": 11}
+  ]
+}

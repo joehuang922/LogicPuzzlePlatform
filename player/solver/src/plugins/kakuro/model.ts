@@ -7,6 +7,8 @@ export type KakuroCell =
 
 export interface KakuroCanon {
   cells: KakuroCell[][];
+  /** Block Kakuro (type 62): rectangles whose digits are all different and add up to `sum`. */
+  blocks?: { top: number; left: number; rows: number; cols: number; sum: number }[];
 }
 
 /**
@@ -214,7 +216,17 @@ export class KakuroModel implements ConstraintModel {
         }
       }
     }
+    // A Block Kakuro block is the same constraint as a run (distinct digits adding up
+    // to its sum) over a rectangle, so it joins the runs; overlaps share cells as
+    // crossing runs do.
     const runs = buildRuns(cells);
+    for (const b of canon.blocks ?? []) {
+      const ids: number[] = [];
+      for (let r = b.top; r < b.top + b.rows; r++) {
+        for (let c = b.left; c < b.left + b.cols; c++) ids.push(r * cols + c);
+      }
+      runs.push({ cells: ids, sum: b.sum });
+    }
     const cellRuns: number[][] = Array.from({ length: rows * cols }, () => []);
     runs.forEach((run, r) => run.cells.forEach((id) => cellRuns[id].push(r)));
     const shape = { runs, cellRuns };
