@@ -3,6 +3,7 @@ package com.puzzleplatform.player.data.api
 import com.puzzleplatform.player.data.model.AttemptListResponse
 import com.puzzleplatform.player.data.model.CollectionListResponse
 import com.puzzleplatform.player.data.model.CollectionManifestResponse
+import com.puzzleplatform.player.data.model.PuzzleFieldsPatch
 import com.puzzleplatform.player.data.model.CollectionProgressResponse
 import com.puzzleplatform.player.data.model.CreateAttemptRequest
 import com.puzzleplatform.player.data.model.MissionsResponse
@@ -77,6 +78,10 @@ interface PuzzleApi {
 
     @PATCH("puzzles/{id}")
     suspend fun updatePuzzle(@Path("id") id: String, @Body body: UpdatePuzzleRequest): PuzzleResponse
+
+    // The same endpoint with only some fields (bulk difficulty / move).
+    @PATCH("puzzles/{id}")
+    suspend fun patchPuzzleFields(@Path("id") id: String, @Body body: PuzzleFieldsPatch): PuzzleResponse
 
     // Soft delete; answers 204 with no body, hence the bare Response.
     @DELETE("puzzles/{id}")

@@ -157,6 +157,17 @@ data class UpdatePuzzleRequest(
     val allowUnverified: Boolean? = null,
 )
 
+/**
+ * PATCH /puzzles/{id} body for the admin browser's bulk actions: only the fields given
+ * change (nulls are dropped), so a bulk difficulty or move never touches the title,
+ * author or board. A 0 [srcCollection] stores NULL (uncollected), as in [UpdatePuzzleRequest].
+ */
+@Serializable
+data class PuzzleFieldsPatch(
+    val difficulty: Int? = null,
+    val srcCollection: Int? = null,
+)
+
 /** POST <PARSER_URL> body: a base64 image + the puzzle type to parse it as. */
 @Serializable
 data class ParseImageRequest(

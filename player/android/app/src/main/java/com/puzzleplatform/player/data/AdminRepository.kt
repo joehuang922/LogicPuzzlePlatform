@@ -16,6 +16,7 @@ import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
 import com.puzzleplatform.player.data.model.ParseImageRequest
 import com.puzzleplatform.player.data.model.ParseImageResponse
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.data.model.PuzzleFieldsPatch
 import com.puzzleplatform.player.data.model.UpdateCollectionRequest
 import com.puzzleplatform.player.data.model.UpdatePuzzleRequest
 import com.puzzleplatform.player.data.model.defaultCollection
@@ -151,8 +152,14 @@ class AdminRepository(
      * Room, keeping the cached row's sync fields; if it moved collection the cached
      * counts follow. Best-effort, as for [createPuzzle].
      */
-    suspend fun updatePuzzle(id: String, req: UpdatePuzzleRequest): Puzzle {
-        val updated = api.updatePuzzle(id, req).puzzle
+    suspend fun updatePuzzle(id: String, req: UpdatePuzzleRequest): Puzzle =
+        api.updatePuzzle(id, req).puzzle.also { writeThroughUpdate(id, it) }
+
+    /** PATCH only [patch]'s fields (a bulk action), written through as [updatePuzzle] is. */
+    suspend fun patchPuzzleFields(id: String, patch: PuzzleFieldsPatch): Puzzle =
+        api.patchPuzzleFields(id, patch).puzzle.also { writeThroughUpdate(id, it) }
+
+    private suspend fun writeThroughUpdate(id: String, updated: Puzzle) {
         runCatching {
             val existing = db.puzzleDao().getById(id)
             db.puzzleDao().upsert(
@@ -163,7 +170,6 @@ class AdminRepository(
                 bumpCollectionCount(updated.srcCollection, +1)
             }
         }
-        return updated
     }
 
     /**

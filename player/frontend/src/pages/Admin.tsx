@@ -1192,6 +1192,96 @@ function ReviewQueue({
   );
 }
 
+/** Requests in flight at once for a bulk action, as for title renames. */
+const BULK_CONCURRENCY = 3;
+
+/**
+ * Actions on the questions checked in an open collection: set their difficulty, move
+ * them to another collection (sealed ones take no new questions) or delete them.
+ */
+function BulkActionsBar({
+  count,
+  total,
+  busy,
+  message,
+  moveTargets,
+  canMoveToNone,
+  onSelectAll,
+  onDifficulty,
+  onMove,
+  onDelete,
+}: {
+  count: number;
+  total: number;
+  busy: string | null;
+  message: { text: string; error: boolean } | null;
+  moveTargets: Collection[];
+  canMoveToNone: boolean;
+  onSelectAll: () => void;
+  onDifficulty: (difficulty: number) => void;
+  onMove: (srcCollection: number | null) => void;
+  onDelete: () => void;
+}) {
+  const [difficulty, setDifficulty] = useState("");
+  // "" = nothing picked, "none" = uncollected, else a collection id.
+  const [target, setTarget] = useState("");
+  const disabled = count === 0 || busy !== null;
+  const small = { padding: "0.3rem 0.6rem", fontSize: "0.8rem", border: "1px solid #ccc", borderRadius: 4 };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginBottom: "0.5rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
+        <button type="button" onClick={onSelectAll} disabled={busy !== null || total === 0} style={{ ...small, background: "#fff", cursor: "pointer" }}>
+          {count === total && total > 0 ? "Clear selection" : "Select all"}
+        </button>
+        <span style={{ fontSize: "0.8rem", color: "#666", marginRight: "auto" }}>{count} selected</span>
+
+        <select style={{ ...inputStyle, ...small, width: 130 }} value={difficulty} onChange={(e) => setDifficulty(e.target.value)} disabled={busy !== null}>
+          <option value="">Difficulty…</option>
+          {DIFFICULTY_OPTIONS.map((d) => (
+            <option key={d.value} value={d.value}>{d.label}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => onDifficulty(Number(difficulty))}
+          disabled={disabled || !difficulty}
+          style={{ ...small, background: "#f0f7ff", cursor: disabled || !difficulty ? "default" : "pointer" }}
+        >
+          Set
+        </button>
+
+        <select style={{ ...inputStyle, ...small, width: 180 }} value={target} onChange={(e) => setTarget(e.target.value)} disabled={busy !== null}>
+          <option value="">Move to…</option>
+          {canMoveToNone && <option value="none">— No collection —</option>}
+          {moveTargets.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => onMove(target === "none" ? null : Number(target))}
+          disabled={disabled || !target}
+          style={{ ...small, background: "#f0f7ff", cursor: disabled || !target ? "default" : "pointer" }}
+        >
+          Move
+        </button>
+
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={disabled}
+          style={{ ...small, color: count > 0 ? "#fff" : undefined, background: count > 0 ? "#d33" : undefined, cursor: disabled ? "default" : "pointer" }}
+        >
+          {busy === "Deleting" ? "Deleting..." : `Delete (${count})`}
+        </button>
+      </div>
+      {busy && busy !== "Deleting" && <span style={{ fontSize: "0.8rem", color: "#666" }}>{busy} {count} question(s)...</span>}
+      {message && <span style={{ fontSize: "0.8rem", color: message.error ? "#d33" : "#2a7" }}>{message.text}</span>}
+    </div>
+  );
+}
+
 function CollectionBrowser({
   collections,
   puzzleTypes,
@@ -1206,7 +1296,9 @@ function CollectionBrowser({
   const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
   const [loadingPuzzles, setLoadingPuzzles] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [deleting, setDeleting] = useState(false);
+  // The bulk action in flight ("Deleting", "Updating", "Moving"), and the last one's outcome.
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+  const [bulkMessage, setBulkMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   // Title A→Z by default, like the player's collection view.
   const [sortKey, setSortKey] = useState<SortKey>("title");
@@ -1234,6 +1326,7 @@ function CollectionBrowser({
     }
     setExpandedId(collectionId);
     setChecked(new Set());
+    setBulkMessage(null);
     setEditingId(null);
     setSortKey("title");
     setSortDir("asc");
@@ -1257,21 +1350,91 @@ function CollectionBrowser({
     });
   }
 
+  function toggleGroup(items: Puzzle[]) {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      const all = items.every((p) => next.has(p.id));
+      for (const p of items) {
+        if (all) next.delete(p.id);
+        else next.add(p.id);
+      }
+      return next;
+    });
+  }
+
+  /**
+   * Run one request per checked question, a few at a time with retries (all at once
+   * overruns the account's Lambda concurrency cap). Questions that failed stay checked,
+   * so the same action can simply be run again.
+   */
+  async function runBulk(busyLabel: string, doneLabel: string, task: (id: string) => Promise<void>) {
+    const ids = [...checked];
+    if (ids.length === 0) return;
+    setBulkBusy(busyLabel);
+    setBulkMessage(null);
+    const results = await runLimited(ids, BULK_CONCURRENCY, (id) => withRetry(() => task(id)));
+    const failed = ids.filter((_, i) => results[i].status === "rejected");
+    const firstError = results.find((r): r is PromiseRejectedResult => r.status === "rejected")?.reason;
+    setChecked(new Set(failed));
+    setBulkMessage(
+      failed.length
+        ? {
+            text: `${failed.length} of ${ids.length} failed (left selected)${firstError instanceof Error ? `: ${firstError.message}` : ""}`,
+            error: true,
+          }
+        : { text: `${doneLabel} ${ids.length} question(s)`, error: false },
+    );
+    setBulkBusy(null);
+    onDataChanged();
+  }
+
+  /** Show a question's new row, or drop it from the list if it left this collection. */
+  function applyUpdated(updated: Puzzle) {
+    if ((updated.srcCollection ?? NO_COLLECTION_ID) !== expandedId) {
+      setPuzzles((prev) => prev.filter((p) => p.id !== updated.id));
+    } else {
+      setPuzzles((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    }
+  }
+
   async function handleDelete() {
     if (checked.size === 0) return;
     const confirmed = window.confirm(`Delete ${checked.size} selected question(s)? This cannot be undone.`);
     if (!confirmed) return;
-
-    setDeleting(true);
-    try {
-      await Promise.all([...checked].map((id) => deletePuzzle(id)));
-      setPuzzles((prev) => prev.filter((p) => !checked.has(p.id)));
-      setChecked(new Set());
-      onDataChanged();
-    } finally {
-      setDeleting(false);
-    }
+    await runBulk("Deleting", "Deleted", async (id) => {
+      await deletePuzzle(id);
+      setPuzzles((prev) => prev.filter((p) => p.id !== id));
+    });
   }
+
+  async function handleBulkDifficulty(difficulty: number) {
+    await runBulk("Updating", "Updated", async (id) => {
+      const res = await updatePuzzle(id, { difficulty });
+      applyUpdated(res.puzzle as unknown as Puzzle);
+    });
+  }
+
+  async function handleBulkMove(srcCollection: number | null) {
+    await runBulk("Moving", "Moved", async (id) => {
+      const res = await updatePuzzle(id, { srcCollection });
+      applyUpdated(res.puzzle as unknown as Puzzle);
+    });
+  }
+
+  const bulkBar = (
+    <BulkActionsBar
+      count={checked.size}
+      total={puzzles.length}
+      busy={bulkBusy}
+      message={bulkMessage}
+      moveTargets={creationTargets(collections).filter((c) => c.id !== expandedId)}
+      canMoveToNone={expandedId !== NO_COLLECTION_ID}
+      onSelectAll={() => setChecked(checked.size === puzzles.length ? new Set() : new Set(puzzles.map((p) => p.id)))}
+      onDifficulty={handleBulkDifficulty}
+      onMove={handleBulkMove}
+      onDelete={handleDelete}
+    />
+  );
 
   function handleSaved(updated: Puzzle) {
     if (expandedId === NO_COLLECTION_ID && updated.srcCollection) {
@@ -1317,15 +1480,7 @@ function CollectionBrowser({
                   <p style={{ margin: 0, fontSize: "0.85rem", color: "#666" }}>No unassigned questions.</p>
                 ) : (
                   <div>
-                    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
-                      <button
-                        onClick={handleDelete}
-                        disabled={checked.size === 0 || deleting}
-                        style={{ padding: "0.3rem 0.75rem", fontSize: "0.8rem", color: checked.size > 0 ? "#fff" : undefined, background: checked.size > 0 ? "#d33" : undefined, border: "1px solid #ccc", borderRadius: 4, cursor: checked.size > 0 ? "pointer" : "default" }}
-                      >
-                        {deleting ? "Deleting..." : `Delete (${checked.size})`}
-                      </button>
-                    </div>
+                    {bulkBar}
                     {Object.entries(groupedByType).map(([typeId, items]) => (
                       <div key={typeId} style={{ marginBottom: "0.75rem" }}>
                         <div style={{ fontWeight: "bold", fontSize: "0.85rem", padding: "0.3rem 0.5rem", background: "#e8e8e8", borderRadius: 4, marginBottom: "0.25rem" }}>
@@ -1334,7 +1489,14 @@ function CollectionBrowser({
                         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid #ddd", textAlign: "left" }}>
-                              <th style={{ padding: "0.3rem", width: 30 }}></th>
+                              <th style={{ padding: "0.3rem", width: 30, textAlign: "center" }}>
+                                <input
+                                  type="checkbox"
+                                  title="Select all of this type"
+                                  checked={items.every((p) => checked.has(p.id))}
+                                  onChange={() => toggleGroup(items)}
+                                />
+                              </th>
                               <SortableHeader label="Title" sortKey="title" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
                               <SortableHeader label="Difficulty" sortKey="difficulty" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
                               <SortableHeader label="Author" sortKey="author" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
@@ -1407,15 +1569,7 @@ function CollectionBrowser({
                       <p style={{ margin: 0, fontSize: "0.85rem", color: "#666" }}>No questions in this collection.</p>
                     ) : (
                       <div>
-                        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
-                          <button
-                            onClick={handleDelete}
-                            disabled={checked.size === 0 || deleting}
-                            style={{ padding: "0.3rem 0.75rem", fontSize: "0.8rem", color: checked.size > 0 ? "#fff" : undefined, background: checked.size > 0 ? "#d33" : undefined, border: "1px solid #ccc", borderRadius: 4, cursor: checked.size > 0 ? "pointer" : "default" }}
-                          >
-                            {deleting ? "Deleting..." : `Delete (${checked.size})`}
-                          </button>
-                        </div>
+                        {bulkBar}
                         {Object.entries(groupedByType).map(([typeId, items]) => (
                           <div key={typeId} style={{ marginBottom: "0.75rem" }}>
                             <div style={{ fontWeight: "bold", fontSize: "0.85rem", padding: "0.3rem 0.5rem", background: "#e8e8e8", borderRadius: 4, marginBottom: "0.25rem" }}>
@@ -1424,7 +1578,14 @@ function CollectionBrowser({
                             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
                               <thead>
                                 <tr style={{ borderBottom: "1px solid #ddd", textAlign: "left" }}>
-                                  <th style={{ padding: "0.3rem", width: 30 }}></th>
+                                  <th style={{ padding: "0.3rem", width: 30, textAlign: "center" }}>
+                                    <input
+                                      type="checkbox"
+                                      title="Select all of this type"
+                                      checked={items.every((p) => checked.has(p.id))}
+                                      onChange={() => toggleGroup(items)}
+                                    />
+                                  </th>
                                   <SortableHeader label="Title" sortKey="title" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
                                   <SortableHeader label="Difficulty" sortKey="difficulty" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
                                   <SortableHeader label="Author" sortKey="author" currentKey={sortKey} currentDir={sortDir} onSort={handleSort} />
