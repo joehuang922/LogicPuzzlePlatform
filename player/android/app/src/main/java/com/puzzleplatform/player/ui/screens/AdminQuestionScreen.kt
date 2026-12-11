@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.puzzleplatform.player.puzzle.AuthoringType
+import com.puzzleplatform.player.puzzle.BatchRules
 import com.puzzleplatform.player.puzzle.BoardDraft
 import com.puzzleplatform.player.puzzle.ItemStatus
 import com.puzzleplatform.player.ui.DIFFICULTY_LABELS
@@ -463,15 +465,23 @@ fun AdminQuestionScreen(
             }
 
             items(state.items, key = { it.id }) { item ->
-                BatchTile(type = state.type, item = item, onClick = { vm.openReview(item.id) })
+                BatchTile(
+                    type = state.type,
+                    item = item,
+                    defaultDifficulty = state.defaultDifficulty,
+                    onClick = { vm.openReview(item.id) },
+                )
             }
         }
     }
 }
 
-/** One image in the grid: its mini-board (or picked photo while un-parsed) + a status badge. */
+/**
+ * One image in the grid: its mini-board (or picked photo while un-parsed) + a status badge,
+ * then its title / status and, once parsed, its difficulty and author.
+ */
 @Composable
-private fun BatchTile(type: AuthoringType, item: BatchItem, onClick: () -> Unit) {
+private fun BatchTile(type: AuthoringType, item: BatchItem, defaultDifficulty: Int, onClick: () -> Unit) {
     Column(
         modifier = Modifier.clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -508,7 +518,26 @@ private fun BatchTile(type: AuthoringType, item: BatchItem, onClick: () -> Unit)
             else
                 MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (item.status in GRID_STATUSES) {
+            // One line, difficulty first, so a long author is what gets cut off.
+            Text(
+                text = tileDetails(item, defaultDifficulty),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(120.dp),
+            )
+        }
     }
+}
+
+/** "Hard · Author": the difficulty it will be created with (the batch default if unread), then any author. */
+private fun tileDetails(item: BatchItem, defaultDifficulty: Int): String {
+    val level = BatchRules.resolveDifficulty(item.difficulty, defaultDifficulty)
+    val difficulty = DIFFICULTY_LABELS[level] ?: "$level"
+    val author = item.author.trim()
+    return if (author.isEmpty()) difficulty else "$difficulty · $author"
 }
 
 @Composable
