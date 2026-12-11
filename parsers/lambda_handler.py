@@ -186,6 +186,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 58:
         from puzzle_parsers.ore_dango.parser import OreDangoParser
         return OreDangoParser(ocr_backend=ocr)
+    if puzzle_type == 59:
+        from puzzle_parsers.dot_plate.parser import DotPlateParser
+        return DotPlateParser()
     if puzzle_type == 42:
         from puzzle_parsers.perfect_l_ring.parser import PerfectLRingParser
         return PerfectLRingParser()

@@ -945,3 +945,21 @@ export interface OreDangoAnswer {
   // rows x cols; 0 = unset (white), 1 = black, 2 = dot (marked white); empty points 0
   states: number[][];
 }
+
+export interface DotPlateCanon {
+  // (rows+1) x (cols+1) grid points; 1 = a black dot on that point
+  dots: number[][];
+  // given lines: h (rows-1) x cols below cell (r, c), v rows x (cols-1) right of it
+  grids: {
+    h: number[][];
+    v: number[][];
+  };
+}
+
+export interface DotPlateAnswer {
+  // every interior edge: 0 = empty, 1 = line (given lines included), 2 = cross
+  grids: {
+    h: number[][];
+    v: number[][];
+  };
+}

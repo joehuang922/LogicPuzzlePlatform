@@ -61,6 +61,7 @@ import { heyamaruRenderer } from "./renderers/heyamaru";
 import { oreDangoRenderer } from "./renderers/oreDango";
 import { threeWayRoadRenderer } from "./renderers/threeWayRoad";
 import { dumbbellRenderer } from "./renderers/dumbbell";
+import { dotPlateRenderer } from "./renderers/dotPlate";
 
 registerRenderer(comboSudokuRenderer);
 registerRenderer(sudokuRenderer);
@@ -120,6 +121,7 @@ registerRenderer(heyamaruRenderer);
 registerRenderer(oreDangoRenderer);
 registerRenderer(threeWayRoadRenderer);
 registerRenderer(dumbbellRenderer);
+registerRenderer(dotPlateRenderer);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -1,0 +1,61 @@
+{
+  "title": "Dot Plate Canonical Representation",
+  "description": "Rectangle grid of dashed lines in a solid border. Black dots sit on grid points (border points included, never a corner); exactly 3 lines leave each dot, the border included. Some lines are given. The player divides the board into blocks, none a rectangle and none holding a 2x2 square.",
+  "type": "object",
+  "required": [
+    "dots",
+    "grids"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dots": {
+      "description": "(m+1) x (n+1) grid points for an m x n board: dots[r][c] = 1 when a black dot sits on the point at the top-left corner of cell (r, c). Row m and column n are the bottom and right border.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minItems": 3
+      },
+      "minItems": 3
+    },
+    "grids": {
+      "description": "The given lines.",
+      "type": "object",
+      "required": [
+        "h",
+        "v"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "(m-1) x n array: h[r][c] = 1 when a given line lies between cell (r, c) and cell (r+1, c)",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "v": {
+          "description": "m x (n-1) array: v[r][c] = 1 when a given line lies between cell (r, c) and cell (r, c+1)",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -448,6 +448,10 @@ fun AdminQuestionScreen(
                                         "circles, numbers or lines, and set its title. A red tile has a line " +
                                         "that isn't straight, a branching or looping skewer, two numbers on a " +
                                         "skewer, a number bigger than its skewer, or no numbers."
+                                AuthoringType.DOT_PLATE ->
+                                    "Tap a tile to review its photo and board side by side, fix mis-read " +
+                                        "dots or given lines, and set its title. A red tile has a dot on a " +
+                                        "corner, a dot with more than 3 lines, or no dots."
                                 AuthoringType.PICTURESQUE_MAZE ->
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
@@ -843,6 +847,10 @@ private fun ReviewScreen(
                         "Compare the photo with the circles — pinch to zoom the photo. In Circles, tap a " +
                             "point to cycle empty → circle → 0 … 9 → empty; in Lines, drag from circle to " +
                             "circle to draw or erase a line. Add or remove a row or column at the edge."
+                    AuthoringType.DOT_PLATE ->
+                        "Compare the photo with the board — pinch to zoom the photo. In Dots, tap a grid " +
+                            "point to add or remove its dot; in Lines, tap an edge to toggle a given line. " +
+                            "Add or remove a row or column at the edge."
                     AuthoringType.PICTURESQUE_MAZE ->
                         "Compare the photo with the maze — pinch to zoom the photo. Route shows the shortest " +
                             "route (its picture should look right); tap a line between two cells to toggle its " +

@@ -113,6 +113,7 @@ import com.puzzleplatform.player.ui.board.KuralinBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
+import com.puzzleplatform.player.ui.board.DotPlateBoard
 import com.puzzleplatform.player.ui.board.YajilixBoard
 import com.puzzleplatform.player.ui.board.MajorityYajilixBoard
 import com.puzzleplatform.player.ui.board.HalfFullPaintBoard
@@ -858,6 +859,14 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Dot Plate: a tap cycles the nearest edge empty -> line -> cross (Slitherlink's
+                                // cycle); given lines take no input.
+                                59 -> DotPlateBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onCycleEdge = { key, next -> vm.putUserValue(key, next) },
                                     liveValidate = state.liveValidate,
                                 )
                                 // Three-way Road: a tap cycles unset -> shaded -> dot (shared cycle); ▽ cells take no input.

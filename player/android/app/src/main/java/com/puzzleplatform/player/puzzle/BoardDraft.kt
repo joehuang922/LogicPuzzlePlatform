@@ -76,6 +76,7 @@ data class BoardDraft(
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
     val dumbbell: CountryRoadEngine.Board = CountryRoadEngine.Board(emptyList(), emptyList(), emptyList()),
     val oreDango: OreDangoEngine.Board = OreDangoEngine.Board(emptyList(), emptyList(), emptyList()),
+    val dotPlate: DotPlateEngine.Board = DotPlateEngine.Board(emptyList(), emptyList(), emptyList()),
 ) {
     /**
      * What the type's misread check finds wrong with this board — the list that turns
@@ -138,6 +139,7 @@ data class BoardDraft(
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
         AuthoringType.DUMBBELL -> DumbbellAuthoring.problems(dumbbell)
         AuthoringType.ORE_DANGO -> OreDangoAuthoring.problems(oreDango)
+        AuthoringType.DOT_PLATE -> DotPlateAuthoring.problems(dotPlate)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.problems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.problems(irregularNonogram)
     }
@@ -182,6 +184,7 @@ data class BoardDraft(
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.formatProblems(threeWayRoad)
         AuthoringType.DUMBBELL -> DumbbellAuthoring.formatProblems(dumbbell)
         AuthoringType.ORE_DANGO -> OreDangoAuthoring.formatProblems(oreDango)
+        AuthoringType.DOT_PLATE -> DotPlateAuthoring.formatProblems(dotPlate)
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuAuthoring.formatProblems(zigzagSudoku)
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
@@ -311,6 +314,8 @@ data class BoardDraft(
             CanonBoard(DumbbellAuthoring.canonFromDraft(dumbbell), dumbbell.cols, dumbbell.rows)
         AuthoringType.ORE_DANGO ->
             CanonBoard(OreDangoAuthoring.canonFromDraft(oreDango), oreDango.cols, oreDango.rows)
+        AuthoringType.DOT_PLATE ->
+            CanonBoard(DotPlateAuthoring.canonFromDraft(dotPlate), dotPlate.cols, dotPlate.rows)
         AuthoringType.HALF_FULL_PAINT ->
             CanonBoard(HalfFullPaintAuthoring.canonFromDraft(halfFullPaint), halfFullPaint.cols, halfFullPaint.rows)
         AuthoringType.MAJORITY_YAJILIX -> CanonBoard(
@@ -394,6 +399,7 @@ data class BoardDraft(
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))
             AuthoringType.DUMBBELL -> BoardDraft(dumbbell = DumbbellAuthoring.draftFromCanon(canon))
             AuthoringType.ORE_DANGO -> BoardDraft(oreDango = OreDangoAuthoring.draftFromCanon(canon))
+            AuthoringType.DOT_PLATE -> BoardDraft(dotPlate = DotPlateAuthoring.draftFromCanon(canon))
             AuthoringType.PICTURESQUE_MAZE ->
                 BoardDraft(picturesqueMaze = PicturesqueMazeAuthoring.draftFromCanon(canon))
             AuthoringType.IRREGULAR_NONOGRAM ->

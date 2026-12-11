@@ -574,6 +574,10 @@ function QuestionForm({
         h = canon.rows;      } else if (typeId === 58 && canon.circles) {
         h = canon.circles.length;
         w = canon.circles[0].length;
+      } else if (typeId === 59 && canon.dots) {
+        // Dot Plate: one more grid point than cells each way.
+        h = canon.dots.length - 1;
+        w = canon.dots[0].length - 1;
       }
       const res = await createPuzzle({
         puzzleType: typeId,

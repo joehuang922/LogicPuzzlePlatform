@@ -58,6 +58,7 @@ import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
 import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
 import dumbbellSchema from "../../../../schemas/canon/dumbbell.json";
 import oreDangoSchema from "../../../../schemas/canon/ore-dango.json";
+import dotPlateSchema from "../../../../schemas/canon/dot-plate.json";
 
 const ajv = new Ajv();
 
@@ -120,6 +121,7 @@ const validators: Record<number, ValidateFunction> = {
   56: ajv.compile(threeWayRoadSchema),
   57: ajv.compile(dumbbellSchema),
   58: ajv.compile(oreDangoSchema),
+  59: ajv.compile(dotPlateSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -300,6 +302,49 @@ export function checkNikuzuke(data: { cells: number[][]; skeletons: number[][][]
     const g = find(k);
     if (clueOf.has(g)) fail(`one skeleton passes through two clues (${clueOf.get(g)}, R${r + 1}C${c + 1})`);
     clueOf.set(g, `R${r + 1}C${c + 1}`);
+  }
+}
+
+/**
+ * Dot Plate (type 59) format problems; see semanticChecks[59]. Mirrors
+ * dotPlateFormatProblems in frontend/src/components/dotPlateRules.ts: the dot grid is
+ * rectangular and at least 3x3 points, the given lines fit it, no dot sits on a corner
+ * and no dot has more than 3 lines (border and given lines).
+ */
+export function checkDotPlate(data: { dots: number[][]; grids: { h: number[][]; v: number[][] } }): void {
+  const fail = (msg: string) => {
+    throw new Error(`Invalid dot plate: ${msg}`);
+  };
+  const rows = data.dots.length - 1;
+  const cols = data.dots[0].length - 1;
+  if (data.dots.some((row) => row.length !== cols + 1)) fail("dots must be rectangular");
+  if (rows < 2 || cols < 2) fail("the board must be at least 2x2 cells");
+  const { h, v } = data.grids;
+  if (h.length !== rows - 1 || h.some((row) => row.length !== cols)) {
+    fail(`grids.h must be ${rows - 1}x${cols}`);
+  }
+  if (v.length !== rows || v.some((row) => row.length !== cols - 1)) {
+    fail(`grids.v must be ${rows}x${cols - 1}`);
+  }
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      if (data.dots[r][c] !== 1) continue;
+      const at = `point R${r}C${c}`;
+      const onRow = r === 0 || r === rows;
+      const onCol = c === 0 || c === cols;
+      if (onRow && onCol) fail(`a dot on the corner ${at}`);
+      // Border edges along the side the point sits on, plus its interior edges.
+      let lines = (onRow ? 2 : 0) + (onCol ? 2 : 0);
+      if (!onRow) {
+        if (c > 0) lines += h[r - 1][c - 1];
+        if (c < cols) lines += h[r - 1][c];
+      }
+      if (!onCol) {
+        if (r > 0) lines += v[r - 1][c - 1];
+        if (r < rows) lines += v[r][c - 1];
+      }
+      if (lines > 3) fail(`the dot at ${at} has more than 3 lines`);
+    }
   }
 }
 
@@ -679,6 +724,10 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Ore Dango: lines are straight between circles, skewers don't branch or loop and carry
   // one number at most. Mirrors oreDangoFormatProblems in frontend/src/components/oreDangoRules.ts.
   58: (data: { circles: number[][]; clues: number[][]; links: number[][] }) => checkOreDango(data),
+  // Dot Plate: the dot grid is rectangular, the given lines fit it, no dot on a corner or
+  // with more than 3 lines. Mirrors dotPlateFormatProblems in
+  // frontend/src/components/dotPlateRules.ts.
+  59: (data: { dots: number[][]; grids: { h: number[][]; v: number[][] } }) => checkDotPlate(data),
   // Chain Block: the clue grid is rectangular. Mirrors chainBlockFormatProblems in
   // frontend/src/components/chainBlockRules.ts.
   51: (data: { cells: number[][] }) => {

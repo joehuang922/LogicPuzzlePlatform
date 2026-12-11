@@ -57,6 +57,7 @@ import { computeHeyamaruProgress } from "./heyamaru";
 import { computeOreDangoProgress } from "./oreDango";
 import { computeThreeWayRoadProgress } from "./threeWayRoad";
 import { computeDumbbellProgress } from "./dumbbell";
+import { computeDotPlateProgress } from "./dotPlate";
 
 export interface ProgressCalculator {
   puzzleType: number;
@@ -127,6 +128,7 @@ register(computeHeyamaruProgress);
 register(computeOreDangoProgress);
 register(computeThreeWayRoadProgress);
 register(computeDumbbellProgress);
+register(computeDotPlateProgress);
 
 export function computeProgress(
   puzzle: PuzzleDefinition,

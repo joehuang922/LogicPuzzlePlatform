@@ -85,6 +85,11 @@ function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?
     const circles = canon.circles as unknown[][];
     return { h: circles.length, w: (circles[0] as unknown[]).length };
   }
+  // Dot Plate: one more grid point than cells each way.
+  if (typeId === 59 && Array.isArray(canon.dots)) {
+    const dots = canon.dots as unknown[][];
+    return { h: dots.length - 1, w: (dots[0] as unknown[]).length - 1 };
+  }
   // Whimsical Knight (dot lattice), Omino Tree, Minus Room and Mannequin Gate 2 (cells): sized by rows / cols.
   if ((typeId === 37 || typeId === 38 || typeId === 39 || typeId === 43) && typeof canon.cols === "number" && typeof canon.rows === "number") {
     return { w: canon.cols as number, h: canon.rows as number };

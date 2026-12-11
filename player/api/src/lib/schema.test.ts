@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { validateCanon } from "./schema";
 
@@ -208,5 +208,42 @@ describe("dumbbell canon (type 57)", () => {
     expect(() => validateCanon(57, two)).toThrow(/Invalid dumbbell: two numbers in one room/);
     const dangling = { cells: [[0, 0], [0, 0]], grids: { h: [[1, 0]], v: [[0], [0]] } };
     expect(() => validateCanon(57, dangling)).toThrow(/Invalid dumbbell/);
+  });
+});
+
+describe("dot plate canon (type 59)", () => {
+  const dir = join(__dirname, "../../../../docs/dot-plate");
+  const zeros = (rows: number, cols: number) => Array.from({ length: rows }, () => Array(cols).fill(0));
+  const blank = (rows: number, cols: number) => ({
+    dots: zeros(rows + 1, cols + 1),
+    grids: { h: zeros(rows - 1, cols), v: zeros(rows, cols - 1) },
+  });
+
+  it("accepts the samples", () => {
+    const names = readdirSync(dir).filter((f) => f.endsWith(".canon.json"));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(() => validateCanon(59, JSON.parse(readFileSync(join(dir, name), "utf8")))).not.toThrow();
+    }
+  });
+
+  it("rejects a corner dot, a dot with 4 lines and grids that don't fit", () => {
+    const corner = blank(3, 3);
+    corner.dots[3][0] = 1;
+    expect(() => validateCanon(59, corner)).toThrow(/Invalid dot plate: a dot on the corner/);
+    const four = blank(3, 3);
+    four.dots[1][1] = 1;
+    four.grids.h[0][0] = four.grids.h[0][1] = four.grids.v[0][0] = four.grids.v[1][0] = 1;
+    expect(() => validateCanon(59, four)).toThrow(/more than 3 lines/);
+    const edge = blank(3, 3);
+    edge.dots[0][1] = 1;
+    edge.grids.v[0][0] = 1;
+    expect(() => validateCanon(59, edge)).not.toThrow();
+    edge.grids.v[0][1] = 1;
+    edge.dots[0][2] = 1;
+    expect(() => validateCanon(59, edge)).not.toThrow();
+    const bad = blank(3, 3);
+    bad.grids.h.pop();
+    expect(() => validateCanon(59, bad)).toThrow(/grids.h must be 2x3/);
   });
 });

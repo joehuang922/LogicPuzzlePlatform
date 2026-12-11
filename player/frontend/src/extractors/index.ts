@@ -57,6 +57,7 @@ import { heyamaruExtractor } from "./heyamaru";
 import { oreDangoExtractor } from "./oreDango";
 import { threeWayRoadExtractor } from "./threeWayRoad";
 import { dumbbellExtractor } from "./dumbbell";
+import { dotPlateExtractor } from "./dotPlate";
 
 const extractorRegistry = new Map<number, AnswerExtractor>();
 
@@ -122,6 +123,7 @@ registerExtractor(heyamaruExtractor);
 registerExtractor(oreDangoExtractor);
 registerExtractor(threeWayRoadExtractor);
 registerExtractor(dumbbellExtractor);
+registerExtractor(dotPlateExtractor);
 
 export function getExtractor(puzzleType: number): AnswerExtractor | undefined {
   return extractorRegistry.get(puzzleType);
