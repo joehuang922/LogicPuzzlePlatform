@@ -20,6 +20,7 @@ from puzzle_parsers.base import PuzzleParser, timed
 from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.cell_fill import is_filled
 from puzzle_parsers.cell_ocr import crop_cell, read_cells
+from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.models import PuzzleData
 from puzzle_parsers.staring_arrows_2.grid_detector import detect_staring_arrows_2
 from puzzle_parsers.staring_arrows_2.models import StaringArrows2Board
@@ -112,13 +113,5 @@ class StaringArrows2Parser(PuzzleParser):
 
 
 def _save_overlay(grid: BoardGrid, board: StaringArrows2Board, path: Path) -> None:
-    vis = grid.warped.copy()
-    H, V = grid.h_lines, grid.v_lines
-    for r, row in enumerate(board.cells):
-        for c, v in enumerate(row):
-            if v == -1:
-                continue
-            cv2.rectangle(vis, (V[c] + 4, H[r] + 4), (V[c + 1] - 4, H[r + 1] - 4), (0, 180, 0), 2)
-            label = "#" if v == 5 else str(v)
-            cv2.putText(vis, label, (V[c] + 6, H[r + 1] - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
-    cv2.imwrite(str(path), vis)
+    labels = [[None if v == -1 else ("#" if v == 5 else str(v)) for v in row] for row in board.cells]
+    save_cell_labels(grid, labels, path)
