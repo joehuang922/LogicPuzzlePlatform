@@ -450,7 +450,8 @@ fun PlayScreen(
                                     )
                                     HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
                                 }
-                                12 -> KakuroBoard(
+                                // Block Kakuro's canon adds blocks, which KakuroBoard draws.
+                                12, 62 -> KakuroBoard(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     liveValidate = state.liveValidate,

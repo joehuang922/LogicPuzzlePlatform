@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.KakuroAuthoring
 import com.puzzleplatform.player.puzzle.KakuroDraft
 import com.puzzleplatform.player.puzzle.KakuroEngine
@@ -38,7 +39,8 @@ import com.puzzleplatform.player.ui.board.KakuroBoard
  * right, and a panel for the selected cell — switch it between clue and white, edit a
  * clue's across/down sums, or delete its row/column (a parser's phantom line). Add
  * row/column append a line of blank clue cells for one the parser missed. Every edit
- * goes straight to [onChange]; [selectedCell] is "col,row".
+ * goes straight to [onChange]; [selectedCell] is "col,row". [previewPuzzle] makes the
+ * board's puzzle (Block Kakuro's shows its blocks).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,6 +49,7 @@ fun KakuroCellEditor(
     selectedCell: String?,
     onSelectCell: (String?) -> Unit,
     onChange: ((KakuroDraft) -> KakuroDraft) -> Unit,
+    previewPuzzle: (KakuroDraft) -> Puzzle = KakuroAuthoring::previewPuzzle,
 ) {
     val selected = selectedCell?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }
     val selCol = selected?.get(0)
@@ -65,7 +68,7 @@ fun KakuroCellEditor(
 
         if (draft.rows > 0 && draft.cols > 0) {
             KakuroBoard(
-                puzzle = KakuroAuthoring.previewPuzzle(draft),
+                puzzle = previewPuzzle(draft),
                 userValues = emptyMap(),
                 liveValidate = false,
                 selectedCell = selectedCell?.takeIf { cell != null },

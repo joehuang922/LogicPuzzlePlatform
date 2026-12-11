@@ -243,6 +243,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "cells and sums, and set its title. A red tile has sums that " +
                                         "can't be right."
+                                AuthoringType.BLOCK_KAKURO ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "cells, sums and blocks, and set its title. A red tile has sums " +
+                                        "or blocks that can't be right."
                                 AuthoringType.SLITHERLINK ->
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "clues or phantom lines, and set its title. A red tile has clues " +
@@ -679,6 +683,10 @@ private fun ReviewScreen(
                     AuthoringType.KAKURO ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to switch " +
                             "it between clue and white or fix its sums."
+                    AuthoringType.BLOCK_KAKURO ->
+                        "Compare the photo with the grid — pinch to zoom the photo. Cells: tap a cell to " +
+                            "switch it between clue and white or fix its sums. Blocks: drag to add a block, " +
+                            "tap a block's sum cell to fix its sum or delete it."
                     AuthoringType.SLITHERLINK ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix " +
                             "its clue, delete a phantom line, or add a missed one."

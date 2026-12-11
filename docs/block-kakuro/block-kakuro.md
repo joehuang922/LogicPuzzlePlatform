@@ -116,6 +116,6 @@ As kakuro: player values keyed `"col,row"` (zero-based, column first), 1-9; the 
 
 ## Android port
 
-- **Player:** `BlockKakuroEngine` reuses `KakuroEngine`'s extract/restore, progress and run checks, adding the block checks; `BlockKakuroBoard` is `KakuroBoard` plus block outlines and sums (and red sums with Errors on). Same `userValues` keys as web.
-- **Admin authoring:** `BlockKakuroAuthoring` wraps `KakuroAuthoring`'s draft with a block list. `BlockKakuroEditor` has two mode chips: **Cells** (the kakuro cell editor) and **Blocks** (drag a rectangle to add a block and type its sum; tap a sum cell to edit the sum or delete the block). Format problems as on web.
+- **Player:** `KakuroEngine` reads a canon's optional `blocks` and checks them with the runs (`BlockKakuroRules`, a port of `blockKakuroRules.ts`); `BlockKakuroEngine` delegates to it under type 62. `KakuroBoard` draws the outlines and sums (red with Errors on), as on web. Same `userValues` keys as web.
+- **Admin authoring:** `KakuroDraft` carries the blocks; `BlockKakuroAuthoring` adds the canon round-trip, block edits and format problems. `BlockKakuroEditor` has two mode chips: **Cells** (the kakuro cell editor, blocks shown) and **Blocks** (drag a rectangle to add a block and type its sum; tap a sum cell to edit the sum or delete the block). Format problems block saving, as on web.
 - Not a picture puzzle: no thumbnail.

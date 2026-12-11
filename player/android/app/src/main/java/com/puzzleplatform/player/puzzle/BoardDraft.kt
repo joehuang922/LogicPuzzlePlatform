@@ -18,6 +18,7 @@ data class BoardDraft(
     val comboSudoku: ComboSudokuDraft = ComboSudokuDraft(),
     val nonogram: NonogramDraft = NonogramDraft(),
     val kakuro: KakuroDraft = KakuroDraft(),
+    val blockKakuro: KakuroDraft = KakuroDraft(),
     val slitherlink: SlitherlinkDraft = SlitherlinkDraft(),
     val nurikabe: NurikabeDraft = NurikabeDraft(),
     val heyawake: HeyawakeDraft = HeyawakeDraft(),
@@ -89,6 +90,7 @@ data class BoardDraft(
         AuthoringType.COMBO_SUDOKU -> ComboSudokuAuthoring.problems(comboSudoku)
         AuthoringType.NONOGRAM -> NonogramAuthoring.problems(nonogram)
         AuthoringType.KAKURO -> KakuroAuthoring.problems(kakuro)
+        AuthoringType.BLOCK_KAKURO -> BlockKakuroAuthoring.problems(blockKakuro)
         AuthoringType.SLITHERLINK -> SlitherlinkAuthoring.problems(slitherlink)
         AuthoringType.NURIKABE -> NurikabeAuthoring.problems(nurikabe)
         AuthoringType.HEYAWAKE -> HeyawakeAuthoring.problems(heyawake)
@@ -196,6 +198,7 @@ data class BoardDraft(
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.formatProblems(irregularNonogram)
         AuthoringType.MANNEQUIN_GATE_2 -> MannequinGate2Authoring.formatProblems(mannequinGate2)
+        AuthoringType.BLOCK_KAKURO -> BlockKakuroAuthoring.formatProblems(blockKakuro)
         else -> emptyList()
     }
 
@@ -215,6 +218,8 @@ data class BoardDraft(
             CanonBoard(NonogramAuthoring.canonFromDraft(nonogram), nonogram.cols, nonogram.rows)
         AuthoringType.KAKURO ->
             CanonBoard(KakuroAuthoring.canonFromDraft(kakuro), kakuro.cols, kakuro.rows)
+        AuthoringType.BLOCK_KAKURO ->
+            CanonBoard(BlockKakuroAuthoring.canonFromDraft(blockKakuro), blockKakuro.cols, blockKakuro.rows)
         AuthoringType.SLITHERLINK ->
             CanonBoard(SlitherlinkAuthoring.canonFromDraft(slitherlink), slitherlink.cols, slitherlink.rows)
         AuthoringType.NURIKABE ->
@@ -355,6 +360,7 @@ data class BoardDraft(
             AuthoringType.COMBO_SUDOKU -> BoardDraft(comboSudoku = ComboSudokuAuthoring.draftFromCanon(canon))
             AuthoringType.NONOGRAM -> BoardDraft(nonogram = NonogramAuthoring.draftFromCanon(canon))
             AuthoringType.KAKURO -> BoardDraft(kakuro = KakuroAuthoring.draftFromCanon(canon))
+            AuthoringType.BLOCK_KAKURO -> BoardDraft(blockKakuro = BlockKakuroAuthoring.draftFromCanon(canon))
             AuthoringType.SLITHERLINK -> BoardDraft(slitherlink = SlitherlinkAuthoring.draftFromCanon(canon))
             AuthoringType.NURIKABE -> BoardDraft(nurikabe = NurikabeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAWAKE -> BoardDraft(heyawake = HeyawakeAuthoring.draftFromCanon(canon))

@@ -9,9 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The editable grid of a kakuro being authored: cells[r][c] is a clue cell (dark, with
- * optional across/down sums) or a white cell. Always rectangular.
+ * optional across/down sums) or a white cell. Always rectangular. [blocks] are a Block
+ * Kakuro's ([BlockKakuroAuthoring]); a kakuro has none.
  */
-data class KakuroDraft(val cells: List<List<Cell>> = emptyList()) {
+data class KakuroDraft(
+    val cells: List<List<Cell>> = emptyList(),
+    val blocks: List<BlockKakuroRules.Block> = emptyList(),
+) {
     val rows: Int get() = cells.size
     val cols: Int get() = cells.firstOrNull()?.size ?: 0
 
@@ -111,13 +115,25 @@ object KakuroAuthoring {
     fun addCol(draft: KakuroDraft): KakuroDraft =
         draft.copy(cells = draft.cells.map { it + BLANK_CLUE })
 
-    /** Drop row [row] — the fix for a parser's phantom line. Keeps at least one row. */
+    /**
+     * Drop row [row] — the fix for a parser's phantom line. Keeps at least one row. A
+     * block over the row goes with it; blocks below move up.
+     */
     fun removeRow(draft: KakuroDraft, row: Int): KakuroDraft =
-        if (draft.rows <= 1) draft else draft.copy(cells = draft.cells.filterIndexed { i, _ -> i != row })
+        if (draft.rows <= 1) draft
+        else draft.copy(
+            cells = draft.cells.filterIndexed { i, _ -> i != row },
+            blocks = draft.blocks.filter { row !in it.top..it.bottom }
+                .map { if (it.top > row) it.copy(top = it.top - 1) else it },
+        )
 
     fun removeCol(draft: KakuroDraft, col: Int): KakuroDraft =
         if (draft.cols <= 1) draft
-        else draft.copy(cells = draft.cells.map { r -> r.filterIndexed { i, _ -> i != col } })
+        else draft.copy(
+            cells = draft.cells.map { r -> r.filterIndexed { i, _ -> i != col } },
+            blocks = draft.blocks.filter { col !in it.left..it.right }
+                .map { if (it.left > col) it.copy(left = it.left - 1) else it },
+        )
 
     /** Smallest and largest sum [length] distinct digits 1-9 can make, or null past 9 cells. */
     fun sumBounds(length: Int): IntRange? {

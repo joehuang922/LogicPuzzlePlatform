@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.puzzle.BlockKakuroRules
 import com.puzzleplatform.player.puzzle.KakuroEngine
 import com.puzzleplatform.player.ui.theme.themed
 
@@ -25,6 +26,9 @@ private val CONFLICT_COLOR = Color(0xFFCC0000)
 private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
 private val ERROR_FILL = Color(0xFFFFE0E0)
 private val SELECT_OUTLINE = Color(0xFF4A7BFF)
+private val BLOCK_LINE: Color get() = themed(Color(0xFF222222))
+private val BLOCK_SUM: Color get() = themed(Color(0xFF222222))
+private val BLOCK_ERROR = Color(0xFFCC0000)
 
 /**
  * Compose Canvas renderer for Kakuro, the analog of
@@ -42,6 +46,12 @@ private val SELECT_OUTLINE = Color(0xFF4A7BFF)
  *
  * With [selectAnyCell] (the Admin review editor) clue cells are selectable too, and
  * the selected cell is outlined so a dark clue cell shows it.
+ *
+ * A Block Kakuro canon (type 62) adds blocks: each is outlined with a thick line and
+ * its sum drawn small in its bottom-right cell, red once live validation finds the
+ * block broken. The block editor recolours blocks with [blockColors] (by index),
+ * draws the rectangle being dragged as [pendingBlock], and takes drags through
+ * [onDrawStart]/[onDrawTo]/[onDrawEnd] (see [ZoomableBoard]).
  */
 @Composable
 fun KakuroBoard(
@@ -52,9 +62,15 @@ fun KakuroBoard(
     onSelectCell: (String?) -> Unit,
     modifier: Modifier = Modifier,
     selectAnyCell: Boolean = false,
+    blockColors: Map<Int, Color> = emptyMap(),
+    pendingBlock: BlockKakuroRules.Block? = null,
+    onDrawStart: ((cell: Pair<Int, Int>?) -> Unit)? = null,
+    onDrawTo: ((cell: Pair<Int, Int>?) -> Unit)? = null,
+    onDrawEnd: (() -> Unit)? = null,
 ) {
     // Keyed on the canon too: the Admin review editor changes it under a stable id.
     val cells = remember(puzzle.id, puzzle.canonRepr) { KakuroEngine.parseCells(puzzle) }
+    val blocks = remember(puzzle.id, puzzle.canonRepr) { KakuroEngine.parseBlocks(puzzle) }
     val rows = cells.size
     val cols = cells.maxOfOrNull { it.size } ?: 0
     if (rows == 0 || cols == 0) return
@@ -62,12 +78,16 @@ fun KakuroBoard(
     val analysis = if (liveValidate) KakuroEngine.analyze(puzzle, userValues) else null
     val cellErrors = analysis?.cellErrors ?: emptySet()
     val clueErrors = analysis?.clueErrors ?: emptySet()
+    val blockErrors = analysis?.blockErrors ?: emptySet()
 
     ZoomableBoard(
         cols = cols,
         rows = rows,
         resetKey = puzzle.id,
         modifier = modifier,
+        onDrawStart = onDrawStart,
+        onDrawTo = onDrawTo,
+        onDrawEnd = onDrawEnd,
         onTapCell = { col, row ->
             val tapped = cells.getOrNull(row)?.getOrNull(col)
             if (tapped is KakuroEngine.Cell.Empty || (selectAnyCell && tapped != null)) {
@@ -132,6 +152,28 @@ fun KakuroBoard(
             val p = col * cell
             drawLine(LINE, Offset(p, 0f), Offset(p, boardH), if (col == 0 || col == cols) thick else thin)
         }
+
+        // Blocks: a thick outline just inside the grid lines (so two blocks sharing an
+        // edge both show), the sum small in the bottom-right corner.
+        val blockStroke = maxOf(3f, cell * 0.08f)
+        val sumTextSize = cell * 0.27f
+        fun outline(b: BlockKakuroRules.Block, color: Color) {
+            val inset = blockStroke / 2
+            drawRect(
+                color,
+                topLeft = Offset(b.left * cell + inset, b.top * cell + inset),
+                size = Size(b.cols * cell - blockStroke, b.rows * cell - blockStroke),
+                style = Stroke(blockStroke),
+            )
+        }
+        blocks.forEachIndexed { i, b ->
+            outline(b, blockColors[i] ?: BLOCK_LINE)
+            b.sum?.let {
+                val color = blockColors[i] ?: if (i in blockErrors) BLOCK_ERROR else BLOCK_SUM
+                drawText(it.toString(), (b.right + 0.76f) * cell, (b.bottom + 0.78f) * cell, sumTextSize, color, bold = true)
+            }
+        }
+        pendingBlock?.let { outline(it, SELECT_OUTLINE) }
 
         if (selectAnyCell) {
             selectedCell?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { (c, r) ->

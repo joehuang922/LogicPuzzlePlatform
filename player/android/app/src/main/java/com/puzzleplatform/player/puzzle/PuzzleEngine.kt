@@ -58,6 +58,7 @@ object PuzzleEngines {
         SudokuEngine,
         ComboSudokuEngine,
         KakuroEngine,
+        BlockKakuroEngine,
         MasyuEngine,
         NonogramEngine,
         HellGolfEngine,

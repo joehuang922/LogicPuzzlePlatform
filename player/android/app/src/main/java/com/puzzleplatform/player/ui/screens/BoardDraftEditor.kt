@@ -143,6 +143,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(kakuro = t(it.kakuro)) } },
         )
+        AuthoringType.BLOCK_KAKURO -> BlockKakuroEditor(
+            draft = board.blockKakuro,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(blockKakuro = t(it.blockKakuro)) } },
+        )
         AuthoringType.SLITHERLINK -> SlitherlinkClueEditor(
             draft = board.slitherlink,
             selectedCell = selectedCell,
@@ -559,6 +565,8 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
             size = size,
         )
         AuthoringType.KAKURO -> KakuroMiniBoard(draft = board.kakuro, hasProblems = hasProblems, size = size)
+        AuthoringType.BLOCK_KAKURO ->
+            KakuroMiniBoard(draft = board.blockKakuro, hasProblems = hasProblems, size = size)
         AuthoringType.SLITHERLINK ->
             SlitherlinkMiniBoard(draft = board.slitherlink, hasProblems = hasProblems, size = size)
         AuthoringType.NURIKABE -> NurikabeMiniBoard(draft = board.nurikabe, hasProblems = hasProblems, size = size)
