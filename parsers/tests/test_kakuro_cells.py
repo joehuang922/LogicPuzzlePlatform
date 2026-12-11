@@ -72,7 +72,7 @@ def _load(name, android):
 
 @pytest.mark.parametrize(
     "name, expected",
-    [("board-kakuro-triangle.jpg", TRIANGLE_Q109), ("board-block-kakuro.jpg", BLOCK_Q124)],
+    [("board-kakuro-triangle.jpg", TRIANGLE_Q109), ("../block-kakuro/block-kakuro-q124.jpg", BLOCK_Q124)],
 )
 @pytest.mark.parametrize("android", [False, True])
 def test_triangle_style_clue_cells(monkeypatch, name, expected, android):
