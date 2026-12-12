@@ -411,7 +411,7 @@ def _tidy(board: NDArray) -> NDArray:
 
 
 def detect_irregular(image: NDArray, debug_dir: str | None = None) -> IrregularGeometry:
-    board = rectify_board(image, border_image=figure_frame_image(image), debug_dir=debug_dir)
+    board = rectify_board(image, border_image=figure_frame_image(image, square_to_lines=True), debug_dir=debug_dir)
     # The board at the shared normalised cell size: an Android-size upload (cells ~24 px)
     # is scaled up, so lattice fitting, glyph filters and OCR crops see the same cell size
     # as a full scan (at 24 px the clue lattice drifted half a cell and digits misread).

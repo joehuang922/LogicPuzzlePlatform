@@ -1506,20 +1506,46 @@ def _close_dangling_walls(
     left or no flip helps.
     """
     walls = {"h": (h, h_widths), "v": (v, v_widths)}
-    count = len(_dangling_corners(h, v, outside))
+    rows, cols = len(v), len(h[0]) if h else 0
+
+    def dead(r: int, c: int) -> bool:
+        if not (0 <= r < rows - 1 and 0 <= c < cols - 1):
+            return False
+        if outside is not None and (
+            outside[r][c] or outside[r][c + 1] or outside[r + 1][c] or outside[r + 1][c + 1]
+        ):
+            return False
+        return h[r][c] + h[r][c + 1] + v[r][c] + v[r + 1][c] == 1
+
+    def ends(kind: str, wr: int, wc: int) -> tuple[tuple[int, int], tuple[int, int]]:
+        # h[r][c] runs between corners (r, c-1) and (r, c); v[r][c] between (r-1, c) and (r, c).
+        return ((wr, wc - 1), (wr, wc)) if kind == "h" else ((wr - 1, wc), (wr, wc))
+
+    # A flip changes dead-end status only at the wall's two end corners, so the count
+    # is kept incrementally (a full rescan per trial flip took ~50 s on a 101x49 lattice).
+    corners = set(_dangling_corners(h, v, outside))
+    count = len(corners)
     for _ in range(4 * count):
         if count == 0:
             return
         options: list[tuple[float, str, int, int]] = []
-        for r, c in _dangling_corners(h, v, outside):
+        for r, c in corners:
             for kind, wr, wc in (("h", r, c), ("h", r, c + 1), ("v", r, c), ("v", r + 1, c)):
                 options.append((abs(walls[kind][1][wr][wc] - threshold), kind, wr, wc))
         for _, kind, wr, wc in sorted(set(options)):
             grid = walls[kind][0]
+            pts = ends(kind, wr, wc)
+            before = [dead(*p) for p in pts]
             grid[wr][wc] ^= 1
-            after = len(_dangling_corners(h, v, outside))
+            after_pts = [dead(*p) for p in pts]
+            after = count - sum(before) + sum(after_pts)
             if after < count:
                 count = after
+                for p, d in zip(pts, after_pts):
+                    if d:
+                        corners.add(p)
+                    else:
+                        corners.discard(p)
                 break
             grid[wr][wc] ^= 1
         else:
