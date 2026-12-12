@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.puzzleplatform.player.data.PuzzleRepository
 import com.puzzleplatform.player.data.ServiceLocator
 import com.puzzleplatform.player.data.model.AchievementUnlock
+import com.puzzleplatform.player.data.model.SolveXp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.SnapshotSummary
 import com.puzzleplatform.player.puzzle.ComboSudokuEngine
@@ -55,6 +56,8 @@ data class PlayUiState(
     val showCongrats: Boolean = false,
     val finalTime: Int = 0,
     val newAchievements: List<AchievementUnlock> = emptyList(),
+    /** What the solve earned; null until the push confirms it (or offline). */
+    val solveXp: SolveXp? = null,
     val completionError: String? = null,
     val retrying: Boolean = false,
     // Non-destructive notice: the puzzle was edited server-side since this
@@ -645,7 +648,9 @@ class PlayViewModel(
                     elapsedSeconds = finalTime,
                     finished = true,
                 )
-                _state.update { it.copy(newAchievements = result.newAchievements, completionError = null) }
+                _state.update {
+                    it.copy(newAchievements = result.newAchievements, solveXp = result.xp ?: it.solveXp, completionError = null)
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(completionError = e.message ?: "Save failed") }
             }

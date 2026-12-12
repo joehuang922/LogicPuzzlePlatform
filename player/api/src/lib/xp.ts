@@ -137,6 +137,93 @@ export function solvesInWindow(finishes: Finish[], start: string, end: string): 
   return [...first.values()];
 }
 
+// --- Solve report -------------------------------------------------------------
+
+/** A solved puzzle with when it was first finished ("YYYY-MM-DD HH:MM:SS" UTC). */
+export interface DatedSolve extends SolvedPuzzle {
+  firstFinishedAt: string;
+}
+
+/** A mission with when it was completed (null: not yet). */
+export interface DatedMission {
+  period: Period;
+  periodStart: string;
+  completedAt: string | null;
+}
+
+/** What a finish earned: the XP gained since `since` and where the levels stand now. */
+export interface SolveXp extends LevelProgress {
+  /** All XP gained: solve XP plus missions and set bonuses those solves completed. */
+  earned: number;
+  fromSolves: number;
+  fromMissions: number;
+  total: number;
+  previousLevel: number;
+  /** The finished puzzle's type: its mastery now and the level before. */
+  type: LevelProgress & { typeId: number; label: string; xp: number; earned: number; previousLevel: number };
+  /** Cosmetics unlocked by this gain (lib/cosmetics.ts). */
+  unlocked: CosmeticView[];
+}
+
+/**
+ * The XP gained by everything finished at or after `since` (the solve that was
+ * just made; a sync may carry several), comparing the player's state before it
+ * with the state now. A replayed puzzle earns no solve XP: its first finish is
+ * earlier.
+ */
+export function solveGain(
+  solves: DatedSolve[],
+  missions: DatedMission[],
+  since: string,
+  typeId: number,
+  labels: Map<number, string>
+): SolveXp {
+  const asRecords = (ms: DatedMission[], cut: string | null): MissionRecord[] =>
+    ms.map((m) => ({
+      period: m.period,
+      periodStart: m.periodStart,
+      completed: m.completedAt !== null && (cut === null || m.completedAt < cut),
+    }));
+  const beforeSolved = solves.filter((p) => p.firstFinishedAt < since);
+  const before = summarizeXp(beforeSolved, asRecords(missions, since));
+  const after = summarizeXp(solves, asRecords(missions, null));
+
+  const typeAfter = after.mastery.find((m) => m.typeId === typeId);
+  const typeBefore = before.mastery.find((m) => m.typeId === typeId);
+  const typeXp = typeAfter?.xp ?? 0;
+  const typeLevel = levelFor(typeXp, MASTERY_SCALE);
+
+  const was = new Set(
+    cosmeticsFor(before, beforeSolved, labels)
+      .filter((c) => c.unlocked)
+      .map((c) => `${c.kind}/${c.id}`)
+  );
+  const unlocked = cosmeticsFor(after, solves, labels).filter(
+    (c) => c.unlocked && !was.has(`${c.kind}/${c.id}`)
+  );
+
+  const fromSolves = after.fromSolves - before.fromSolves;
+  return {
+    earned: after.total - before.total,
+    fromSolves,
+    fromMissions: after.total - before.total - fromSolves,
+    total: after.total,
+    level: after.level,
+    levelStartXp: after.levelStartXp,
+    nextLevelXp: after.nextLevelXp,
+    previousLevel: before.level,
+    type: {
+      typeId,
+      label: labels.get(typeId) ?? `Type ${typeId}`,
+      xp: typeXp,
+      earned: typeXp - (typeBefore?.xp ?? 0),
+      ...typeLevel,
+      previousLevel: levelFor(typeBefore?.xp ?? 0, MASTERY_SCALE).level,
+    },
+    unlocked,
+  };
+}
+
 // --- DB ---------------------------------------------------------------------
 
 export interface XpView extends XpSummary {
@@ -146,32 +233,43 @@ export interface XpView extends XpSummary {
   cosmetics: CosmeticView[];
 }
 
-export async function getPlayerXp(playerId: number): Promise<XpView> {
+interface XpState {
+  solves: DatedSolve[];
+  missions: DatedMission[];
+  labels: Map<number, string>;
+}
+
+/** Everything XP is counted from, settling missions finished but not yet stamped. */
+async function loadXpState(playerId: number): Promise<XpState> {
   const player = longParam("player", playerId);
   const [solvedResult, missionResult, typesResult] = await Promise.all([
     executeStatement(
       `SELECT pq.puzzle_type AS type_id, pq.difficulty, pq.width, pq.height,
               JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
-              JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows
+              JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows,
+              DATE_FORMAT(f.first_finished_at, ${DATETIME_FMT}) AS first_finished_at
        FROM puzzle_questions pq
-       WHERE EXISTS (
-         SELECT 1 FROM player_attempt pa
-         WHERE pa.question = pq.id AND pa.player = :player AND pa.finished_at IS NOT NULL
-       )`,
+       JOIN (
+         SELECT question, MIN(finished_at) AS first_finished_at
+         FROM player_attempt
+         WHERE player = :player AND finished_at IS NOT NULL
+         GROUP BY question
+       ) f ON f.question = pq.id`,
       [player]
     ),
     executeStatement(
       `SELECT id, period, DATE_FORMAT(period_start, '%Y-%m-%d') AS period_start,
               DATE_FORMAT(window_start, ${DATETIME_FMT}) AS window_start,
               DATE_FORMAT(window_end, ${DATETIME_FMT}) AS window_end,
-              kind, params, target, completed_at IS NOT NULL AS completed
+              kind, params, target,
+              DATE_FORMAT(completed_at, ${DATETIME_FMT}) AS completed_at
        FROM player_mission WHERE player = :player`,
       [player]
     ),
     executeStatement(`SELECT id, jp_label FROM puzzle_types`),
   ]);
 
-  const solved: SolvedPuzzle[] = solvedResult.records.map((r) => {
+  const solves: DatedSolve[] = solvedResult.records.map((r) => {
     const typeId = r.type_id as number;
     return {
       typeId,
@@ -183,6 +281,7 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
         subboards: (r.subboards as number | null) ?? null,
         hintRows: (r.hint_rows as number | null) ?? null,
       }),
+      firstFinishedAt: r.first_finished_at as string,
     };
   });
 
@@ -195,12 +294,12 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
     kind: r.kind as MissionKind,
     params: JSON.parse((r.params as string) || "{}") as MissionParams,
     target: r.target as number,
-    completed: Boolean(Number(r.completed)),
+    completedAt: (r.completed_at as string | null) ?? null,
   }));
 
   // completed_at is stamped when the Profile shows a mission; one finished
   // in a period the player never looked at is settled here.
-  const open = rows.filter((r) => !r.completed);
+  const open = rows.filter((r) => !r.completedAt);
   if (open.length > 0) {
     const from = open.map((r) => r.windowStart).sort()[0];
     const finishesResult = await executeStatement(
@@ -220,7 +319,7 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
     for (const r of open) {
       const { completedAt } = evaluateMission(r, solvesInWindow(finishes, r.windowStart, r.windowEnd));
       if (!completedAt) continue;
-      r.completed = true;
+      r.completedAt = completedAt;
       await executeStatement(
         `UPDATE player_mission SET completed_at = :completedAt WHERE id = :id AND completed_at IS NULL`,
         [strParam("completedAt", completedAt), longParam("id", r.id)]
@@ -228,13 +327,56 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
     }
   }
 
-  const summary = summarizeXp(solved, rows);
   const labels = new Map(typesResult.records.map((r) => [r.id as number, r.jp_label as string]));
+  return { solves, missions: rows, labels };
+}
+
+export async function getPlayerXp(playerId: number): Promise<XpView> {
+  const { solves, missions, labels } = await loadXpState(playerId);
+  const summary = summarizeXp(
+    solves,
+    missions.map((m) => ({ period: m.period, periodStart: m.periodStart, completed: m.completedAt !== null }))
+  );
   return {
     ...summary,
     mastery: summary.mastery.map((m) => ({ ...m, label: labels.get(m.typeId) ?? `Type ${m.typeId}` })),
     rewards: { mission: MISSION_XP, setBonus: SET_BONUS_XP },
-    cosmetics: cosmeticsFor(summary, solved, labels),
+    cosmetics: cosmeticsFor(summary, solves, labels),
   };
 }
 
+/**
+ * The XP report for a finish (lib/xp.ts solveGain): `since` is when the
+ * earliest of the just-finished attempts was finished, `typeId` the type of
+ * the puzzle the player just solved.
+ */
+export async function getSolveXp(playerId: number, since: string, typeId: number): Promise<SolveXp> {
+  const { solves, missions, labels } = await loadXpState(playerId);
+  return solveGain(solves, missions, since, typeId, labels);
+}
+
+/**
+ * The XP report for attempts just finished, or null when there are none. Best
+ * effort: a failure here must never fail the save it reports on.
+ */
+export async function solveXpForAttempts(playerId: number, attemptIds: string[]): Promise<SolveXp | null> {
+  if (attemptIds.length === 0) return null;
+  try {
+    const params = attemptIds.map((id, i) => strParam(`a${i}`, id));
+    const result = await executeStatement(
+      `SELECT pq.puzzle_type AS type_id, DATE_FORMAT(pa.finished_at, ${DATETIME_FMT}) AS finished_at
+       FROM player_attempt pa JOIN puzzle_questions pq ON pq.id = pa.question
+       WHERE pa.player = :player AND pa.finished_at IS NOT NULL
+         AND pa.id IN (${params.map((p) => `:${p.name}`).join(", ")})
+       ORDER BY pa.finished_at`,
+      [longParam("player", playerId), ...params]
+    );
+    if (result.records.length === 0) return null;
+    const since = result.records[0].finished_at as string;
+    const latestType = result.records[result.records.length - 1].type_id as number;
+    return await getSolveXp(playerId, since, latestType);
+  } catch (err) {
+    console.error("solve XP report failed", err);
+    return null;
+  }
+}

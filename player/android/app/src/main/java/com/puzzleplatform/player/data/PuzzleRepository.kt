@@ -299,14 +299,18 @@ class PuzzleRepository(
         )
         if (isFinished) {
             db.attemptDao().setFinishedAt(attemptId, now)
-            // Try to sync now so achievements come back; fall back to background.
-            val achievements = try {
+            // Try to sync now so achievements and XP come back; fall back to background.
+            val pushed = try {
                 sync.push()
             } catch (_: Exception) {
                 SyncWorker.enqueue(context)
-                emptyList()
+                null
             }
-            return SaveSnapshotResponse(snapshotId = snapshotId, newAchievements = achievements)
+            return SaveSnapshotResponse(
+                snapshotId = snapshotId,
+                newAchievements = pushed?.newAchievements ?: emptyList(),
+                xp = pushed?.xp,
+            )
         }
         SyncWorker.enqueue(context)
         return SaveSnapshotResponse(snapshotId = snapshotId)

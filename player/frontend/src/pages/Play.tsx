@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, useRef, useCallback, useImperativeHandle, forwardRef } from "react";
 import { useParams, useLocation, useSearchParams, Link } from "react-router-dom";
 import { unlockTitle } from "../utils/achievementFolding";
-import { getPuzzle, listPuzzleTypes, saveSnapshot, listSnapshots, getSnapshotById, SnapshotSummary, AchievementUnlock } from "../api/client";
+import { getPuzzle, listPuzzleTypes, saveSnapshot, listSnapshots, getSnapshotById, SnapshotSummary, AchievementUnlock, SolveXp } from "../api/client";
+import SolveXpPanel from "../components/SolveXpPanel";
 import { PuzzleDefinition } from "../types/puzzle";
 import PuzzleBoard from "../components/PuzzleBoard";
 import RuleInfo from "../components/RuleInfo";
@@ -91,6 +92,7 @@ export default function Play() {
   const [showCongratsDialog, setShowCongratsDialog] = useState(false);
   const [finalTime, setFinalTime] = useState(0);
   const [newAchievements, setNewAchievements] = useState<AchievementUnlock[]>([]);
+  const [solveXp, setSolveXp] = useState<SolveXp | null>(null);
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -235,6 +237,7 @@ export default function Play() {
         if (result.newAchievements?.length) {
           setNewAchievements(result.newAchievements);
         }
+        if (result.xp) setSolveXp(result.xp);
         setCompletionError(null);
         return true;
       } catch (err: unknown) {
@@ -509,6 +512,7 @@ export default function Play() {
                 </button>
               </div>
             )}
+            {solveXp && <SolveXpPanel xp={solveXp} />}
             {newAchievements.length > 0 && (
               <div style={{ marginTop: "1rem", textAlign: "left" }}>
                 <p style={{ fontWeight: "bold", marginBottom: "0.5rem" }}>Achievements Unlocked!</p>

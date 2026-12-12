@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { v4 as uuidv4 } from "uuid";
 import { executeStatement } from "../lib/db";
 import { evaluateAndUnlock } from "../lib/achievements";
+import { solveXpForAttempts } from "../lib/xp";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -278,8 +279,11 @@ async function saveSnapshot(
     const playerId = attemptRow.records[0]?.player as number;
 
     if (playerId) {
-      const newAchievements = await evaluateAndUnlock(playerId);
-      return response(201, { snapshotId, newAchievements });
+      const [newAchievements, xp] = await Promise.all([
+        evaluateAndUnlock(playerId),
+        solveXpForAttempts(playerId, [attemptId]),
+      ]);
+      return response(201, { snapshotId, newAchievements, xp });
     }
   }
 

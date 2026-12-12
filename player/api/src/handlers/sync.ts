@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { executeStatement } from "../lib/db";
 import { evaluateAndUnlock } from "../lib/achievements";
+import { solveXpForAttempts } from "../lib/xp";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -143,13 +144,15 @@ async function push(
     }
   }
 
+  // Attempts this push finished (not replays): the XP report covers them.
+  const newlyFinished: string[] = [];
   for (const attemptId of finishedAttemptIds) {
     // finished_at is when the puzzle was solved, not when the push arrived: an
     // offline solve syncs later. Take the earliest finished snapshot's
     // created_at (the client's solve time), clamped to [attempt created_at,
     // server now] against a wrong device clock. Set-once: only stamp it if
     // still null so a replay never moves the completion time.
-    await executeStatement(
+    const stamped = await executeStatement(
       `UPDATE player_attempt pa
        SET pa.finished_at = LEAST(CURRENT_TIMESTAMP, GREATEST(pa.created_at, COALESCE(
          (SELECT MIN(s.created_at) FROM player_attempt_snapshot s
@@ -158,17 +161,23 @@ async function push(
        WHERE pa.id = :id AND pa.finished_at IS NULL`,
       [{ name: "id", value: { stringValue: attemptId } }]
     );
+    if (stamped.numberOfRecordsUpdated > 0) newlyFinished.push(attemptId);
   }
 
   let newAchievements: unknown[] = [];
+  let xp: unknown = null;
   if (finishedAttemptIds.size > 0) {
-    newAchievements = await evaluateAndUnlock(Number(player));
+    [newAchievements, xp] = await Promise.all([
+      evaluateAndUnlock(Number(player)),
+      solveXpForAttempts(Number(player), newlyFinished),
+    ]);
   }
 
   return response(200, {
     syncedAttemptIds,
     syncedSnapshotIds,
     newAchievements,
+    xp,
   });
 }
 

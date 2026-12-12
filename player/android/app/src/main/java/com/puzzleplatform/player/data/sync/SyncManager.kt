@@ -6,11 +6,11 @@ import com.puzzleplatform.player.data.local.AttemptEntity
 import com.puzzleplatform.player.data.local.SnapshotEntity
 import com.puzzleplatform.player.data.local.AppDatabase
 import com.puzzleplatform.player.data.local.toEntity
-import com.puzzleplatform.player.data.model.AchievementUnlock
 import com.puzzleplatform.player.data.model.ChangedAttempt
 import com.puzzleplatform.player.data.model.Snapshot
 import com.puzzleplatform.player.data.model.SyncAttemptInput
 import com.puzzleplatform.player.data.model.SyncRequest
+import com.puzzleplatform.player.data.model.SyncResponse
 import com.puzzleplatform.player.data.model.SyncSnapshotInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,15 +68,16 @@ class SyncManager(
     val downloadedCollectionIds: Flow<List<Int>> = db.collectionDownloadDao().downloadedCollectionIds()
 
     /**
-     * Push every unsynced attempt+snapshot in one batch. Returns achievements the
-     * server confirmed as newly unlocked. No-op (empty) when nothing is pending.
+     * Push every unsynced attempt+snapshot in one batch. Returns the server's
+     * answer: achievements it confirmed as newly unlocked and, when the push
+     * finished a puzzle, the XP report. No-op (empty) when nothing is pending.
      * Serialized by a mutex so overlapping triggers don't double-send.
      */
-    suspend fun push(): List<AchievementUnlock> = pushMutex.withLock {
+    suspend fun push(): SyncResponse = pushMutex.withLock {
         val sync = db.syncDao()
         val attempts = sync.unsyncedAttempts()
         val snapshots = sync.unsyncedSnapshots()
-        if (attempts.isEmpty() && snapshots.isEmpty()) return emptyList()
+        if (attempts.isEmpty() && snapshots.isEmpty()) return SyncResponse()
 
         _syncing.value = true
         try {
@@ -115,7 +116,7 @@ class SyncManager(
                 sync.markSnapshotsSynced(response.syncedSnapshotIds)
             }
             _lastSyncedAt.value = SyncClock.nowMillis()
-            return response.newAchievements
+            return response
         } finally {
             _syncing.value = false
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { levelCost, levelFor, solvesInWindow, solveXp, summarizeXp } from "./xp";
+import { levelCost, levelFor, solveGain, solvesInWindow, solveXp, summarizeXp } from "./xp";
 
 describe("solveXp", () => {
   it("scales by difficulty and size", () => {
@@ -62,5 +62,57 @@ describe("solvesInWindow", () => {
       "2026-11-03 00:00:00"
     );
     expect(got).toEqual([f("a", "2026-11-02 08:00:00")]);
+  });
+});
+
+describe("solveGain", () => {
+  const labels = new Map([[6, "Nurikabe"], [2, "Sudoku"]]);
+  const at = (t: string) => `2026-12-01 ${t}`;
+
+  it("reports the solve's XP, the type's mastery and a level-up with its unlocks", () => {
+    const g = solveGain(
+      [
+        { typeId: 6, difficulty: 3, size: null, firstFinishedAt: at("09:00:00") }, // 25
+        { typeId: 6, difficulty: 5, size: null, firstFinishedAt: at("10:00:00") }, // 60, the new solve
+      ],
+      [
+        { period: "day", periodStart: "2026-12-01", completedAt: at("10:00:00") }, // completed by it
+        { period: "day", periodStart: "2026-12-01", completedAt: null },
+      ],
+      at("10:00:00"),
+      6,
+      labels
+    );
+    expect(g).toMatchObject({ earned: 85, fromSolves: 60, fromMissions: 25, total: 110 });
+    expect(g).toMatchObject({ level: 2, previousLevel: 1, levelStartXp: 100, nextLevelXp: 383 });
+    expect(g.type).toMatchObject({ typeId: 6, label: "Nurikabe", xp: 85, earned: 60, level: 2, previousLevel: 1 });
+    expect(g.type.nextLevelXp).toBe(50 + 141);
+    expect(g.unlocked.map((c) => `${c.kind}/${c.id}`)).toEqual(["line/pencil", "title/novice"]);
+  });
+
+  it("earns nothing for a replay of a puzzle solved before", () => {
+    const g = solveGain(
+      [{ typeId: 2, difficulty: 3, size: null, firstFinishedAt: at("08:00:00") }],
+      [],
+      at("11:00:00"),
+      2,
+      labels
+    );
+    expect(g).toMatchObject({ earned: 0, fromSolves: 0, level: 1, previousLevel: 1, unlocked: [] });
+    expect(g.type).toMatchObject({ xp: 25, earned: 0, level: 1 });
+  });
+
+  it("counts a set bonus completed by the solve", () => {
+    const g = solveGain(
+      [{ typeId: 2, difficulty: 1, size: null, firstFinishedAt: at("12:00:00") }],
+      [
+        { period: "day", periodStart: "2026-12-01", completedAt: at("07:00:00") },
+        { period: "day", periodStart: "2026-12-01", completedAt: at("12:00:00") },
+      ],
+      at("12:00:00"),
+      2,
+      labels
+    );
+    expect(g).toMatchObject({ earned: 10 + 25 + 50, fromSolves: 10, fromMissions: 75 });
   });
 });

@@ -1041,7 +1041,7 @@ fun PlayScreen(
             onDismissRequest = vm::dismissCongrats,
             title = { Text("Congratulations!") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("You solved the puzzle in ${formatElapsed(state.finalTime)}!")
                     state.completionError?.let {
                         Text("Your solve couldn't be saved: $it", color = MaterialTheme.colorScheme.error)
@@ -1049,6 +1049,7 @@ fun PlayScreen(
                             Text(if (state.retrying) "Retrying…" else "Retry save")
                         }
                     }
+                    state.solveXp?.let { SolveXpSection(it) }
                     if (state.newAchievements.isNotEmpty()) {
                         Text("Achievements Unlocked!", fontWeight = FontWeight.Bold)
                         for (a in state.newAchievements) {

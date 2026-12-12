@@ -353,6 +353,8 @@ data class SyncResponse(
     val syncedAttemptIds: List<String> = emptyList(),
     val syncedSnapshotIds: List<String> = emptyList(),
     val newAchievements: List<AchievementUnlock> = emptyList(),
+    /** The XP report for the puzzles this push finished; null when none. */
+    val xp: SolveXp? = null,
 )
 
 @Serializable
@@ -373,6 +375,7 @@ data class AchievementUnlock(
 data class SaveSnapshotResponse(
     val snapshotId: String,
     val newAchievements: List<AchievementUnlock> = emptyList(),
+    val xp: SolveXp? = null,
 )
 
 @Serializable
@@ -491,6 +494,39 @@ data class PlayerXp(
     val rewards: XpRewards = XpRewards(),
     /** Themes, line styles, frames and titles, with what unlocks each. */
     val cosmetics: List<CosmeticView> = emptyList(),
+)
+
+/** The finished puzzle's type in a [SolveXp]: its mastery now and the level before. */
+@Serializable
+data class SolveTypeXp(
+    val typeId: Int,
+    val label: String,
+    val xp: Int,
+    val earned: Int = 0,
+    val level: Int,
+    val levelStartXp: Int,
+    val nextLevelXp: Int,
+    val previousLevel: Int,
+)
+
+/**
+ * What finishing a puzzle earned (sent back with the sync push that finished it):
+ * the XP gained, the overall level now and before, the type's mastery, and the
+ * cosmetics the gain unlocked.
+ */
+@Serializable
+data class SolveXp(
+    /** All XP gained: solve XP plus missions and set bonuses the solve completed. */
+    val earned: Int,
+    val fromSolves: Int = 0,
+    val fromMissions: Int = 0,
+    val total: Int,
+    val level: Int,
+    val levelStartXp: Int,
+    val nextLevelXp: Int,
+    val previousLevel: Int,
+    val type: SolveTypeXp,
+    val unlocked: List<CosmeticView> = emptyList(),
 )
 
 /** A cosmetic and whether the player has unlocked it (ids: see ui/theme/Cosmetics.kt). */

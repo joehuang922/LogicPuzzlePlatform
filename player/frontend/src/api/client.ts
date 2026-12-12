@@ -363,7 +363,7 @@ export function saveSnapshot(
     finished?: boolean;
   }
 ) {
-  return request<{ snapshotId: string; newAchievements?: AchievementUnlock[] }>(`/attempts/${attemptId}/snapshot`, {
+  return request<{ snapshotId: string; newAchievements?: AchievementUnlock[]; xp?: SolveXp | null }>(`/attempts/${attemptId}/snapshot`, {
     method: "POST",
     body: JSON.stringify(data),
   });
@@ -538,6 +538,22 @@ export interface CosmeticView {
   /** What unlocks it, e.g. "Level 12" or "Nonogram mastery 8". */
   requirement: string;
   unlocked: boolean;
+}
+
+/**
+ * What finishing a puzzle earned (sent with a finished snapshot): the XP gained,
+ * the overall level and the puzzle type's mastery now and before, and the
+ * cosmetics the gain unlocked.
+ */
+export interface SolveXp extends LevelProgress {
+  /** All XP gained: solve XP plus missions and set bonuses the solve completed. */
+  earned: number;
+  fromSolves: number;
+  fromMissions: number;
+  total: number;
+  previousLevel: number;
+  type: LevelProgress & { typeId: number; label: string; xp: number; earned: number; previousLevel: number };
+  unlocked: CosmeticView[];
 }
 
 /** Total XP, overall level and per-type mastery, counted from solves and missions. */
