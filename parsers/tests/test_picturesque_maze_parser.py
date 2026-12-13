@@ -1,12 +1,13 @@
 """Tests for the Picturesque Maze (浮き出しメイロ) parser.
 
 Three scans from two publishers (blue ink with IN/OUT labels; black ink with ▼
-markers only, one 120x80 maze) and a hand-held phone photo of the first scan's
-page, all in ``docs/picturesque-maze/``. No OCR, so the pipeline is
+markers only, one 120x80 maze), a hand-held phone photo of the first scan's
+page, and a phone photo from a third publisher (magenta ink, a frame half a cell
+thick, an ▼OUT label just under the border), all in ``docs/picturesque-maze/``. No OCR, so the pipeline is
 deterministic. Each scan is pinned against its canon at full size and at the
 Android upload size (2000 px long side). The canons were checked by solving
 them: each is a perfect maze (no loops, every cell reachable) whose route draws
-the picture (a panda, two dice, a samurai). The photo has glare over part of the
+the picture (a panda, two dice, a samurai, a baseball batter). The photo has glare over part of the
 board; it must read the scan's maze to within one wall, the misread leaving a
 loop that the review flags.
 """
@@ -24,7 +25,7 @@ from puzzle_parsers.picturesque_maze.models import PicturesqueMazeBoard
 from puzzle_parsers.picturesque_maze.parser import PicturesqueMazeParser, maze_imperfections, route_length
 
 DOCS_DIR = Path(__file__).parents[2] / "docs" / "picturesque-maze"
-SAMPLES = ["board-picturesque-maze-1", "board-picturesque-maze-2", "board-picturesque-maze-3"]
+SAMPLES = ["board-picturesque-maze-1", "board-picturesque-maze-2", "board-picturesque-maze-3", "board-picturesque-maze-4"]
 
 
 def _expected(name: str) -> dict:

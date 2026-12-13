@@ -16,8 +16,11 @@ hand-held photo of the first, each at full size and at 2000px long side):
   wall strokes project to a comb whose first autocorrelation peak is the pitch.
 * **Lattice.** Per window of ``_BLOCK`` cells along each border, the outer
   border lines are found at the edge of the maze's ink footprint (so a page rule
-  or a ▼ marker outside can't pass for the border). Between them, the lines are
-  placed by dynamic programming: each step within ``_STEP_SLACK`` of a cell,
+  or a ▼ marker outside can't pass for the border), on the inner edge of a thick
+  frame: sample 4's frame is half a cell wide, and its outer edge put the first
+  row and column off the walls (37 loops). Between them, the lines are placed by
+  dynamic programming on the wall strokes inside the border only (sample 4's
+  ▼OUT label under the border slipped the last row's columns otherwise): each step within ``_STEP_SLACK`` of a cell,
   landing on the most wall ink, and the count is the one that fits best over
   all windows. Cells are not evenly spaced on a curled page: evenly spaced
   lines drifted half a cell mid-board (sample 1 read 56 columns, not 57).
@@ -29,9 +32,9 @@ hand-held photo of the first, each at full size and at 2000px long side):
 * **Openings.** The two weakest border edges; the entrance is the top-most,
   then left-most.
 
-Results: every scan reads as a perfect maze (no loops, every cell reachable, a
-unique route) at both sizes, 57x57, 50x50 and 120x80, and the routes draw a
-panda, two dice and a samurai. The photo differs from its scan by one wall
+Results: every scan, and the sample 4 photo, reads as a perfect maze (no loops,
+every cell reachable, a unique route) at both sizes, 57x57, 50x50, 120x80 and
+70x70, and the routes draw a panda, two dice, a samurai and a baseball batter. The photo differs from its scan by one wall
 (glare), which leaves one loop for the review to flag.
 """
 from __future__ import annotations
@@ -52,6 +55,8 @@ _SHIFT = 0.3
 _ACROSS = 0.15
 # Fraction of an edge's length sampled, centred (the ends sit on junctions).
 _ALONG = 0.6
+# The lattice is fitted on strokes within this far (cells) outside the border.
+_CLIP = 0.25
 # Lattice block size (cells) for the local offset fit.
 _BLOCK = 8
 
@@ -116,7 +121,12 @@ def _border_lines(
     """First and last border line per window: the strong profile peak (ink along
     at least half the window: the border spans it but for one gap) nearest the
     edge of the maze's footprint. Rules and arrows outside the maze are never
-    in the footprint, so they can't pass for the border."""
+    in the footprint, so they can't pass for the border.
+
+    A frame thicker than the walls is a flat plateau in the profile, and the
+    lattice runs from its inner edge: the line is the plateau's inner end, not
+    its first index (the outer edge on the top and left, which put the first
+    row and column of a thick-framed maze up to half a cell off)."""
     first, last = [], []
     reach = max(1, int(round(cell)))
     n_win = len(centres)
@@ -128,7 +138,7 @@ def _border_lines(
             first.append(np.nan)
             last.append(np.nan)
             continue
-        for edge, out in ((inside[0], first), (inside[-1], last)):
+        for edge, out, inward in ((inside[0], first, 1), (inside[-1], last, -1)):
             lo, hi = max(0, edge - reach), min(len(prof), edge + reach + 1)
             seg = prof[lo:hi]
             k = int(np.argmax(seg))
@@ -144,8 +154,41 @@ def _border_lines(
                 if seg[k] < 0.3 * width:
                     out.append(np.nan)
                     continue
+            # Only a border level across the window shows its thickness as a
+            # plateau; a sloping one smears into a hump with no inner edge.
+            # Level is measured against the maze's extent across the window,
+            # which a corner window holds only part of.
+            if seg[k] >= 0.75 * bprof[lo:hi].max():
+                k = _inner_edge(seg, k, inward)
             out.append(lo + k)
     return _smooth_border(np.array(first, float), centres, cell), _smooth_border(np.array(last, float), centres, cell)
+
+
+def _inner_edge(seg: NDArray, k: int, inward: int) -> int:
+    """The end of the plateau of near-peak values around ``seg[k]``, stepping
+    ``inward`` (+1 or -1)."""
+    top = 0.95 * seg[k]
+    while 0 <= k + inward < len(seg) and seg[k + inward] >= top:
+        k += inward
+    return k
+
+
+def _inside_border(
+    strokes: NDArray, first: NDArray, last: NDArray, centres: NDArray, horizontal: bool, margin: float,
+) -> NDArray:
+    """``strokes`` with the ink more than ``margin`` outside the border (read
+    per window at ``centres``) cleared: across x for horizontal strokes (the
+    left and right border), across y for vertical ones."""
+    h, w = strokes.shape
+    along = np.arange(h if horizontal else w)
+    lo = np.interp(along, centres, first) - margin
+    hi = np.interp(along, centres, last) + margin
+    across = np.arange(w if horizontal else h)
+    if horizontal:
+        keep = (across[None, :] >= lo[:, None]) & (across[None, :] <= hi[:, None])
+    else:
+        keep = (across[:, None] >= lo[None, :]) & (across[:, None] <= hi[None, :])
+    return np.where(keep, strokes, 0).astype(strokes.dtype)
 
 
 def _smooth_border(arr: NDArray, centres: NDArray, cell: float) -> NDArray:
@@ -398,8 +441,13 @@ def detect_maze(image: NDArray, debug_dir: str | Path | None = None) -> MazeGeom
     prof_v = _profiles(v_long, cy, half_y, H, False)
     top, bottom = _border_lines(prof_h, _profiles(block, cx, half_x, W, True), cx, half_x, W, pitch_y)
     left, right = _border_lines(prof_v, _profiles(block, cy, half_y, H, False), cy, half_y, H, pitch_x)
-    y_lines = _lattice(prof_h, top, bottom, pitch_y, cx)  # (rows + 1, n_win_x)
-    x_lines = _lattice(prof_v, left, right, pitch_x, cy)  # (cols + 1, n_win_y)
+    # The lattice is fitted on the strokes inside the border only: a label just
+    # outside it (▼OUT) would otherwise pass for wall lines in the windows that
+    # reach past the edge, and shift the last row's columns.
+    h_in = _inside_border(h_long, left, right, cy, True, _CLIP * pitch_x)
+    v_in = _inside_border(v_long, top, bottom, cx, False, _CLIP * pitch_y)
+    y_lines = _lattice(_profiles(h_in, cx, half_x, W, True), top, bottom, pitch_y, cx)  # (rows + 1, n_win_x)
+    x_lines = _lattice(_profiles(v_in, cy, half_y, H, False), left, right, pitch_x, cy)  # (cols + 1, n_win_y)
     rows, cols = len(y_lines) - 1, len(x_lines) - 1
     py, px = float(np.median(bottom - top)) / rows, float(np.median(right - left)) / cols
 

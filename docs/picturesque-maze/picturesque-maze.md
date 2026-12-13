@@ -56,6 +56,7 @@ entrance to exit, and its shortest route is unique.
 - [board-picturesque-maze-1-photo.jpg](board-picturesque-maze-1-photo.jpg): the same page as a hand-held phone photo (curved page, thumb over the left edge).
 - [board-picturesque-maze-2.jpg](board-picturesque-maze-2.jpg): second publisher, black ink, ▼ markers only, a neighbouring puzzle above the board.
 - [board-picturesque-maze-3.jpg](board-picturesque-maze-3.jpg): second publisher, a large rectangular board (much denser lattice).
+- [board-picturesque-maze-4.jpg](board-picturesque-maze-4.jpg): third publisher, magenta ink, a thick shadowed frame (half a cell wide) and an ▼OUT label just under the border; phone photo of a slightly curled page.
 
 ## Answer structure description
 
@@ -179,8 +180,10 @@ until the route is right. It never says whether the path is on the right track.
 - **Ink:** channel minimum (`ink_intensity`), so blue and black ink read alike.
 - **Lattice:** no grid lines are printed. The pitch is the period of the wall strokes.
   Per window of 8 cells, the outer border lines are found at the edge of the maze's
-  ink footprint (page rules and ▼ markers outside it can't pass for the border), and
-  the lines between are placed by dynamic programming: each step within 20% of a
+  ink footprint (page rules and ▼ markers outside it can't pass for the border), on
+  the inner edge of a thick frame (the lattice runs from there), and the lines
+  between are placed by dynamic programming on the wall strokes inside the border
+  only (an ▼OUT label under it would pass for wall lines): each step within 20% of a
   cell, landing on the most wall ink; the cell count is the one that fits best.
   Cells aren't evenly spaced on a curled page (evenly spaced lines read 56 columns
   instead of 57).
@@ -193,10 +196,10 @@ until the route is right. It never says whether the path is on the right track.
 - **"Not a perfect maze" warning, everywhere:** loops and sealed cells are legal but on
   these publishers mean a misread wall. The parser logs them, and the web editor and
   the Android review show an overridable warning with the cells marked.
-- **Accuracy:** the three scans read as perfect mazes (unique route, no loops, every
-  cell reachable) at full size and at 2000 px: 57x57, 50x50 and 120x80. Their routes
-  draw a panda, two dice and a samurai; the canons are pinned in
-  `board-picturesque-maze-{1,2,3}.canon.json`. The phone photo of sample 1 reads the
+- **Accuracy:** the three scans and the sample 4 photo read as perfect mazes (unique
+  route, no loops, every cell reachable) at full size and at 2000 px: 57x57, 50x50,
+  120x80 and 70x70. Their routes draw a panda, two dice, a samurai and a baseball
+  batter; the canons are pinned in `board-picturesque-maze-{1,2,3,4}.canon.json`. The phone photo of sample 1 reads the
   same maze to within one wall (glare), leaving one loop for the review to flag.
 
 # Misc
