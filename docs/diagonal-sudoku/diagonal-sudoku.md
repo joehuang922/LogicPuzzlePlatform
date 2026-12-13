@@ -2,7 +2,7 @@
 
 **Puzzle Type ID:** 63
 
-Japanese name: 対角線ナンプレ.
+Japanese name: 対角線数独 (the magazine calls it 対角線ナンプレ).
 
 ## Question structure description
 
