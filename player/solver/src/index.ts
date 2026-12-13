@@ -51,6 +51,8 @@ export { unequalSudokuPlugin, UnequalSudokuModel, unequalGeometry } from "./plug
 export type { UnequalSudokuCanon } from "./plugins/unequal-sudoku";
 export { zigzagSudokuPlugin, ZigzagSudokuModel, zigzagGeometry, zigzagRooms } from "./plugins/zigzag-sudoku";
 export type { ZigzagSudokuCanon } from "./plugins/zigzag-sudoku";
+export { diagonalSudokuPlugin, DiagonalSudokuModel, diagonalGeometry } from "./plugins/diagonal-sudoku";
+export type { DiagonalSudokuCanon } from "./plugins/diagonal-sudoku";
 export {
   chainSudokuPlugin,
   ChainSudokuModel,

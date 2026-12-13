@@ -7,7 +7,7 @@ import { Geometry, UnitBoard } from "./units";
 // nextHint returns the shallowest rung that fires; nextPlacement carries candidate-only
 // rungs through to a placement.
 
-const NOUN = { row: "row", col: "column", box: "box" } as const;
+const NOUN = { row: "row", col: "column", box: "box", diag: "diagonal" } as const;
 
 /** Depth 0: a cell with exactly one remaining candidate. */
 const nakedSingle: Technique<UnitBoard> = {

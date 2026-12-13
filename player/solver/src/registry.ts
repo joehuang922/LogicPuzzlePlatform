@@ -31,6 +31,7 @@ import { shakashakaPlugin } from "./plugins/shakashaka";
 import { numberLinkPlugin } from "./plugins/number-link";
 import { chocoBananaPlugin } from "./plugins/choco-banana";
 import { zigzagSudokuPlugin } from "./plugins/zigzag-sudoku";
+import { diagonalSudokuPlugin } from "./plugins/diagonal-sudoku";
 import { doubleChocoPlugin } from "./plugins/double-choco";
 import { chainSudokuPlugin } from "./plugins/chain-sudoku";
 
@@ -80,6 +81,7 @@ register(shakashakaPlugin);
 register(numberLinkPlugin);
 register(chocoBananaPlugin);
 register(zigzagSudokuPlugin);
+register(diagonalSudokuPlugin);
 register(doubleChocoPlugin);
 register(chainSudokuPlugin);
 

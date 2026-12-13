@@ -16,6 +16,9 @@ interface SudokuBoardProps {
   // Zigzag sudoku (type 52): irregular 9-cell rooms outlined by walls, in place of the
   // boxes. h: 8x9, the wall under each cell; v: 9x8, the wall right of it (1 = wall).
   edges?: { h: number[][]; v: number[][] };
+  // Diagonal sudoku (type 63): a 9x9 whose two main diagonals are units too, drawn as
+  // dotted lines corner to corner.
+  diagonals?: boolean;
   initialUserValues?: Record<string, number>;
   // Pencil-mark candidates keyed by "col,row"; each an ascending digit list.
   initialNotes?: Record<string, number[]>;
@@ -51,11 +54,11 @@ function notesFromInitial(initial: Record<string, number[]> | undefined, max: nu
   return map;
 }
 
-export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
+export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
   const isMobile = useIsMobile();
   const n = roomWidth * roomHeight;
   const rooms = useMemo(() => (edges ? zigzagRooms(edges) : undefined), [edges]);
-  const dims = useMemo(() => ({ roomWidth, roomHeight, size: n, rooms }), [roomWidth, roomHeight, n, rooms]);
+  const dims = useMemo(() => ({ roomWidth, roomHeight, size: n, rooms, diagonals }), [roomWidth, roomHeight, n, rooms, diagonals]);
   // Above 9x9, digits come from a number pad (desktop too) and typed multi-digit keys.
   const big = n > 9;
   const idToKey = (id: number) => `${id % n},${Math.floor(id / n)}`;
@@ -138,6 +141,8 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     }
     const step = edges
       ? nextPlacement(52, { hints, edges }, userValues)
+      : diagonals
+      ? nextPlacement(63, { hints }, userValues)
       : nextPlacement(1, { room_width: roomWidth, room_height: roomHeight, hints }, userValues);
     if (step?.placement) {
       setHint({ kind: "cell", cellId: step.placement.cell });
@@ -145,7 +150,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     }
     const complete = hints.every((row, r) => row.every((v, c) => v > 0 || (userValues[`${c},${r}`] ?? 0) > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflictCells, hints, edges, roomWidth, roomHeight, userValues]);
+  }, [conflictCells, hints, edges, diagonals, roomWidth, roomHeight, userValues]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -422,6 +427,15 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
                   />
                 );
               })}
+            </g>
+          )}
+
+          {/* Diagonal sudoku: the two main diagonals, dotted grey (a theme grid neutral),
+              under the grid lines and digits. */}
+          {diagonals && (
+            <g pointerEvents="none">
+              <line x1={0} y1={0} x2={n * CELL_SIZE} y2={n * CELL_SIZE} stroke="#aaa" strokeWidth={2} strokeDasharray="2 3" />
+              <line x1={n * CELL_SIZE} y1={0} x2={0} y2={n * CELL_SIZE} stroke="#aaa" strokeWidth={2} strokeDasharray="2 3" />
             </g>
           )}
 

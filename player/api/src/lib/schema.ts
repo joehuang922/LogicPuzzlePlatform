@@ -53,6 +53,7 @@ import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
+import diagonalSudokuSchema from "../../../../schemas/canon/diagonal-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
 import threeWayRoadSchema from "../../../../schemas/canon/three-way-road.json";
@@ -128,6 +129,7 @@ const validators: Record<number, ValidateFunction> = {
   60: ajv.compile(staringArrows2Schema),
   61: ajv.compile(fakeArrowSchema),
   62: ajv.compile(blockKakuroSchema),
+  63: ajv.compile(diagonalSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {

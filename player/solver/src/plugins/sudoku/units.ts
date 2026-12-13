@@ -5,7 +5,8 @@
  * combo sudoku is several 9x9 boards whose shared rooms are one box unit and whose
  * shared cells sit in every overlapping board's row and column.
  */
-export type UnitKind = "row" | "col" | "box";
+/** "diag": a main diagonal (diagonal sudoku); the ladder treats it as a line. */
+export type UnitKind = "row" | "col" | "box" | "diag";
 
 export interface Geometry {
   /** Number of cells; cell ids are 0..size-1. */

@@ -15,6 +15,11 @@ export interface SudokuSize {
    * the roomWidth x roomHeight boxes as the room units.
    */
   rooms?: number[][];
+  /**
+   * Diagonal sudoku (type 63): the two main diagonals, (i, i) and (i, n-1-i), are units
+   * too, so they take part in peers and conflicts.
+   */
+  diagonals?: boolean;
 }
 
 export function sudokuSize(canon: { room_width?: number; room_height?: number }): SudokuSize {
@@ -31,8 +36,19 @@ export const SUDOKU_SIZES: { label: string; roomWidth: number; roomHeight: numbe
   { label: "30x30 (6 wide, 5 tall rooms)", roomWidth: 6, roomHeight: 5 },
 ];
 
-/** Per cell key, every other cell sharing its row, column or room. */
-export function peerMap({ roomWidth, roomHeight, size: n, rooms }: SudokuSize): Map<string, Set<string>> {
+/** The two main diagonals' [row, col] cells when `diagonals` is set, else none. */
+export function diagonalUnits({ size: n, diagonals }: SudokuSize): [number, number][][] {
+  if (!diagonals) return [];
+  return [
+    Array.from({ length: n }, (_, i) => [i, i] as [number, number]),
+    Array.from({ length: n }, (_, i) => [i, n - 1 - i] as [number, number]),
+  ];
+}
+
+/** Per cell key, every other cell sharing its row, column, room or diagonal. */
+export function peerMap(dims: SudokuSize): Map<string, Set<string>> {
+  const { roomWidth, roomHeight, size: n, rooms } = dims;
+  const diagonals = diagonalUnits(dims);
   const map = new Map<string, Set<string>>();
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
@@ -43,6 +59,10 @@ export function peerMap({ roomWidth, roomHeight, size: n, rooms }: SudokuSize): 
       }
       for (const [r, c] of roomCells({ roomWidth, roomHeight, size: n, rooms }, row, col)) {
         if (r !== row || c !== col) peers.add(`${c},${r}`);
+      }
+      for (const unit of diagonals) {
+        if (!unit.some(([r, c]) => r === row && c === col)) continue;
+        for (const [r, c] of unit) if (r !== row || c !== col) peers.add(`${c},${r}`);
       }
       map.set(`${col},${row}`, peers);
     }
@@ -80,7 +100,7 @@ export function roomUnits(dims: SudokuSize): [number, number][][] {
   return [...units.values()];
 }
 
-/** Keys of cells whose digit repeats in a row, column or room. */
+/** Keys of cells whose digit repeats in a row, column, room or (when set) diagonal. */
 export function conflictCells(dims: SudokuSize, grid: number[][]): Set<string> {
   const { size: n } = dims;
   const conflicts = new Set<string>();
@@ -100,6 +120,7 @@ export function conflictCells(dims: SudokuSize, grid: number[][]): Set<string> {
     check(Array.from({ length: n }, (_, k) => [k, i] as [number, number]));
   }
   for (const cells of roomUnits(dims)) check(cells);
+  for (const cells of diagonalUnits(dims)) check(cells);
   return conflicts;
 }
 

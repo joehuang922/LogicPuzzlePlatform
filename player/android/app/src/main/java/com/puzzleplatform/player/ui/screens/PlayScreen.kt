@@ -106,6 +106,7 @@ import com.puzzleplatform.player.ui.board.ComboSudokuBoard
 import com.puzzleplatform.player.ui.board.SudokuBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuBoard
+import com.puzzleplatform.player.ui.board.DiagonalSudokuBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
@@ -429,6 +430,18 @@ fun PlayScreen(
                                 52 -> {
                                     val h = state.hint
                                     ZigzagSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                63 -> {
+                                    val h = state.hint
+                                    DiagonalSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,

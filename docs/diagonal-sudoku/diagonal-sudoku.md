@@ -36,9 +36,9 @@ Sample board 1 (Question 250):
 - The main diagonal is the cells `(i, i)`; the anti-diagonal is `(i, 8 - i)`. The centre
   cell `(4, 4)` is on both.
 
-All three samples have exactly one solution under the diagonal rule (checked by brute
-force from the transcriptions); they will be pinned as
-`diagonal-sudoku-board-{1,2,3}.canon.json` once the parser reads them.
+All three samples are pinned as `diagonal-sudoku-board-{1,2,3}.canon.json`; each has
+exactly one solution under the diagonal rule, and more than one without it (so the
+diagonals matter). No sample has a given on a diagonal cell.
 
 ### Sample images
 
@@ -130,8 +130,9 @@ diagonals as extra units: singles (a hidden single may come from a diagonal), lo
 candidates (including box/diagonal and line/diagonal intersections), naked pairs,
 contradiction. `solution_repr` is `{ hints }`, as sudoku, which drives the on-track check
 on web and Android. The gate model is the shared `UnitModel` over that geometry. All
-three samples must prove unique and play from empty to solved by hints alone; Android's
-`DiagonalSudokuHinter` replays the TS sequence (fixture `diagonal_sudoku_hints.txt`).
+three samples prove unique and play from empty to solved by hints alone (`model.test.ts`,
+singles only); Android's `DiagonalSudokuHinter` replays the TS sequence
+(`DiagonalSudokuHinterTest`, fixture `diagonal_sudoku_hints.txt`).
 
 ## Puzzle Editor
 
@@ -154,17 +155,19 @@ three samples must prove unique and play from empty to solved by hints alone; An
 - Photos show other boards' fragments (board 3: the previous question's last row at the
   top; board 2: a neighbouring page's board edge on the left) and the next question's
   header; the board is the largest square-ish contour.
-- The dotted diagonals are rows of small grey squares crossing 17 cells. They must not
-  read as digits nor make an empty diagonal cell look non-empty: the shared empty-cell
-  test in `cell_ocr` has to treat them as background. If they trip it, tune it in
-  `cell_ocr.py` for everyone (e.g. ignore light-grey ink), not in this parser. They must
-  not break `detect_grid_lines` either (they are diagonal, so horizontal/vertical line
-  kernels should ignore them).
+- The dotted diagonals are rows of small grey squares crossing 17 cells. They don't
+  disturb the lattice (`find_grid_lines` looks for horizontal and vertical lines), but
+  they made the shared OCR read empty diagonal cells as digits (7 of them on board 3):
+  their contrast clears the blank test. Fixed for every parser in `recognition.py`: a
+  clue glyph must stand at least `_GLYPH_MIN_CROP_HEIGHT` (0.3) of the crop; ink that
+  is only shorter pieces (a square ~0.12, the crossing cluster ~0.25; the smallest
+  digits ~0.5) reads empty. A given on a diagonal cell keeps the squares around it;
+  none of the samples has one.
 - Givens: `cell_ocr.read_grid_clues` with `allow_multi_digits=False`, `max_value=9`, no
   zero. Type 63 goes in `_OCR_TYPES` and in the single-digit list in CLAUDE.md.
 - No walls to read: the 3x3 boxes are fixed.
-- All three samples must parse exactly at full size and at the Android upload size
-  (2000px long side), pinned in `parsers/tests/test_diagonal_sudoku_parser.py`.
+- All three samples parse exactly at full size and at the Android upload size (2000px
+  long side), pinned in `parsers/tests/test_diagonal_sudoku_parser.py`.
 
 ## Android
 

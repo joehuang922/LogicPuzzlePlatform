@@ -1,0 +1,20 @@
+{
+  "title": "Diagonal Sudoku Canonical Representation",
+  "description": "9x9 sudoku with 3x3 boxes whose two main diagonals ((i, i) and (i, 8 - i)) must also hold 1-9 once each. The diagonals are implied by the type. hints[row][col]: 0 = empty, 1-9 = given.",
+  "type": "object",
+  "required": ["hints"],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "minItems": 9,
+        "maxItems": 9
+      },
+      "minItems": 9,
+      "maxItems": 9
+    }
+  }
+}

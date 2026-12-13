@@ -5,11 +5,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
 import com.puzzleplatform.player.ui.theme.themed
@@ -19,6 +21,8 @@ private val LINE: Color get() = themed(Color.Black)
 private val HINT_COLOR: Color get() = themed(Color.Black)
 private val USER_COLOR: Color get() = themed(Color(0xFF888888))
 private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))
+// Diagonal sudoku's dotted diagonals: a grid neutral, so board themes recolor it.
+private val DIAGONAL: Color get() = themed(Color(0xFFAAAAAA))
 private val CONFLICT_COLOR = Color(0xFFD32F2F)
 private val SELECT_FILL = Color(0x9963A4FF)
 private val PEER_FILL = Color(0x33BBDEFB)
@@ -43,6 +47,9 @@ private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
  * (thick walls drawn as stored, so a half-drawn wall in the admin review shows; peers,
  * conflicts and note layout use the rooms / 3x3). In the review, [onTapEdge] takes taps
  * instead of cell selection (Walls mode) with the inner edge nearest the tap.
+ *
+ * Diagonal sudoku (type 63) passes [diagonals]: both main diagonals are units too
+ * (peers, conflicts) and are drawn dotted grey corner to corner, under the grid.
  */
 @Composable
 fun SudokuBoard(
@@ -56,6 +63,7 @@ fun SudokuBoard(
     hintCell: String? = null,
     walls: ZigzagSudokuEngine.Walls? = null,
     onTapEdge: ((col: Float, row: Float) -> Unit)? = null,
+    diagonals: Boolean = false,
 ) {
     val hints = remember(puzzle.id, puzzle.canonRepr) { SudokuEngine.parseHints(puzzle) }
     val dims = remember(puzzle.id) { SudokuEngine.dims(puzzle) }
@@ -64,6 +72,7 @@ fun SudokuBoard(
     val conflicts = when {
         !liveValidate -> emptySet()
         rooms != null -> ZigzagSudokuEngine.conflicts(ZigzagSudokuEngine.grid(hints, userValues), rooms)
+        diagonals -> DiagonalSudokuEngine.conflicts(DiagonalSudokuEngine.grid(hints, userValues))
         else -> SudokuEngine.findConflicts(puzzle, userValues)
     }
 
@@ -91,7 +100,15 @@ fun SudokuBoard(
         selectedCell?.let { key ->
             val (selCol, selRow) = key.split(",").map { it.toInt() }
             drawPeerHighlights(selCol, selRow, cell, dims, rooms)
+            if (diagonals) drawDiagonalPeers(selCol, selRow, cell, n)
             drawCellFill(selCol, selRow, cell, SELECT_FILL)
+        }
+
+        if (diagonals) {
+            val dots = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
+            val w = 2.dp.toPx()
+            drawLine(DIAGONAL, Offset(0f, 0f), Offset(boardSize, boardSize), w, pathEffect = dots)
+            drawLine(DIAGONAL, Offset(boardSize, 0f), Offset(0f, boardSize), w, pathEffect = dots)
         }
 
         // Grid lines (thin=1, room=2, border=3 dp scaled to px): vertical room lines
@@ -221,6 +238,14 @@ private fun DrawScope.drawPeerHighlights(
         for (c in boxCol until boxCol + dims.roomWidth) {
             if (r != selRow || c != selCol) drawCellFill(c, r, cell, PEER_FILL)
         }
+    }
+}
+
+/** Diagonal sudoku: the selected cell's diagonal(s), when it is on one. */
+private fun DrawScope.drawDiagonalPeers(selCol: Int, selRow: Int, cell: Float, n: Int) {
+    for (i in 0 until n) {
+        if (selRow == selCol && i != selRow) drawCellFill(i, i, cell, PEER_FILL)
+        if (selRow + selCol == n - 1 && i != selRow) drawCellFill(n - 1 - i, i, cell, PEER_FILL)
     }
 }
 

@@ -825,6 +825,21 @@ def _space_glyphs(glyph: NDArray, ink: NDArray) -> NDArray:
     return np.hstack(parts)
 
 
+# A clue glyph stands at least this fraction of the crop's height. Ink that
+# is only shorter pieces is not a clue: the rows of small grey squares a
+# diagonal sudoku draws through its diagonal cells read as digits otherwise
+# (each square ~0.12 of the crop, a cluster where two diagonals cross ~0.25;
+# the smallest digits, two-digit clues on a 30x30 sudoku, stand ~0.5).
+_GLYPH_MIN_CROP_HEIGHT = 0.3
+
+
+def _tallest_component(mask: NDArray) -> int:
+    import cv2
+
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    return max((int(stats[i][3]) for i in range(1, n)), default=0)
+
+
 def _render_glyph(
     gray: NDArray, *, spaced: bool = False
 ) -> tuple[NDArray, list[int], int] | None:
@@ -837,6 +852,8 @@ def _render_glyph(
     mask = _glyph_mask(gray)
     ys, xs = np.nonzero(mask)
     if len(ys) < 0.02 * mask.size:
+        return None
+    if _tallest_component(mask) < _GLYPH_MIN_CROP_HEIGHT * mask.shape[0]:
         return None
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     glyph = gray[y0:y1, x0:x1].copy()

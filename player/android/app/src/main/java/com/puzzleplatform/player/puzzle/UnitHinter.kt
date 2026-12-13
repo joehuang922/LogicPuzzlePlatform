@@ -10,7 +10,8 @@ package com.puzzleplatform.player.puzzle
  */
 object UnitHinter {
 
-    enum class Kind(val noun: String) { ROW("row"), COL("column"), BOX("box") }
+    /** DIAG: a main diagonal (diagonal sudoku); the ladder treats it as a line, as the TS "diag". */
+    enum class Kind(val noun: String) { ROW("row"), COL("column"), BOX("box"), DIAG("diagonal") }
 
     /** One side of a sign: the cell across it and whether this cell must be the smaller. */
     data class Relation(val other: Int, val smaller: Boolean)

@@ -90,6 +90,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, n, n);
     return sol && digits(sol, n);
   },
+  // Diagonal sudoku: { hints: 9x9 }, as sudoku.
+  63: (_canon, s) => {
+    const sol = grid(s.hints, 9, 9);
+    return sol && digits(sol);
+  },
   // Zigzag sudoku: { hints: 9x9 }, as sudoku.
   52: (_canon, s) => {
     const sol = grid(s.hints, 9, 9);

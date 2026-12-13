@@ -1016,3 +1016,16 @@ export interface FakeArrowAnswer {
   // rows x cols; 0 none, 1 = × (plain cell, unused), 2 = • (true arrow / used cell); aids only
   marks: number[][];
 }
+
+// Diagonal sudoku (type 63): a 9x9 sudoku whose two main diagonals, (i, i) and
+// (i, 8 - i), also hold 1-9 once each. The diagonals come with the type, not the canon.
+export interface DiagonalSudokuCanon {
+  hints: number[][];
+}
+
+// The 9x9 grid, givens included (sudoku's answer shape), plus the pencil marks per
+// cell as ascending digit lists.
+export interface DiagonalSudokuAnswer {
+  hints: number[][];
+  notes?: number[][][];
+}

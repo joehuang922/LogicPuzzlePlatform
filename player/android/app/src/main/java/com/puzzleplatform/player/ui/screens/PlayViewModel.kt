@@ -21,9 +21,11 @@ import com.puzzleplatform.player.puzzle.SudokuHinter
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuHinter
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
+import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine
 import com.puzzleplatform.player.puzzle.ChainSudokuHinter
 import com.puzzleplatform.player.puzzle.ZigzagSudokuHinter
+import com.puzzleplatform.player.puzzle.DiagonalSudokuHinter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -203,7 +205,7 @@ class PlayViewModel(
 
     /**
      * Compute and show the next offline hint for Sudoku (type 1), combo sudoku (type 2),
-     * unequal sudoku (type 29), zigzag sudoku (type 52), chain sudoku (type 53) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
+     * unequal sudoku (type 29), zigzag sudoku (type 52), chain sudoku (type 53), diagonal sudoku (type 63) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
      * out (never the digit); Nonogram points at a line. No-op for types without a hinter.
      */
     fun requestHint() {
@@ -217,6 +219,7 @@ class PlayViewModel(
             ComboSudokuEngine.puzzleType -> ComboSudokuEngine
             UnequalSudokuEngine.puzzleType -> UnequalSudokuEngine
             ZigzagSudokuEngine.puzzleType -> ZigzagSudokuEngine
+            DiagonalSudokuEngine.puzzleType -> DiagonalSudokuEngine
             ChainSudokuEngine.puzzleType -> ChainSudokuEngine
             else -> return
         }
@@ -228,6 +231,7 @@ class PlayViewModel(
             SudokuEngine -> SudokuEngine.findConflicts(puzzle, values)
             ComboSudokuEngine -> ComboSudokuEngine.findConflicts(puzzle, values)
             ZigzagSudokuEngine -> ZigzagSudokuEngine.findConflicts(puzzle, values)
+            DiagonalSudokuEngine -> DiagonalSudokuEngine.findConflicts(puzzle, values)
             ChainSudokuEngine -> ChainSudokuEngine.findConflicts(puzzle, values)
             else -> UnequalSudokuEngine.findConflicts(puzzle, values)
         }
@@ -246,6 +250,8 @@ class PlayViewModel(
             }
             ComboSudokuEngine -> ComboSudokuHinter.nextCell(puzzle, values)
             ZigzagSudokuEngine -> ZigzagSudokuHinter.nextPlacement(puzzle, values)?.placement
+                ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
+            DiagonalSudokuEngine -> DiagonalSudokuHinter.nextPlacement(puzzle, values)?.placement
                 ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
             ChainSudokuEngine -> {
                 val n = ChainSudokuEngine.size(puzzle)
