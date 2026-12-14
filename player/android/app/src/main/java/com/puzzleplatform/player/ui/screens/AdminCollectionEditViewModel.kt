@@ -6,7 +6,9 @@ import com.puzzleplatform.player.data.AdminRepository
 import com.puzzleplatform.player.data.ServiceLocator
 import com.puzzleplatform.player.data.api.retryServerErrors
 import com.puzzleplatform.player.data.model.Collection
+import com.puzzleplatform.player.data.model.Publisher
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.data.model.parseDifficultyScaleInput
 import com.puzzleplatform.player.data.model.UpdatePuzzleRequest
 import com.puzzleplatform.player.puzzle.TitleNormalize
 import com.puzzleplatform.player.data.model.UpdateCollectionRequest
@@ -27,7 +29,10 @@ data class AdminCollectionEditUiState(
     // The picked collection; null until one is chosen.
     val selectedId: Int? = null,
     val name: String = "",
-    val publisher: String = "",
+    val publishers: List<Publisher> = emptyList(),
+    val publisherId: Int? = null,
+    // Blank inherits the publisher's difficulty scale.
+    val difficultyScale: String = "",
     // Plain YYYY-MM-DD text, as on the create screen.
     val publishAt: String = "",
     val coverSrc: String = "",
@@ -89,6 +94,11 @@ class AdminCollectionEditViewModel(
 
     init {
         loadCollections()
+        viewModelScope.launch {
+            runCatching { repo.listPublishers() }.onSuccess { list ->
+                _state.update { it.copy(publishers = list) }
+            }
+        }
     }
 
     /**
@@ -130,14 +140,16 @@ class AdminCollectionEditViewModel(
 
     /** Whether the form still holds [c]'s values (nothing edited yet). */
     private fun formMatches(s: AdminCollectionEditUiState, c: Collection): Boolean =
-        s.name == c.name && s.publisher == c.publisher.orEmpty() &&
+        s.name == c.name && s.publisherId == c.publisherId &&
+            s.difficultyScale == c.difficultyScale?.toString().orEmpty() &&
             s.publishAt == c.publishAt?.take(10).orEmpty() &&
             s.coverSrc == c.coverSrc.orEmpty() && s.sealed == c.sealed
 
     private fun formOf(s: AdminCollectionEditUiState, c: Collection) = s.copy(
         selectedId = c.id,
         name = c.name,
-        publisher = c.publisher.orEmpty(),
+        publisherId = c.publisherId,
+        difficultyScale = c.difficultyScale?.toString().orEmpty(),
         publishAt = c.publishAt?.take(10).orEmpty(),
         coverSrc = c.coverSrc.orEmpty(),
         sealed = c.sealed,
@@ -153,7 +165,8 @@ class AdminCollectionEditViewModel(
     }
 
     fun setName(v: String) = _state.update { it.copy(name = v, error = null, saved = false) }
-    fun setPublisher(v: String) = _state.update { it.copy(publisher = v, saved = false) }
+    fun setPublisherId(v: Int?) = _state.update { it.copy(publisherId = v, saved = false) }
+    fun setDifficultyScale(v: String) = _state.update { it.copy(difficultyScale = v, error = null, saved = false) }
     fun setPublishAt(v: String) = _state.update { it.copy(publishAt = v, saved = false) }
     fun setCoverSrc(v: String) = _state.update { it.copy(coverSrc = v, saved = false) }
     fun setSealed(v: Boolean) = _state.update { it.copy(sealed = v, saved = false) }
@@ -272,6 +285,11 @@ class AdminCollectionEditViewModel(
             _state.update { it.copy(error = "Name is required") }
             return
         }
+        val scale = parseDifficultyScaleInput(s.difficultyScale)
+        if (scale == null) {
+            _state.update { it.copy(error = SCALE_RANGE_ERROR) }
+            return
+        }
         _state.update { it.copy(saving = true, error = null, saved = false) }
         viewModelScope.launch {
             try {
@@ -279,7 +297,8 @@ class AdminCollectionEditViewModel(
                     id,
                     UpdateCollectionRequest(
                         name = s.name.trim(),
-                        publisher = s.publisher.trim().ifBlank { null },
+                        publisherId = s.publisherId ?: 0,
+                        difficultyScale = scale,
                         publishAt = s.publishAt.trim().ifBlank { null },
                         coverSrc = s.coverSrc.trim().ifBlank { null },
                         sealed = s.sealed,

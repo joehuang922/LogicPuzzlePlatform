@@ -68,12 +68,12 @@ fun AdminCollectionScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = state.publisher,
-                onValueChange = vm::setPublisher,
-                label = { Text("Publisher") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            PublisherScaleFields(
+                publishers = state.publishers,
+                publisherId = state.publisherId,
+                onPublisherId = vm::setPublisherId,
+                scale = state.difficultyScale,
+                onScale = vm::setDifficultyScale,
             )
             OutlinedTextField(
                 value = state.publishAt,

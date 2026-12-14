@@ -15,7 +15,10 @@ Difficulty comes in three forms, all mapped onto the platform's five levels
   after the crop: described in words alone, the stern serious face read as the
   agonized one. The crop goes first: behind the chart, the model miscounted a
   page's difficulty stars;
-- a k-of-n scale (stars, "Lv.7/10"), see :func:`scale_difficulty`;
+- a k-of-n scale (stars, "Lv.7/10"), see :func:`scale_difficulty`. When the
+  page shows the level but not the maximum (filled stars only), the caller's
+  ``fallback_scale`` (the collection's or publisher's difficulty scale) stands
+  in for it; a maximum read off the page always wins;
 - a printed word ("Easy", "上級"), which the model classifies itself.
 Anything else is left unset, so the client keeps its default difficulty.
 
@@ -265,12 +268,18 @@ def _int(value: object) -> int | None:
     return None
 
 
-def difficulty_from_response(raw: dict) -> int | None:
-    """The 1..5 difficulty from the model's difficulty fields, or None."""
+def difficulty_from_response(raw: dict, fallback_scale: int | None = None) -> int | None:
+    """The 1..5 difficulty from the model's difficulty fields, or None.
+
+    ``fallback_scale`` is the scale size to use when the model read a level but
+    no maximum; the model's own maximum wins when it gave one.
+    """
     face = _int(raw.get("difficulty_face"))
     if face in _FACE_DIFFICULTY:
         return _FACE_DIFFICULTY[face]
     level, scale = _int(raw.get("difficulty_level")), _int(raw.get("difficulty_scale"))
+    if scale is None:
+        scale = fallback_scale
     if level is not None and scale is not None:
         found = scale_difficulty(level, scale)
         if found is not None:
@@ -281,7 +290,9 @@ def difficulty_from_response(raw: dict) -> int | None:
     return None
 
 
-def metadata_from_response(raw: object) -> dict[str, str | int | None]:
+def metadata_from_response(
+    raw: object, fallback_scale: int | None = None
+) -> dict[str, str | int | None]:
     """Turn the model's JSON into ``{"title", "author", "difficulty"}``, dropping junk.
 
     The ordinal and the title text combine into one title ("30 ふわふわゆらり");
@@ -303,7 +314,7 @@ def metadata_from_response(raw: object) -> dict[str, str | int | None]:
     return {
         "title": title,
         "author": _clean(raw.get("author"), MAX_AUTHOR_LEN),
-        "difficulty": difficulty_from_response(raw),
+        "difficulty": difficulty_from_response(raw, fallback_scale),
     }
 
 
@@ -328,23 +339,32 @@ class MetadataExtractor:
     def __init__(self, recognizer: CellRecognizer) -> None:
         self._recognizer = recognizer
 
-    def extract(self, crop: NDArray) -> dict[str, str | int | None]:
-        """Read the header from a crop made by :func:`context_crop`."""
-        return self._read(crop, METADATA_PROMPT)
+    def extract(
+        self, crop: NDArray, fallback_scale: int | None = None
+    ) -> dict[str, str | int | None]:
+        """Read the header from a crop made by :func:`context_crop`.
 
-    def extract_header(self, image: NDArray) -> dict[str, str | int | None]:
+        ``fallback_scale``: see :func:`difficulty_from_response`.
+        """
+        return self._read(crop, METADATA_PROMPT, fallback_scale)
+
+    def extract_header(
+        self, image: NDArray, fallback_scale: int | None = None
+    ) -> dict[str, str | int | None]:
         """Read a scan of the header alone (no board outlined), BGR or grayscale."""
         if image.ndim == 2:
             image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
         scale = MAX_CROP_SIDE / max(image.shape[:2])
         if scale < 1:
             image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        return self._read(image, HEADER_PROMPT)
+        return self._read(image, HEADER_PROMPT, fallback_scale)
 
-    def _read(self, crop: NDArray, prompt: str) -> dict[str, str | int | None]:
+    def _read(
+        self, crop: NDArray, prompt: str, fallback_scale: int | None
+    ) -> dict[str, str | int | None]:
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
         raw = self._recognizer.recognize_images([Image.fromarray(rgb), face_chart()], prompt)
-        return metadata_from_response(raw)
+        return metadata_from_response(raw, fallback_scale)
 
 
 _default_extractor: MetadataExtractor | None = None

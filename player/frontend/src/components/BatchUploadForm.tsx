@@ -466,7 +466,8 @@ export default function BatchUploadForm({
       const blob = new Blob([data]);
       const dataUrl = await blobToDataUrl(blob);
       const base64 = extractBase64(dataUrl);
-      const res = await parseImage(base64, Number(puzzleType));
+      const scale = collections.find((c) => String(c.id) === srcCollection)?.effectiveDifficultyScale;
+      const res = await parseImage(base64, Number(puzzleType), scale);
 
       // Pre-fill title/author/difficulty from the scan, but never overwrite what the
       // admin entered. An unreadable difficulty keeps the batch default.

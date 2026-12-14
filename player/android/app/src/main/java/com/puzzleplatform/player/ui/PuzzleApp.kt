@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import com.puzzleplatform.player.ui.screens.AdminBrowseScreen
 import com.puzzleplatform.player.ui.screens.AdminCollectionEditScreen
 import com.puzzleplatform.player.ui.screens.AdminCollectionScreen
+import com.puzzleplatform.player.ui.screens.AdminPublishersScreen
 import com.puzzleplatform.player.ui.screens.AdminPuzzleEditScreen
 import com.puzzleplatform.player.ui.screens.AdminQuestionScreen
 import com.puzzleplatform.player.ui.screens.AdminScreen
@@ -24,6 +25,7 @@ object Routes {
     const val ADMIN = "admin"
     const val ADMIN_COLLECTION = "admin/collection"
     const val ADMIN_COLLECTION_EDIT = "admin/collection/edit"
+    const val ADMIN_PUBLISHERS = "admin/publishers"
     const val ADMIN_QUESTION = "admin/question"
     const val ADMIN_BROWSE = "admin/browse"
     // admin/puzzle/{puzzleId}
@@ -97,6 +99,7 @@ fun PuzzleApp() {
                 onBack = { navController.popBackStack() },
                 onCreateCollection = { navController.navigate(Routes.ADMIN_COLLECTION) },
                 onEditCollection = { navController.navigate(Routes.ADMIN_COLLECTION_EDIT) },
+                onPublishers = { navController.navigate(Routes.ADMIN_PUBLISHERS) },
                 onCreateQuestion = { navController.navigate(Routes.ADMIN_QUESTION) },
                 onEditQuestions = { navController.navigate(Routes.ADMIN_BROWSE) },
             )
@@ -106,6 +109,9 @@ fun PuzzleApp() {
         }
         composable(Routes.ADMIN_COLLECTION_EDIT) {
             AdminCollectionEditScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.ADMIN_PUBLISHERS) {
+            AdminPublishersScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.ADMIN_QUESTION) {
             AdminQuestionScreen(onBack = { navController.popBackStack() })

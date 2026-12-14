@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { Field } from "@aws-sdk/client-rds-data";
 import { executeStatement } from "../lib/db";
+import { parseDifficultyScale } from "../lib/difficultyScale";
 
 function toCamelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -25,15 +26,66 @@ function response(statusCode: number, body: unknown): APIGatewayProxyResult {
   };
 }
 
+/**
+ * A collection row as every client reads it. `publisher` is the publisher's name
+ * (clients before publishers existed read it as free text); `difficultyScale` is
+ * the collection's own setting, `effectiveDifficultyScale` that or else its
+ * publisher's: the scale size the parser assumes when a page prints a level
+ * without its maximum.
+ */
+const COLLECTION_SELECT = `
+  SELECT pc.id, pc.name, pc.publisher_id, pp.name AS publisher, pc.publish_at,
+         pc.cover_src, pc.sealed, pc.difficulty_scale,
+         COALESCE(pc.difficulty_scale, pp.difficulty_scale) AS effective_difficulty_scale,
+         (SELECT COUNT(*) FROM puzzle_questions pq
+          WHERE pq.src_collection = pc.id AND pq.deleted_at IS NULL) AS puzzle_count
+  FROM puzzle_collections pc
+  LEFT JOIN puzzle_publishers pp ON pp.id = pc.publisher_id`;
+
+type Param = { name: string; value: Field };
+
+/**
+ * The publisher columns a create / update body asks for: `publisherId` (a number,
+ * or null for none), or from clients that predate publishers a `publisher` name,
+ * matched to an existing publisher or created. Returns undefined when the body
+ * sets neither, or { error }.
+ */
+async function publisherFromBody(
+  body: Record<string, unknown>
+): Promise<{ id: number | null } | { error: string } | undefined> {
+  if (body.publisherId !== undefined) {
+    // 0 is none too: the Android client leaves nulls out of its JSON.
+    if (body.publisherId === null || body.publisherId === "" || body.publisherId === 0) return { id: null };
+    const id = Number(body.publisherId);
+    if (!Number.isInteger(id) || id <= 0) return { error: "publisherId must be a publisher id" };
+    const found = await executeStatement("SELECT id FROM puzzle_publishers WHERE id = :id", [
+      { name: "id", value: { longValue: id } },
+    ]);
+    if (found.records.length === 0) return { error: `Publisher ${id} does not exist` };
+    return { id };
+  }
+  if (body.publisher !== undefined) {
+    const name = typeof body.publisher === "string" ? body.publisher.trim() : "";
+    if (!name) return { id: null };
+    const byName = () =>
+      executeStatement("SELECT id FROM puzzle_publishers WHERE name = :name", [
+        { name: "name", value: { stringValue: name } },
+      ]);
+    let found = await byName();
+    if (found.records.length === 0) {
+      await executeStatement(
+        "INSERT IGNORE INTO puzzle_publishers (name) VALUES (:name)",
+        [{ name: "name", value: { stringValue: name } }]
+      );
+      found = await byName();
+    }
+    return { id: Number(found.records[0].id) };
+  }
+  return undefined;
+}
+
 async function listCollections(): Promise<APIGatewayProxyResult> {
-  const result = await executeStatement(
-    `SELECT pc.*, COUNT(pq.id) AS puzzle_count
-     FROM puzzle_collections pc
-     LEFT JOIN puzzle_questions pq
-       ON pq.src_collection = pc.id AND pq.deleted_at IS NULL
-     GROUP BY pc.id
-     ORDER BY pc.id`
-  );
+  const result = await executeStatement(`${COLLECTION_SELECT} ORDER BY pc.id`);
   // Puzzles with no collection; clients show them as a default collection with
   // id 0 (the "none" bucket the manifest, puzzle list and progress endpoints accept).
   const uncollected = await executeStatement(
@@ -79,13 +131,18 @@ async function createCollection(
   if (!body.name) {
     return response(400, { error: "name is required" });
   }
+  const publisher = await publisherFromBody(body);
+  if (publisher && "error" in publisher) return response(400, { error: publisher.error });
+  const scale = parseDifficultyScale(body.difficultyScale);
+  if ("error" in scale) return response(400, { error: scale.error });
 
   const result = await executeStatement(
-    `INSERT INTO puzzle_collections (name, publisher, publish_at, cover_src)
-     VALUES (:name, :publisher, :publishAt, :coverSrc)`,
+    `INSERT INTO puzzle_collections (name, publisher_id, publish_at, cover_src, difficulty_scale)
+     VALUES (:name, :publisherId, :publishAt, :coverSrc, :difficultyScale)`,
     [
       { name: "name", value: { stringValue: body.name } },
-      { name: "publisher", value: body.publisher ? { stringValue: body.publisher } : { isNull: true } },
+      { name: "publisherId", value: publisher?.id ? { longValue: publisher.id } : { isNull: true } },
+      { name: "difficultyScale", value: scale.value ? { longValue: scale.value } : { isNull: true } },
       { name: "publishAt", value: body.publishAt ? { stringValue: body.publishAt } : { isNull: true } },
       { name: "coverSrc", value: body.coverSrc ? { stringValue: body.coverSrc } : { isNull: true } },
     ]
@@ -96,7 +153,9 @@ async function createCollection(
 
 /**
  * PATCH /collections/{id}: the admin edit. Every property is editable; a field
- * left out of the body is kept, and an empty optional field is cleared. `sealed`
+ * left out of the body is kept, and an empty optional field is cleared. The
+ * publisher is `publisherId` (or a legacy `publisher` name, see
+ * publisherFromBody); `difficultyScale` null inherits the publisher's. `sealed`
  * is set only here (new collections start unsealed): a sealed collection takes no
  * new puzzles (see sealedTargetError in puzzles.ts). Returns the updated row.
  */
@@ -109,7 +168,7 @@ async function updateCollection(
 
   const body = JSON.parse(event.body);
   const sets: string[] = [];
-  const params: { name: string; value: Field }[] = [{ name: "id", value: { longValue: id } }];
+  const params: Param[] = [{ name: "id", value: { longValue: id } }];
 
   if (body.name !== undefined) {
     if (typeof body.name !== "string" || !body.name.trim()) {
@@ -118,8 +177,19 @@ async function updateCollection(
     sets.push("name = :name");
     params.push({ name: "name", value: { stringValue: body.name.trim() } });
   }
+  const publisher = await publisherFromBody(body);
+  if (publisher && "error" in publisher) return response(400, { error: publisher.error });
+  if (publisher) {
+    sets.push("publisher_id = :publisherId");
+    params.push({ name: "publisherId", value: publisher.id ? { longValue: publisher.id } : { isNull: true } });
+  }
+  const scale = parseDifficultyScale(body.difficultyScale);
+  if ("error" in scale) return response(400, { error: scale.error });
+  if (scale.value !== undefined) {
+    sets.push("difficulty_scale = :difficultyScale");
+    params.push({ name: "difficultyScale", value: scale.value ? { longValue: scale.value } : { isNull: true } });
+  }
   for (const [field, column] of [
-    ["publisher", "publisher"],
     ["publishAt", "publish_at"],
     ["coverSrc", "cover_src"],
   ] as const) {
@@ -145,15 +215,9 @@ async function updateCollection(
     params
   );
 
-  const updated = await executeStatement(
-    `SELECT pc.*, COUNT(pq.id) AS puzzle_count
-     FROM puzzle_collections pc
-     LEFT JOIN puzzle_questions pq
-       ON pq.src_collection = pc.id AND pq.deleted_at IS NULL
-     WHERE pc.id = :id
-     GROUP BY pc.id`,
-    [{ name: "id", value: { longValue: id } }]
-  );
+  const updated = await executeStatement(`${COLLECTION_SELECT} WHERE pc.id = :id`, [
+    { name: "id", value: { longValue: id } },
+  ]);
   return response(200, { collection: mapRecord(updated.records[0]) });
 }
 

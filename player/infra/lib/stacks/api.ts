@@ -56,6 +56,23 @@ export class ApiStack extends cdk.Stack {
     props.cluster.secret!.grantRead(collectionsHandler);
     props.cluster.grantDataApiAccess(collectionsHandler);
 
+    const publishersHandler = new lambda.Function(this, "PublishersHandler", {
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: "handlers/publishers.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../../api/dist")),
+      environment: {
+        CLUSTER_ARN: props.cluster.clusterArn,
+        SECRET_ARN: props.cluster.secret!.secretArn,
+        DATABASE_NAME: props.databaseName,
+      },
+      // 29s = API Gateway's max integration timeout. Gives the DB layer's
+      // resume-retry loop room to outlast an Aurora cold start (~10-25s).
+      timeout: cdk.Duration.seconds(29),
+    });
+
+    props.cluster.secret!.grantRead(publishersHandler);
+    props.cluster.grantDataApiAccess(publishersHandler);
+
     const api = new apigw.RestApi(this, "PuzzleApi", {
       restApiName: "Puzzle Platform API",
       defaultCorsPreflightOptions: {
@@ -100,6 +117,15 @@ export class ApiStack extends cdk.Stack {
     singleCollection.addMethod("PATCH", collectionIntegration);
     const collectionSubResource = singleCollection.addResource("{proxy}");
     collectionSubResource.addMethod("GET", collectionIntegration);
+
+    // Publishers: list / create, and edit / delete one (refused while it has collections).
+    const publishers = api.root.addResource("publishers");
+    const publisherIntegration = new apigw.LambdaIntegration(publishersHandler);
+    publishers.addMethod("GET", publisherIntegration);
+    publishers.addMethod("POST", publisherIntegration);
+    const singlePublisher = publishers.addResource("{id}");
+    singlePublisher.addMethod("PATCH", publisherIntegration);
+    singlePublisher.addMethod("DELETE", publisherIntegration);
 
     // Assets: mints presigned S3 PUT URLs so the browser can upload binaries
     // (e.g. cover images) directly to the assets bucket, then serves them back

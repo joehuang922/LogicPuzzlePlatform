@@ -160,6 +160,8 @@ class AdminQuestionViewModel(
         }
         if (targets.isEmpty()) return
 
+        // The batch collection's difficulty scale, for pages that print a level but no maximum.
+        val scale = s.collections.firstOrNull { it.id == s.srcCollectionId }?.effectiveDifficultyScale
         _state.update { it.copy(parsing = true) }
         viewModelScope.launch {
             val gate = Semaphore(PARSE_CONCURRENCY)
@@ -167,7 +169,7 @@ class AdminQuestionViewModel(
                 coroutineScope {
                     for (item in targets) {
                         launch {
-                            gate.withPermit { parseOne(item.id, item.uri, s.type) }
+                            gate.withPermit { parseOne(item.id, item.uri, s.type, scale) }
                         }
                     }
                 }
@@ -177,10 +179,10 @@ class AdminQuestionViewModel(
         }
     }
 
-    private suspend fun parseOne(id: String, uri: Uri, type: AuthoringType) {
+    private suspend fun parseOne(id: String, uri: Uri, type: AuthoringType, difficultyScale: Int?) {
         updateItem(id) { it.copy(status = ItemStatus.PARSING, error = null) }
         try {
-            val res = repo.parseImage(uri, type.puzzleType)
+            val res = repo.parseImage(uri, type.puzzleType, difficultyScale)
             val canon = res.canon
             updateItem(id) {
                 it.copy(

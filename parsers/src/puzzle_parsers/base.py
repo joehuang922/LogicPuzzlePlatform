@@ -30,6 +30,10 @@ _metadata_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="metadata"
 # The in-flight metadata call of the parse() running on this thread, if any.
 _pending_metadata: ContextVar[list[Future]] = ContextVar("pending_metadata")
 
+# The difficulty scale size of the parse() running on this thread (the
+# collection's or publisher's), for pages that print a level but no maximum.
+_difficulty_scale: ContextVar[int | None] = ContextVar("difficulty_scale", default=None)
+
 
 def _generic_crop(image: Image.Image) -> NDArray:
     """Context crop around the board found by the shared border detector."""
@@ -63,9 +67,12 @@ class PuzzleParser(ABC):
     # every parser (including new ones) gets title/author without opting in.
     locates_board: bool = False
 
-    def parse(self, image: Image.Image) -> PuzzleData:
+    def parse(self, image: Image.Image, difficulty_scale: int | None = None) -> PuzzleData:
+        """Parse ``image``. ``difficulty_scale`` is the size of the source's
+        difficulty scale, used when the page prints a level without its maximum."""
         pending: list[Future] = []
         token = _pending_metadata.set(pending)
+        scale_token = _difficulty_scale.set(difficulty_scale)
         try:
             if not self.locates_board:
                 self._start_metadata(lambda: _generic_crop(image))
@@ -77,6 +84,7 @@ class PuzzleParser(ABC):
             raise
         finally:
             _pending_metadata.reset(token)
+            _difficulty_scale.reset(scale_token)
         validate_canon(self._schema_name, data.grid)
         if pending:
             with timed(f"{self.puzzle_type} metadata wait"):
@@ -108,7 +116,10 @@ class PuzzleParser(ABC):
         extractor = self.metadata_extractor or default_metadata_extractor()
         if extractor is None:
             return
-        pending.append(_metadata_pool.submit(lambda: extractor.extract(make_crop())))
+        scale = _difficulty_scale.get()
+        pending.append(_metadata_pool.submit(
+            lambda: extractor.extract(make_crop(), fallback_scale=scale)
+        ))
 
     def _merge_metadata(self, data: PuzzleData, future: Future) -> None:
         try:

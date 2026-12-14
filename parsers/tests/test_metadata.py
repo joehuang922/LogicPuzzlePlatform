@@ -17,6 +17,7 @@ from puzzle_parsers.metadata_extract import (
     MAX_CROP_SIDE,
     MetadataExtractor,
     context_crop,
+    difficulty_from_response,
     face_chart,
     metadata_from_response,
     scale_difficulty,
@@ -391,3 +392,30 @@ def test_eval_fixtures_point_at_real_images():
         assert (root / case["image"]).is_file(), case["image"]
         assert {"image", "type", "title", "author"} <= set(case) <= {"image", "type", "title", "author", "difficulty", "region"}
         assert case.get("difficulty") in (None, 1, 2, 3, 4, 5)
+
+
+# --- fallback difficulty scale -------------------------------------------------
+
+
+def test_fallback_scale_used_when_page_shows_no_maximum():
+    # Filled stars only (★★★): the source's 5-level scale stands in.
+    assert difficulty_from_response({"difficulty_level": 3}) is None
+    assert difficulty_from_response({"difficulty_level": 3}, fallback_scale=5) == 3
+    assert difficulty_from_response({"difficulty_level": 5}, fallback_scale=5) == 4
+
+
+def test_scale_read_off_the_page_beats_fallback():
+    raw = {"difficulty_level": 3, "difficulty_scale": 4}
+    assert difficulty_from_response(raw, fallback_scale=10) == 4
+
+
+def test_fallback_scale_does_not_override_face():
+    assert difficulty_from_response({"difficulty_face": 1, "difficulty_level": 9}, fallback_scale=10) == 2
+
+
+def test_parse_passes_difficulty_scale_to_metadata():
+    rec = _FakeRecognizer({"number": "1", "difficulty_level": 10})
+    data = _BoardParser(MetadataExtractor(rec)).parse(_page(), difficulty_scale=10)
+    assert data.metadata.difficulty == 5
+    data = _BoardParser(MetadataExtractor(rec)).parse(_page())
+    assert data.metadata.difficulty is None
