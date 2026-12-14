@@ -107,6 +107,7 @@ import com.puzzleplatform.player.ui.board.SudokuBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuBoard
+import com.puzzleplatform.player.ui.board.JointSudokuBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
@@ -133,6 +134,7 @@ import com.puzzleplatform.player.ui.board.OminoTreeBoard
 import com.puzzleplatform.player.ui.board.MinusRoomBoard
 import com.puzzleplatform.player.puzzle.MinusRoomEngine
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine
+import com.puzzleplatform.player.puzzle.JointSudokuEngine
 import com.puzzleplatform.player.puzzle.NonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramHinter
 import com.puzzleplatform.player.puzzle.PuzzleEngines
@@ -210,10 +212,10 @@ fun PlayScreen(
                         onDismiss = { vm.selectCell(null) },
                     )
                 } else {
-                    // Only the sudokus (types 1, 2, 29, 52, 53) offer pencil-mark notes; a cell
+                    // Only the sudokus (types 1, 2, 29, 52, 53, 64) offer pencil-mark notes; a cell
                     // that already holds a committed answer can't take notes, so disable
                     // the toggle.
-                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53
+                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53 || type == 64
                     val cellHasAnswer = (state.userValues[selected] ?: 0) > 0
                     // A sudoku takes digits up to N (an unequal sudoku mini 1-6, a big
                     // sudoku up to 30); above 9 the bar becomes a
@@ -223,6 +225,7 @@ fun PlayScreen(
                         1, 29 -> state.puzzle?.let { SudokuEngine.dims(it).size } ?: 9
                         39 -> state.puzzle?.let { MinusRoomEngine.parseBoard(it).max } ?: 9
                         53 -> state.puzzle?.let { ChainSudokuEngine.size(it) } ?: 6
+                        64 -> state.puzzle?.let { JointSudokuEngine.size(it) } ?: 7
                         else -> 9
                     }
                     val noteMode = state.noteMode && !cellHasAnswer
@@ -442,6 +445,18 @@ fun PlayScreen(
                                 63 -> {
                                     val h = state.hint
                                     DiagonalSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                64 -> {
+                                    val h = state.hint
+                                    JointSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,

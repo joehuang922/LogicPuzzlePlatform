@@ -31,29 +31,96 @@ export interface Geometry {
    * on plain and combo sudoku. Set with {@link withSigns}.
    */
   less?: [number, number][];
-  /** Per cell, its sign relations: `other` and whether this cell is the smaller one. */
+  /**
+   * Joints (joint sudoku): neighbour pairs that hold consecutive digits. Set with
+   * {@link withJoints}, together with {@link apart}.
+   */
+  joints?: [number, number][];
+  /** Neighbour pairs that may not hold consecutive digits (joint sudoku's unjoined pairs). */
+  apart?: [number, number][];
+  /** Per cell, its pair relations (signs, joints, apart pairs) with the cell across. */
   relations?: Relation[][];
 }
 
-/** One side of a sign: the cell across it and whether this cell must be the smaller. */
+/**
+ * How a cell's digit must relate to the digit across a pair: "smaller" / "larger" across
+ * an inequality sign (this cell is the smaller / larger), "adjacent" across a joint
+ * (they differ by 1), "apart" across an unjoined joint-sudoku pair (they don't).
+ */
+export type RelationKind = "smaller" | "larger" | "adjacent" | "apart";
+
+/** One side of a pair relation: the cell across it and how this cell's digit relates. */
 export interface Relation {
   other: number;
-  smaller: boolean;
+  kind: RelationKind;
+}
+
+function addRelations(geo: Geometry, extra: [number, number, RelationKind, RelationKind][]): Relation[][] {
+  const relations: Relation[][] = Array.from({ length: geo.size }, (_, id) => (geo.relations?.[id] ?? []).slice());
+  for (const [a, b, ka, kb] of extra) {
+    relations[a].push({ other: b, kind: ka });
+    relations[b].push({ other: a, kind: kb });
+  }
+  return relations;
 }
 
 /** `geo` with inequality signs: each [a, b] pair says cell a holds a smaller digit than b. */
 export function withSigns(geo: Geometry, less: [number, number][]): Geometry {
-  const relations: Relation[][] = Array.from({ length: geo.size }, () => []);
-  for (const [a, b] of less) {
-    relations[a].push({ other: b, smaller: true });
-    relations[b].push({ other: a, smaller: false });
-  }
+  const relations = addRelations(
+    geo,
+    less.map(([a, b]) => [a, b, "smaller", "larger"])
+  );
   return { ...geo, less, relations };
 }
 
-/** Does digit `v` in a cell fit digit `w` across a sign (`smaller`: the cell is the smaller)? */
-export function signFits(v: number, w: number, smaller: boolean): boolean {
-  return smaller ? v < w : v > w;
+/**
+ * `geo` with joint sudoku's pairs: each `joints` pair holds consecutive digits, each
+ * `apart` pair doesn't.
+ */
+export function withJoints(geo: Geometry, joints: [number, number][], apart: [number, number][]): Geometry {
+  const relations = addRelations(geo, [
+    ...joints.map(([a, b]): [number, number, RelationKind, RelationKind] => [a, b, "adjacent", "adjacent"]),
+    ...apart.map(([a, b]): [number, number, RelationKind, RelationKind] => [a, b, "apart", "apart"]),
+  ]);
+  return { ...geo, joints, apart, relations };
+}
+
+/** Does digit `v` in a cell fit digit `w` across a relation of `kind`? */
+export function relationFits(v: number, w: number, kind: RelationKind): boolean {
+  switch (kind) {
+    case "smaller":
+      return v < w;
+    case "larger":
+      return v > w;
+    case "adjacent":
+      return Math.abs(v - w) === 1;
+    case "apart":
+      return Math.abs(v - w) !== 1;
+  }
+}
+
+/**
+ * The digits (bit mask, bit v = digit v) the cell across a relation may still hold when
+ * this cell's candidates are `m` (bits 1..digits): those that fit at least one of them.
+ */
+export function relationKeep(m: number, kind: RelationKind): number {
+  switch (kind) {
+    case "smaller": // other > min(this)
+      return ~((m & -m) * 2 - 1);
+    case "larger": // other < max(this)
+      return (1 << (31 - Math.clz32(m))) - 1;
+    case "adjacent":
+      return (m << 1) | (m >>> 1);
+    case "apart": {
+      // Ruled out only where every candidate here is next to it.
+      let near = ~0;
+      for (let rest = m; rest !== 0; rest &= rest - 1) {
+        const b = rest & -rest;
+        near &= (b << 1) | (b >>> 1);
+      }
+      return m === 0 ? ~0 : ~near;
+    }
+  }
 }
 
 /** Fill in `cellUnits` and `peers` from units. */
@@ -101,7 +168,7 @@ export class UnitBoard {
       for (let d = 1; d <= geo.digits; d++) {
         if (taken.has(d)) continue;
         const rel = geo.relations?.[id] ?? [];
-        if (rel.every(({ other, smaller }) => values[other] === 0 || signFits(d, values[other], smaller))) legal.push(d);
+        if (rel.every(({ other, kind }) => values[other] === 0 || relationFits(d, values[other], kind))) legal.push(d);
       }
       return legal;
     });

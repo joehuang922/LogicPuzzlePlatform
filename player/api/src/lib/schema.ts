@@ -30,6 +30,7 @@ import hitoriSchema from "../../../../schemas/canon/hitori.json";
 import pictoLinkSchema from "../../../../schemas/canon/picto-link.json";
 import kuralinSchema from "../../../../schemas/canon/kuralin.json";
 import unequalSudokuSchema from "../../../../schemas/canon/unequal-sudoku.json";
+import jointSudokuSchema from "../../../../schemas/canon/joint-sudoku.json";
 import cornerChainSchema from "../../../../schemas/canon/corner-chain.json";
 import sinkaminoSchema from "../../../../schemas/canon/sinkamino.json";
 import balanceLinkSchema from "../../../../schemas/canon/balance-link.json";
@@ -130,6 +131,7 @@ const validators: Record<number, ValidateFunction> = {
   61: ajv.compile(fakeArrowSchema),
   62: ajv.compile(blockKakuroSchema),
   63: ajv.compile(diagonalSudokuSchema),
+  64: ajv.compile(jointSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -176,6 +178,28 @@ export function checkUnequalSudoku(data: {
   data.hints.forEach((row, r) =>
     row.forEach((v, c) => {
       if (v > n) throw new Error(`Invalid unequal sudoku: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
+    })
+  );
+}
+
+/**
+ * Joint sudoku (type 64): an N x N board (hints' side, 4..9) with joint grids of the
+ * matching shapes (right N x N-1, down N-1 x N) and digits 1..N.
+ */
+export function checkJointSudoku(data: { hints: number[][]; right: number[][]; down: number[][] }): void {
+  const n = data.hints.length;
+  if (data.hints.some((row) => row.length !== n)) {
+    throw new Error(`Invalid joint sudoku: hints must be ${n}x${n}`);
+  }
+  if (data.right.length !== n || data.right.some((row) => row.length !== n - 1)) {
+    throw new Error(`Invalid joint sudoku: right joints must be ${n}x${n - 1} on a ${n}x${n} board`);
+  }
+  if (data.down.length !== n - 1 || data.down.some((row) => row.length !== n)) {
+    throw new Error(`Invalid joint sudoku: down joints must be ${n - 1}x${n} on a ${n}x${n} board`);
+  }
+  data.hints.forEach((row, r) =>
+    row.forEach((v, c) => {
+      if (v > n) throw new Error(`Invalid joint sudoku: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
     })
   );
 }
@@ -524,6 +548,8 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // hints' side. The sign grids are N x N-1 (right) and N-1 x N (down); digits 1..N.
   29: (data: { room_width?: number; room_height?: number; boxes?: boolean; hints: number[][]; right: number[][]; down: number[][] }) =>
     checkUnequalSudoku(data),
+  // Joint sudoku: an N x N board (4..9), joint grids N x N-1 and N-1 x N, digits 1..N.
+  64: (data: { hints: number[][]; right: number[][]; down: number[][] }) => checkJointSudoku(data),
   // Chain sudoku: shapes, digits 1..N and the chain format rules.
   53: (data: { hints: number[][]; links: { h: number[][]; v: number[][]; dr: number[][]; dl: number[][] } }) =>
     checkChainSudoku(data),

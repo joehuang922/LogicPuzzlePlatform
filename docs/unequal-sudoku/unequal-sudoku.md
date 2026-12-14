@@ -166,7 +166,9 @@ can reuse the layout:
   in a checkerboard pattern.
 - Givens are bold black, player digits grey (same as sudoku).
 - Shared layout: `player/frontend/src/components/gapGrid.tsx` (cell/gap geometry, box
-  plates, `InequalitySign`), for reuse by later neighbouring-clue variants.
+  plates, `InequalitySign`), and the shared board `GapSudokuBoard.tsx` (input, notes,
+  Hint), which joint sudoku reuses with its joints in the gaps. Android likewise:
+  `GapSudokuBoard.kt`.
 
 ### Progress calculation
 

@@ -53,6 +53,8 @@ export { zigzagSudokuPlugin, ZigzagSudokuModel, zigzagGeometry, zigzagRooms } fr
 export type { ZigzagSudokuCanon } from "./plugins/zigzag-sudoku";
 export { diagonalSudokuPlugin, DiagonalSudokuModel, diagonalGeometry } from "./plugins/diagonal-sudoku";
 export type { DiagonalSudokuCanon } from "./plugins/diagonal-sudoku";
+export { jointSudokuPlugin, JointSudokuModel, jointGeometry } from "./plugins/joint-sudoku";
+export type { JointSudokuCanon } from "./plugins/joint-sudoku";
 export {
   chainSudokuPlugin,
   ChainSudokuModel,

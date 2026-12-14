@@ -122,11 +122,12 @@ describe("ladder ordering", () => {
     expect(depths).toEqual([...depths].sort((a, b) => a - b));
   });
 
-  it("covers the four v1 rungs (plus inequality, for signed boards), then contradiction", () => {
+  it("covers the four v1 rungs (plus inequality and joint, for signed and joined boards), then contradiction", () => {
     expect(SUDOKU_TECHNIQUES.map((t) => t.name)).toEqual([
       "naked-single",
       "hidden-single",
       "inequality",
+      "joint",
       "locked-candidates",
       "naked-pair",
       "contradiction",

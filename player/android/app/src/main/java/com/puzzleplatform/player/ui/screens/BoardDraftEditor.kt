@@ -76,6 +76,7 @@ import com.puzzleplatform.player.ui.board.SudokuMiniBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuMiniBoard
+import com.puzzleplatform.player.ui.board.JointSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.TentaishowMiniBoard
 import com.puzzleplatform.player.ui.board.YajilinMiniBoard
@@ -515,6 +516,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(unequalSudoku = t(it.unequalSudoku)) } },
         )
+        AuthoringType.JOINT_SUDOKU -> JointSudokuEditor(
+            draft = board.jointSudoku,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(jointSudoku = t(it.jointSudoku)) } },
+        )
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuEditor(
             draft = board.zigzagSudoku,
             selectedCell = selectedCell,
@@ -654,6 +661,8 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
             TentaishowMiniBoard(draft = board.tentaishow, hasProblems = hasProblems, size = size)
         AuthoringType.UNEQUAL_SUDOKU ->
             UnequalSudokuMiniBoard(draft = board.unequalSudoku, hasProblems = hasProblems, size = size)
+        AuthoringType.JOINT_SUDOKU ->
+            JointSudokuMiniBoard(draft = board.jointSudoku, hasProblems = hasProblems, size = size)
         AuthoringType.ZIGZAG_SUDOKU ->
             ZigzagSudokuMiniBoard(draft = board.zigzagSudoku, hasProblems = hasProblems, size = size)
         AuthoringType.DIAGONAL_SUDOKU ->

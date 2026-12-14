@@ -2,7 +2,8 @@
 
 **Puzzle Type ID:** 64
 
-Japanese name: ジョイントナンプレ (to confirm).
+Japanese name: ジョイント数独 (printed as ジョイントナンプレ in ナンプレランド's
+バラエティナンプレ pages).
 
 ## Question structure description
 
@@ -72,6 +73,9 @@ neighbours may be consecutive, which confirms the "no joint, not consecutive" ru
   question's header shows at the bottom)
 - [joint-sudoku-board-2.jpg](joint-sudoku-board-2.jpg) — Question 70 (photo of a slightly
   curved page; Japanese text above, a banner below)
+- [joint-sudoku-rules.jpg](joint-sudoku-rules.jpg) — the magazine's rules box with a 5x5
+  example and its solution: joined cells hold consecutive digits; unjoined neighbours
+  may not; a run of three or more joined cells in a line is consecutive in the same way.
 
 ## Answer structure description
 
@@ -131,8 +135,9 @@ Same as unequal sudoku (and sudoku):
 The unequal sudoku print layout (`gapGrid.tsx`), boxless: separate white squares with
 thin dark outlines on one light backing plate, gaps of ~40% of a cell. A joint is a
 thick dark bar across its gap (the full gap length, ~1/4 of a cell thick), centred on the
-shared side. Givens bold black, player digits grey. The web board is the unequal sudoku
-board with its gap clue swapped (sign → joint), not a copy.
+shared side. Givens bold black, player digits grey. Unequal sudoku and joint sudoku
+share one board, `GapSudokuBoard.tsx` (input, notes, Hint, layout); each supplies its
+gap drawing and rule check (`JointSudokuBoard.tsx`, `jointSudokuRules.ts`).
 
 ### Progress calculation
 
@@ -141,14 +146,15 @@ board with its gap clue swapped (sign → joint), not a copy.
 ### Android
 
 - `JointSudokuEngine` (type 64) reuses `SudokuEngine`'s answer, progress and restore
-  (same `hints` / notes keys) and adds the joint checks. `JointSudokuBoard` is the
-  unequal sudoku board with joints drawn in the gaps (shared drawing, the clue swapped).
+  (same `hints` / notes keys, the board read as boxless) and adds the joint checks.
+  `JointSudokuBoard` draws joints on the shared `GapSudokuBoard` (as unequal sudoku's
+  signs).
   Digit bar, pencil notes and Hint as unequal sudoku (`JointSudokuHinter`).
 - Admin: authoring type `JOINT_SUDOKU`; a parsed photo becomes a draft reviewed in
   `JointSudokuEditor` on the player board with every cell editable (digit bar sets or
   clears a given); a tap within a quarter slot of a boundary toggles that gap's joint.
   The size comes from the photo; add/remove row+column buttons grow or shrink the board
-  (4-9). No format problems (every edit keeps an N x N board); overridable warnings:
+  (4-9) at the bottom / right. No format problems (every edit keeps an N x N board); overridable warnings:
   "No givens", givens that repeat in a row/column, joined givens that aren't
   consecutive, unjoined neighbouring givens that are.
 
@@ -162,7 +168,9 @@ Candidates and the contradiction rung's propagation drop digits that break a rel
 with a filled neighbour; a **joint** rung (after hidden singles) keeps in each joined
 cell only digits that have a consecutive candidate across the joint. `solution_repr` is
 `{ hints }`, driving the on-track check on web and Android. Android's `UnitHinter` takes
-the same relations (`JointSudokuHinter`, with a TS parity fixture).
+the same relations (`JointSudokuHinter`, with a TS parity fixture,
+`joint_sudoku_hints.txt`). Both samples prove unique and play from empty to solved by
+hints alone (naked singles throughout: the pairs with filled neighbours prune hard).
 
 ## Puzzle Editor
 

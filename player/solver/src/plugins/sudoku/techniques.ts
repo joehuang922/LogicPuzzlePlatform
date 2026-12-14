@@ -1,5 +1,5 @@
 import { Step, Technique } from "../../types";
-import { Geometry, UnitBoard } from "./units";
+import { Geometry, UnitBoard, relationKeep } from "./units";
 
 // The hint ladder, ordered easiest-first by depth, for any sudoku-family board (plain
 // sudoku, combo sudoku, unequal sudoku): it reads cells, units, peers and any
@@ -100,6 +100,50 @@ const inequality: Technique<UnitBoard> = {
           explanation: `${geo.cellLabel(b)} is larger than ${geo.cellLabel(a)}, which is at least ${minA}, so ${geo.cellLabel(
             b
           )} can't be ${dropB.join(", ")}.`,
+          depth: 1,
+        };
+      }
+    }
+    return null;
+  },
+};
+
+/**
+ * Depth 1 (after the inequality rung): joint sudoku's pairs between two empty cells. A
+ * joined cell keeps only digits with a consecutive candidate across the joint; an
+ * unjoined neighbour loses a digit when every candidate across is next to it (the other
+ * cell is 3 or 5, so this one can't be 4). Only on boards with joints; a pair beside a
+ * filled cell is already in the candidates.
+ */
+const joint: Technique<UnitBoard> = {
+  name: "joint",
+  depth: 1,
+  apply(board) {
+    const { geo } = board;
+    const pairs: [number, number, boolean][] = [
+      ...(geo.joints ?? []).map(([a, b]): [number, number, boolean] => [a, b, true]),
+      ...(geo.apart ?? []).map(([a, b]): [number, number, boolean] => [a, b, false]),
+    ];
+    for (const [a, b, joined] of pairs) {
+      if (!board.isEmpty(a) || !board.isEmpty(b)) continue;
+      for (const [x, y] of [
+        [a, b],
+        [b, a],
+      ]) {
+        const cy = board.candidates[y];
+        if (cy.length === 0) continue;
+        const drop = board.candidates[x].filter((d) =>
+          joined ? !cy.some((w) => Math.abs(d - w) === 1) : cy.every((w) => Math.abs(d - w) === 1)
+        );
+        if (drop.length === 0) continue;
+        const across = `${geo.cellLabel(y)}, which can only be ${cy.join(", ")}`;
+        return {
+          technique: "joint",
+          focusCells: [x, y],
+          eliminations: [{ cell: x, digits: drop }],
+          explanation: joined
+            ? `${geo.cellLabel(x)} is joined to ${across}, so it can't be ${drop.join(", ")}.`
+            : `${geo.cellLabel(x)} has no joint to ${across}, so it can't be ${drop.join(", ")}.`,
           depth: 1,
         };
       }
@@ -229,7 +273,8 @@ const isSingle = (mask: number) => mask !== 0 && (mask & (mask - 1)) === 0;
 /**
  * Fill in forced digits on bitmask domains until nothing changes: a solved cell's digit
  * leaves its peers (naked single), a digit with one place left in a unit goes there
- * (hidden single), and across an inequality sign each cell's range bounds the other's.
+ * (hidden single), and across a pair relation (an inequality sign, a joint, an unjoined
+ * joint-sudoku pair) each cell's candidates bound the other's.
  * Worklist-driven from `changed`, so a trial on an already-closed board costs what it
  * changes (a 14-board combo has ~950 cells). Mutates `dom`; false on a contradiction (a
  * cell with no digit left, or a digit with no place left in a unit). Also the unequal
@@ -253,9 +298,8 @@ export function propagateSingles(geo: Geometry, dom: number[], changed: number[]
     while (queue.length > 0) {
       const id = queue.pop()!;
       const m = dom[id];
-      for (const { other, smaller } of geo.relations?.[id] ?? []) {
-        // smaller: other > min(this); else other < max(this). Bits 1..digits.
-        const keep = smaller ? ~((m & -m) * 2 - 1) : (1 << (31 - Math.clz32(m))) - 1;
+      for (const { other, kind } of geo.relations?.[id] ?? []) {
+        const keep = relationKeep(m, kind);
         if (dom[other] & ~keep) {
           dom[other] &= keep;
           if (dom[other] === 0) return false;
@@ -336,6 +380,7 @@ export const SUDOKU_TECHNIQUES: Technique<UnitBoard>[] = [
   nakedSingle,
   hiddenSingle,
   inequality,
+  joint,
   lockedCandidates,
   nakedPair,
   contradiction,

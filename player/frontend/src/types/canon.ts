@@ -1029,3 +1029,21 @@ export interface DiagonalSudokuAnswer {
   hints: number[][];
   notes?: number[][][];
 }
+
+// Joint sudoku (type 64): an N x N boxless sudoku (4..9, N the side of `hints`) with
+// joints between neighbours: joined cells hold consecutive digits, unjoined ones don't.
+export interface JointSudokuCanon {
+  // N x N, 0 = empty, 1-N = given
+  hints: number[][];
+  // N x (N-1): 1 = joint between (row, col) and (row, col + 1)
+  right: number[][];
+  // (N-1) x N: 1 = joint between (row, col) and (row + 1, col)
+  down: number[][];
+}
+
+export interface JointSudokuAnswer {
+  // N x N committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // N x N pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}

@@ -92,6 +92,22 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "2,2": (sol[2][2] % 9) + 1 })).toBe(false);
   });
 
+  it("joint sudoku: digits must match the stored N x N", () => {
+    const sol = [
+      [2, 5, 3, 7, 4, 6, 1],
+      [4, 3, 7, 6, 1, 5, 2],
+      [5, 1, 2, 4, 7, 3, 6],
+      [1, 7, 6, 3, 5, 2, 4],
+      [3, 2, 4, 1, 6, 7, 5],
+      [7, 6, 1, 5, 2, 4, 3],
+      [6, 4, 5, 2, 3, 1, 7],
+    ];
+    const hints = sol.map((row) => row.map(() => 0));
+    const p = puzzle(64, { hints, right: [], down: [] }, { hints: sol });
+    expect(matchesSolution(p, { "6,6": 7, "n:0,0:5": 1 })).toBe(true);
+    expect(matchesSolution(p, { "6,6": 6 })).toBe(false);
+  });
+
   it("combo sudoku: a global cell is checked against the board covering it", () => {
     // Boards at (0,0) and (2,2) sharing one room, both cut from one global pattern so
     // the shared cells agree (the check compares digits; it doesn't re-validate).

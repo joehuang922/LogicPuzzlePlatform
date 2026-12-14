@@ -49,6 +49,34 @@ describe("unequal sudoku canon (type 29)", () => {
   });
 });
 
+describe("joint sudoku canon (type 64)", () => {
+  const jointSample = (i: number) =>
+    JSON.parse(
+      readFileSync(join(__dirname, `../../../../docs/joint-sudoku/joint-sudoku-board-${i}.canon.json`), "utf8")
+    );
+
+  it("accepts the samples and an empty 5x5", () => {
+    for (const i of [1, 2]) expect(() => validateCanon(64, jointSample(i))).not.toThrow();
+    expect(() => validateCanon(64, board(5))).not.toThrow();
+  });
+
+  it("rejects joints other than 0/1, box fields and misshapen grids", () => {
+    const b = board(7);
+    b.right[0][0] = 2;
+    expect(() => validateCanon(64, b)).toThrow();
+    expect(() => validateCanon(64, board(7, { boxes: false }))).toThrow();
+    const c = board(7);
+    c.down.pop();
+    expect(() => validateCanon(64, c)).toThrow(/down joints must be 6x7/);
+  });
+
+  it("rejects a digit above N", () => {
+    const b = board(5);
+    b.hints[1][2] = 6;
+    expect(() => validateCanon(64, b)).toThrow(/R2C3 is 6, but digits run 1-5/);
+  });
+});
+
 describe("chain sudoku canon (type 53)", () => {
   const chainSample = () =>
     JSON.parse(readFileSync(join(__dirname, "../../../../docs/chain-sudoku/chain-sudoku-board-1.canon.json"), "utf8"));

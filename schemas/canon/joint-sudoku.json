@@ -1,0 +1,42 @@
+{
+  "title": "Joint Sudoku Canonical Representation",
+  "description": "N x N boxless sudoku (4 <= N <= 9): every row and column holds 1..N once. Joints between neighbouring cells: joined cells hold consecutive digits, unjoined neighbours never do. hints: 0 = empty, 1..N = given; N is the side of hints. right[r][c] (N x N-1): 1 = joint between (r,c) and (r,c+1). down[r][c] (N-1 x N): 1 = joint between (r,c) and (r+1,c). 0 = no joint. Shapes that JSON schema can't tie together are checked by the API.",
+  "type": "object",
+  "required": ["hints", "right", "down"],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "minItems": 4,
+        "maxItems": 9
+      },
+      "minItems": 4,
+      "maxItems": 9
+    },
+    "right": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "minItems": 3,
+        "maxItems": 8
+      },
+      "minItems": 4,
+      "maxItems": 9
+    },
+    "down": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "minItems": 4,
+        "maxItems": 9
+      },
+      "minItems": 3,
+      "maxItems": 8
+    }
+  }
+}

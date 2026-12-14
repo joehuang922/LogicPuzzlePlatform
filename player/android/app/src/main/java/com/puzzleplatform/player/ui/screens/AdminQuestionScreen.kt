@@ -335,6 +335,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "digits or signs, and set its title. A red tile has givens that " +
                                         "repeat or break a sign, or gaps with no sign."
+                                AuthoringType.JOINT_SUDOKU ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "digits or joints, and set its title. A red tile has no givens, " +
+                                        "givens that repeat, or neighbouring givens that break their joint."
                                 AuthoringType.DIAGONAL_SUDOKU ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "digits, and set its title. A red tile has givens that repeat in a " +
@@ -758,6 +762,9 @@ private fun ReviewScreen(
                     AuthoringType.UNEQUAL_SUDOKU ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
                             "mis-read digit, or tap the gap between two cells to cycle its sign."
+                    AuthoringType.JOINT_SUDOKU ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
+                            "mis-read digit, or tap the gap between two cells to add or remove its joint."
                     AuthoringType.DIAGONAL_SUDOKU ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
                             "mis-read digit. Both diagonals must hold 1–9 too."

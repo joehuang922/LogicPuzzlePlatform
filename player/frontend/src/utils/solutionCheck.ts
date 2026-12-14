@@ -84,6 +84,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, n, n);
     return sol && digits(sol, n);
   },
+  // Joint sudoku: { hints: N x N }, N the canon hints' side (7 in print).
+  64: (canon, s) => {
+    const n = (Array.isArray(canon.hints) && (canon.hints as unknown[]).length) || 7;
+    const sol = grid(s.hints, n, n);
+    return sol && digits(sol, n);
+  },
   // Chain sudoku: { hints: N x N }, N the canon hints' side.
   53: (canon, s) => {
     const n = (Array.isArray(canon.hints) && (canon.hints as unknown[]).length) || 6;

@@ -1,7 +1,7 @@
 package com.puzzleplatform.player.puzzle
 
 /**
- * Offline hint ladder for the sudoku family (plain sudoku, combo sudoku, unequal sudoku):
+ * Offline hint ladder for the sudoku family (plain, combo, unequal, joint sudoku, ...):
  * the Kotlin port of player/solver/src/plugins/sudoku (units.ts + techniques.ts) and
  * hint.ts. It reads cells, units, peers and any inequality signs from a [Geometry], so
  * [SudokuHinter] (one N x N, 9x9 to 30x30), [ComboSudokuHinter] (overlapping 9x9 boards)
@@ -13,13 +13,52 @@ object UnitHinter {
     /** DIAG: a main diagonal (diagonal sudoku); the ladder treats it as a line, as the TS "diag". */
     enum class Kind(val noun: String) { ROW("row"), COL("column"), BOX("box"), DIAG("diagonal") }
 
-    /** One side of a sign: the cell across it and whether this cell must be the smaller. */
-    data class Relation(val other: Int, val smaller: Boolean)
+    /**
+     * How a cell's digit must relate to the digit across a pair, as the TS RelationKind:
+     * across an inequality sign this cell is the SMALLER / LARGER one; across a joint
+     * (joint sudoku) the two are ADJACENT (differ by 1); across an unjoined joint-sudoku
+     * pair they are APART (don't).
+     */
+    enum class RelationKind { SMALLER, LARGER, ADJACENT, APART }
+
+    /** One side of a pair relation: the cell across it and how this cell's digit relates. */
+    data class Relation(val other: Int, val kind: RelationKind)
+
+    /** Does digit [v] fit digit [w] across a relation of [kind]? */
+    fun relationFits(v: Int, w: Int, kind: RelationKind): Boolean = when (kind) {
+        RelationKind.SMALLER -> v < w
+        RelationKind.LARGER -> v > w
+        RelationKind.ADJACENT -> kotlin.math.abs(v - w) == 1
+        RelationKind.APART -> kotlin.math.abs(v - w) != 1
+    }
+
+    /**
+     * The digits (bit v = digit v) the cell across a relation may still hold when this
+     * cell's candidates are [m]: those fitting at least one of them (TS relationKeep).
+     */
+    fun relationKeep(m: Int, kind: RelationKind): Int = when (kind) {
+        RelationKind.SMALLER -> ((m and -m) * 2 - 1).inv() // other > min(this)
+        RelationKind.LARGER -> Integer.highestOneBit(m) - 1 // other < max(this)
+        RelationKind.ADJACENT -> (m shl 1) or (m ushr 1)
+        RelationKind.APART -> {
+            // Ruled out only where every candidate here is next to it.
+            var near = -1
+            var rest = m
+            while (rest != 0) {
+                val b = rest and -rest
+                near = near and ((b shl 1) or (b ushr 1))
+                rest = rest and (rest - 1)
+            }
+            if (m == 0) -1 else near.inv()
+        }
+    }
 
     /**
      * Cells 0 until [size]; [units] (each [digits] cell ids) in scan order with their [kinds];
      * [key] maps a cell to the client's "col,row", [cellLabel]/[unitLabel] name them.
-     * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only).
+     * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only);
+     * [joints] neighbour pairs holding consecutive digits and [apart] pairs that don't
+     * (joint sudoku only).
      */
     class Geometry(
         val size: Int,
@@ -29,6 +68,8 @@ object UnitHinter {
         val cellLabel: (Int) -> String,
         val unitLabel: (Int) -> String,
         val less: List<Pair<Int, Int>> = emptyList(),
+        val joints: List<Pair<Int, Int>> = emptyList(),
+        val apart: List<Pair<Int, Int>> = emptyList(),
     ) {
         /** Digits run 1..digits: 9 on a standard board, room width x height in general. */
         val digits: Int = units.firstOrNull()?.size ?: 9
@@ -39,19 +80,28 @@ object UnitHinter {
         /** Per cell, every other cell sharing a unit with it. */
         val peers: Array<IntArray>
 
-        /** Per cell, its sign relations (empty without signs). */
+        /** Per cell, its pair relations: signs, then joints, then apart pairs (as TS). */
         val relations: Array<List<Relation>> = run {
             val rel = Array(size) { mutableListOf<Relation>() }
-            for ((a, b) in less) {
-                rel[a].add(Relation(b, smaller = true))
-                rel[b].add(Relation(a, smaller = false))
+            fun add(pairs: List<Pair<Int, Int>>, ka: RelationKind, kb: RelationKind) {
+                for ((a, b) in pairs) {
+                    rel[a].add(Relation(b, ka))
+                    rel[b].add(Relation(a, kb))
+                }
             }
+            add(less, RelationKind.SMALLER, RelationKind.LARGER)
+            add(joints, RelationKind.ADJACENT, RelationKind.ADJACENT)
+            add(apart, RelationKind.APART, RelationKind.APART)
             Array<List<Relation>>(size) { rel[it] }
         }
 
         /** A copy of this geometry with inequality signs [less]. */
         fun withSigns(less: List<Pair<Int, Int>>): Geometry =
-            Geometry(size, units, kinds, key, cellLabel, unitLabel, less)
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart)
+
+        /** A copy of this geometry with joint sudoku's [joints] and [apart] pairs. */
+        fun withJoints(joints: List<Pair<Int, Int>>, apart: List<Pair<Int, Int>>): Geometry =
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart)
 
         init {
             val cu = Array(size) { mutableListOf<Int>() }
@@ -107,9 +157,9 @@ object UnitHinter {
                     val taken = BooleanArray(geo.digits + 1)
                     for (peer in geo.peers[id]) if (values[peer] in 1..geo.digits) taken[values[peer]] = true
                     (1..geo.digits).filter { d ->
-                        !taken[d] && geo.relations[id].all { (other, smaller) ->
+                        !taken[d] && geo.relations[id].all { (other, kind) ->
                             val w = values[other]
-                            w == 0 || (if (smaller) d < w else d > w)
+                            w == 0 || relationFits(d, w, kind)
                         }
                     }.toIntArray()
                 },
@@ -194,6 +244,43 @@ object UnitHinter {
                     eliminations = listOf(Elimination(b, dropB)),
                     explanation = "${geo.cellLabel(b)} is larger than ${geo.cellLabel(a)}, which is at least $minA, " +
                         "so ${geo.cellLabel(b)} can't be ${dropB.joinToString(", ")}.",
+                    depth = 1,
+                )
+            }
+        }
+        return null
+    }
+
+    /**
+     * Depth 1 (after the inequality rung): joint sudoku's pairs between two empty cells. A
+     * joined cell keeps only digits with a consecutive candidate across the joint; an
+     * unjoined neighbour loses a digit when every candidate across is next to it. Joints
+     * first, then apart pairs, each pair tried both ways, as the TS rung.
+     */
+    private fun joint(board: Board): Step? {
+        val geo = board.geo
+        val pairs = geo.joints.map { Triple(it.first, it.second, true) } +
+            geo.apart.map { Triple(it.first, it.second, false) }
+        for ((a, b, joined) in pairs) {
+            if (!board.isEmpty(a) || !board.isEmpty(b)) continue
+            for ((x, y) in listOf(a to b, b to a)) {
+                val cy = board.candidates[y]
+                if (cy.isEmpty()) continue
+                val drop = board.candidates[x].filter { d ->
+                    if (joined) cy.none { w -> kotlin.math.abs(d - w) == 1 }
+                    else cy.all { w -> kotlin.math.abs(d - w) == 1 }
+                }
+                if (drop.isEmpty()) continue
+                val across = "${geo.cellLabel(y)}, which can only be ${cy.joinToString(", ")}"
+                return Step(
+                    technique = "joint",
+                    focusCells = listOf(x, y),
+                    eliminations = listOf(Elimination(x, drop)),
+                    explanation = if (joined) {
+                        "${geo.cellLabel(x)} is joined to $across, so it can't be ${drop.joinToString(", ")}."
+                    } else {
+                        "${geo.cellLabel(x)} has no joint to $across, so it can't be ${drop.joinToString(", ")}."
+                    },
                     depth = 1,
                 )
             }
@@ -305,8 +392,8 @@ object UnitHinter {
     /**
      * Fill in forced digits on bitmask domains until nothing changes: a solved cell's
      * digit leaves its peers (naked single), a digit with one place left in a unit goes
-     * there (hidden single), and across an inequality sign each cell's range bounds the
-     * other's. Worklist-driven from [changed]. Mutates [dom]; false on a contradiction.
+     * there (hidden single), and across a pair relation (a sign, a joint, an unjoined
+     * joint-sudoku pair) each cell's candidates bound the other's. Worklist-driven from [changed]. Mutates [dom]; false on a contradiction.
      */
     private fun propagateSingles(geo: Geometry, dom: IntArray, changed: IntArray): Boolean {
         val queue = ArrayDeque<Int>()
@@ -326,9 +413,8 @@ object UnitHinter {
             while (queue.isNotEmpty()) {
                 val id = queue.removeLast()
                 val m = dom[id]
-                for ((other, smaller) in geo.relations[id]) {
-                    // smaller: other > min(this); else other < max(this).
-                    val keep = if (smaller) ((m and -m) * 2 - 1).inv() else Integer.highestOneBit(m) - 1
+                for ((other, kind) in geo.relations[id]) {
+                    val keep = relationKeep(m, kind)
                     if (dom[other] and keep.inv() != 0) {
                         dom[other] = dom[other] and keep
                         if (dom[other] == 0) return false
@@ -402,7 +488,7 @@ object UnitHinter {
     }
 
     private val LADDER: List<(Board) -> Step?> =
-        listOf(::nakedSingle, ::hiddenSingle, ::inequality, ::lockedCandidates, ::nakedPair, ::contradiction)
+        listOf(::nakedSingle, ::hiddenSingle, ::inequality, ::joint, ::lockedCandidates, ::nakedPair, ::contradiction)
 
     /** The shallowest rung that fires on [board], or null. */
     fun nextHint(board: Board): Step? = LADDER.firstNotNullOfOrNull { it(board) }
