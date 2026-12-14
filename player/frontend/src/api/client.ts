@@ -145,7 +145,13 @@ export function deletePuzzle(id: string) {
 export interface Collection {
   id: number;
   name: string;
+  publisherId?: number | null;
+  // The publisher's name.
   publisher: string | null;
+  // The collection's own difficulty scale size; null inherits the publisher's.
+  difficultyScale?: number | null;
+  // difficultyScale, else the publisher's: what the parser is told.
+  effectiveDifficultyScale?: number | null;
   publishAt: string | null;
   coverSrc: string | null;
   puzzleCount: number;
@@ -190,7 +196,8 @@ export function listCollections() {
 
 export function createCollection(data: {
   name: string;
-  publisher?: string;
+  publisherId?: number;
+  difficultyScale?: number;
   publishAt?: string;
   coverSrc?: string;
 }) {
@@ -205,7 +212,8 @@ export function updateCollection(
   id: number,
   data: {
     name?: string;
-    publisher?: string | null;
+    publisherId?: number | null;
+    difficultyScale?: number | null;
     publishAt?: string | null;
     coverSrc?: string | null;
     sealed?: boolean;
@@ -215,6 +223,44 @@ export function updateCollection(
     method: "PATCH",
     body: JSON.stringify(data),
   });
+}
+
+/**
+ * A publisher (magazine, book series) collections belong to. difficultyScale is
+ * how many difficulty levels it prints (5 for ★★☆☆☆); its collections inherit it.
+ */
+export interface Publisher {
+  id: number;
+  name: string;
+  difficultyScale: number | null;
+  collectionCount: number;
+}
+
+export const MIN_DIFFICULTY_SCALE = 3;
+export const MAX_DIFFICULTY_SCALE = 20;
+
+export function listPublishers() {
+  return request<{ publishers: Publisher[] }>("/publishers");
+}
+
+export function createPublisher(data: { name: string; difficultyScale?: number | null }) {
+  return request<{ publisher: Publisher }>("/publishers", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+/** A field left out is kept; difficultyScale null clears it. */
+export function updatePublisher(id: number, data: { name?: string; difficultyScale?: number | null }) {
+  return request<{ publisher: Publisher }>(`/publishers/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+/** Refused (409) while any collection still uses the publisher. */
+export function deletePublisher(id: number) {
+  return request<null>(`/publishers/${id}`, { method: "DELETE" });
 }
 
 /**
@@ -579,13 +625,18 @@ export interface ParseImageResponse {
   metadata?: { title: string | null; author: string | null; difficulty?: number | null };
 }
 
-export async function parseImage(image: string, puzzleType: number) {
+/**
+ * Parses a board photo. difficultyScale (the target collection's
+ * effectiveDifficultyScale) is the scale size the parser assumes when the page
+ * prints a difficulty level without its maximum.
+ */
+export async function parseImage(image: string, puzzleType: number, difficultyScale?: number | null) {
   let res: Response;
   try {
     res = await fetch(PARSER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image, puzzleType }),
+      body: JSON.stringify({ image, puzzleType, ...(difficultyScale ? { difficultyScale } : {}) }),
       signal:
         PARSE_TIMEOUT_MS === null ? undefined : AbortSignal.timeout(PARSE_TIMEOUT_MS),
     });

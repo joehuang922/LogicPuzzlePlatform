@@ -8,6 +8,13 @@ import {
   listPuzzles,
   createCollection,
   updateCollection,
+  listPublishers,
+  createPublisher,
+  updatePublisher,
+  deletePublisher,
+  Publisher,
+  MIN_DIFFICULTY_SCALE,
+  MAX_DIFFICULTY_SCALE,
   creationTargets,
   createPuzzle,
   updatePuzzle,
@@ -79,9 +86,208 @@ function CoverField({ value, onChange }: { value: string; onChange: (url: string
   );
 }
 
-function CollectionForm({ onCreated }: { onCreated: () => void }) {
+/** The difficulty scale typed in a field: "" is none, else a whole number in range. */
+function scaleInput(text: string): { value: number | null } | { error: string } {
+  const t = text.trim();
+  if (!t) return { value: null };
+  const n = Number(t);
+  if (!Number.isInteger(n) || n < MIN_DIFFICULTY_SCALE || n > MAX_DIFFICULTY_SCALE) {
+    return { error: `Difficulty scale must be a whole number from ${MIN_DIFFICULTY_SCALE} to ${MAX_DIFFICULTY_SCALE}` };
+  }
+  return { value: n };
+}
+
+const SCALE_HELP =
+  "How many difficulty levels the source prints (5 for ★★☆☆☆, 10 for Lv.7/10). " +
+  "The parser uses it when a page shows the level but not the maximum.";
+
+/**
+ * The publisher picker and difficulty scale field shared by the collection
+ * forms. An empty scale inherits the picked publisher's, shown as the placeholder.
+ */
+function PublisherScaleFields({
+  publishers,
+  publisherId,
+  onPublisherId,
+  scale,
+  onScale,
+}: {
+  publishers: Publisher[];
+  publisherId: string;
+  onPublisherId: (id: string) => void;
+  scale: string;
+  onScale: (text: string) => void;
+}) {
+  const inherited = publishers.find((p) => String(p.id) === publisherId)?.difficultyScale;
+  return (
+    <>
+      <div style={fieldStyle}>
+        <label>Publisher</label>
+        <select style={inputStyle} value={publisherId} onChange={(e) => onPublisherId(e.target.value)}>
+          <option value="">— None —</option>
+          {publishers.map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+        </select>
+      </div>
+      <div style={fieldStyle}>
+        <label>Difficulty scale</label>
+        <input
+          style={{ ...inputStyle, width: 120 }}
+          inputMode="numeric"
+          value={scale}
+          placeholder={inherited ? `${inherited} (publisher)` : "none"}
+          onChange={(e) => onScale(e.target.value)}
+        />
+        <span style={{ fontSize: "0.8rem", color: "#666" }}>
+          {SCALE_HELP} Leave empty to use the publisher's.
+        </span>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Add, rename and delete publishers, and set each one's difficulty scale. A
+ * publisher with collections can't be deleted: move them first.
+ */
+function PublisherManager({ publishers, onChanged }: { publishers: Publisher[]; onChanged: () => void }) {
   const [name, setName] = useState("");
-  const [publisher, setPublisher] = useState("");
+  const [scale, setScale] = useState("");
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editScale, setEditScale] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      onChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setError("Name is required");
+    const parsed = scaleInput(scale);
+    if ("error" in parsed) return setError(parsed.error);
+    if (await run(() => createPublisher({ name: name.trim(), difficultyScale: parsed.value }))) {
+      setName("");
+      setScale("");
+    }
+  }
+
+  function startEdit(p: Publisher) {
+    setEditId(p.id);
+    setEditName(p.name);
+    setEditScale(p.difficultyScale ? String(p.difficultyScale) : "");
+    setError(null);
+  }
+
+  async function save() {
+    if (editId === null) return;
+    if (!editName.trim()) return setError("Name is required");
+    const parsed = scaleInput(editScale);
+    if ("error" in parsed) return setError(parsed.error);
+    if (await run(() => updatePublisher(editId, { name: editName.trim(), difficultyScale: parsed.value }))) {
+      setEditId(null);
+    }
+  }
+
+  const cell = { padding: "0.4rem 0.5rem", borderBottom: "1px solid #eee" };
+  return (
+    <div style={cardStyle}>
+      <h2>Publishers</h2>
+      <p style={{ fontSize: "0.85rem", color: "#666", marginTop: 0 }}>
+        {SCALE_HELP} Each collection uses its publisher's scale unless it sets its own.
+      </p>
+      <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: "0.75rem" }}>
+        <thead>
+          <tr style={{ textAlign: "left" }}>
+            <th style={cell}>Name</th>
+            <th style={cell}>Difficulty scale</th>
+            <th style={cell}>Collections</th>
+            <th style={cell} />
+          </tr>
+        </thead>
+        <tbody>
+          {publishers.map((p) =>
+            editId === p.id ? (
+              <tr key={p.id}>
+                <td style={cell}>
+                  <input style={inputStyle} value={editName} onChange={(e) => setEditName(e.target.value)} />
+                </td>
+                <td style={cell}>
+                  <input
+                    style={{ ...inputStyle, width: 80 }}
+                    inputMode="numeric"
+                    value={editScale}
+                    placeholder="none"
+                    onChange={(e) => setEditScale(e.target.value)}
+                  />
+                </td>
+                <td style={cell}>{p.collectionCount}</td>
+                <td style={{ ...cell, whiteSpace: "nowrap" }}>
+                  <button type="button" disabled={busy} onClick={save}>Save</button>{" "}
+                  <button type="button" disabled={busy} onClick={() => setEditId(null)}>Cancel</button>
+                </td>
+              </tr>
+            ) : (
+              <tr key={p.id}>
+                <td style={cell}>{p.name}</td>
+                <td style={cell}>{p.difficultyScale ?? "—"}</td>
+                <td style={cell}>{p.collectionCount}</td>
+                <td style={{ ...cell, whiteSpace: "nowrap" }}>
+                  <button type="button" disabled={busy} onClick={() => startEdit(p)}>Edit</button>{" "}
+                  <button
+                    type="button"
+                    disabled={busy || p.collectionCount > 0}
+                    title={p.collectionCount > 0 ? "Move its collections to another publisher first" : undefined}
+                    onClick={() => run(() => deletePublisher(p.id))}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            )
+          )}
+        </tbody>
+      </table>
+      <form onSubmit={add} style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end", flexWrap: "wrap" }}>
+        <div style={fieldStyle}>
+          <label>New publisher</label>
+          <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div style={fieldStyle}>
+          <label>Difficulty scale</label>
+          <input
+            style={{ ...inputStyle, width: 80 }}
+            inputMode="numeric"
+            value={scale}
+            placeholder="none"
+            onChange={(e) => setScale(e.target.value)}
+          />
+        </div>
+        <button type="submit" disabled={busy} style={{ padding: "0.5rem 1rem" }}>Add</button>
+      </form>
+      {error && <span style={errorStyle}>{error}</span>}
+    </div>
+  );
+}
+
+function CollectionForm({ publishers, onCreated }: { publishers: Publisher[]; onCreated: () => void }) {
+  const [name, setName] = useState("");
+  const [publisherId, setPublisherId] = useState("");
+  const [scale, setScale] = useState("");
   const [publishAt, setPublishAt] = useState("");
   const [coverSrc, setCoverSrc] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -91,6 +297,8 @@ function CollectionForm({ onCreated }: { onCreated: () => void }) {
   function validate(): boolean {
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = "Name is required";
+    const parsed = scaleInput(scale);
+    if ("error" in parsed) errs.scale = parsed.error;
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -102,15 +310,18 @@ function CollectionForm({ onCreated }: { onCreated: () => void }) {
 
     setSubmitting(true);
     try {
+      const parsed = scaleInput(scale);
       const res = await createCollection({
         name: name.trim(),
-        publisher: publisher.trim() || undefined,
+        publisherId: publisherId ? Number(publisherId) : undefined,
+        difficultyScale: "value" in parsed && parsed.value ? parsed.value : undefined,
         publishAt: publishAt || undefined,
         coverSrc: coverSrc.trim() || undefined,
       });
       setSuccess(`Collection created (id: ${res.id})`);
       setName("");
-      setPublisher("");
+      setPublisherId("");
+      setScale("");
       setPublishAt("");
       setCoverSrc("");
       setErrors({});
@@ -131,10 +342,14 @@ function CollectionForm({ onCreated }: { onCreated: () => void }) {
           <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} />
           {errors.name && <span style={errorStyle}>{errors.name}</span>}
         </div>
-        <div style={fieldStyle}>
-          <label>Publisher</label>
-          <input style={inputStyle} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
-        </div>
+        <PublisherScaleFields
+          publishers={publishers}
+          publisherId={publisherId}
+          onPublisherId={setPublisherId}
+          scale={scale}
+          onScale={setScale}
+        />
+        {errors.scale && <span style={errorStyle}>{errors.scale}</span>}
         <div style={fieldStyle}>
           <label>Publish date</label>
           <input style={inputStyle} type="date" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} />
@@ -157,16 +372,19 @@ function CollectionForm({ onCreated }: { onCreated: () => void }) {
  */
 function EditCollectionForm({
   collections,
+  publishers,
   puzzleTypes,
   onSaved,
 }: {
   collections: Collection[];
+  publishers: Publisher[];
   puzzleTypes: PuzzleType[];
   onSaved: () => void;
 }) {
   const [selectedId, setSelectedId] = useState("");
   const [name, setName] = useState("");
-  const [publisher, setPublisher] = useState("");
+  const [publisherId, setPublisherId] = useState("");
+  const [scale, setScale] = useState("");
   const [publishAt, setPublishAt] = useState("");
   const [coverSrc, setCoverSrc] = useState("");
   const [sealed, setSealed] = useState(false);
@@ -180,7 +398,8 @@ function EditCollectionForm({
     setSuccess(null);
     const c = collections.find((x) => String(x.id) === id);
     setName(c?.name ?? "");
-    setPublisher(c?.publisher ?? "");
+    setPublisherId(c?.publisherId ? String(c.publisherId) : "");
+    setScale(c?.difficultyScale ? String(c.difficultyScale) : "");
     setPublishAt(c?.publishAt ? c.publishAt.slice(0, 10) : "");
     setCoverSrc(c?.coverSrc ?? "");
     setSealed(!!c?.sealed);
@@ -193,12 +412,18 @@ function EditCollectionForm({
       setError("Name is required");
       return;
     }
+    const parsed = scaleInput(scale);
+    if ("error" in parsed) {
+      setError(parsed.error);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       await updateCollection(Number(selectedId), {
         name: name.trim(),
-        publisher: publisher.trim() || null,
+        publisherId: publisherId ? Number(publisherId) : null,
+        difficultyScale: parsed.value,
         publishAt: publishAt || null,
         coverSrc: coverSrc.trim() || null,
         sealed,
@@ -232,10 +457,13 @@ function EditCollectionForm({
             <label>Name *</label>
             <input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div style={fieldStyle}>
-            <label>Publisher</label>
-            <input style={inputStyle} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
-          </div>
+          <PublisherScaleFields
+            publishers={publishers}
+            publisherId={publisherId}
+            onPublisherId={setPublisherId}
+            scale={scale}
+            onScale={setScale}
+          />
           <div style={fieldStyle}>
             <label>Publish date</label>
             <input style={inputStyle} type="date" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} />
@@ -629,7 +857,8 @@ function QuestionForm({
 
       try {
         const base64 = extractBase64(dataUrl);
-        const res = await parseImage(base64, Number(puzzleType));
+        const scale = collections.find((c) => String(c.id) === srcCollection)?.effectiveDifficultyScale;
+        const res = await parseImage(base64, Number(puzzleType), scale);
         const parsedJson = JSON.stringify(res.canon, null, 2);
         setCanonRepr(parsedJson);
         checkSeq.current++;
@@ -1652,9 +1881,12 @@ function CollectionBrowser({
 export default function Admin() {
   const [puzzleTypes, setPuzzleTypes] = useState<PuzzleType[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [publishers, setPublishers] = useState<Publisher[]>([]);
   const [loading, setLoading] = useState(true);
 
   function loadData() {
+    // Publishers load on their own so a missing /publishers route can't block the page.
+    listPublishers().then((r) => setPublishers(r.publishers)).catch(() => {});
     Promise.all([listPuzzleTypes(), listCollections()])
       .then(([ptRes, cRes]) => {
         setPuzzleTypes(ptRes.puzzleTypes);
@@ -1683,8 +1915,9 @@ export default function Admin() {
       </p>
       <ReviewQueue puzzleTypes={puzzleTypes} collections={collections} />
       <CollectionBrowser collections={collections} puzzleTypes={puzzleTypes} onDataChanged={loadData} />
-      <CollectionForm onCreated={loadData} />
-      <EditCollectionForm collections={collections} puzzleTypes={puzzleTypes} onSaved={loadData} />
+      <PublisherManager publishers={publishers} onChanged={loadData} />
+      <CollectionForm publishers={publishers} onCreated={loadData} />
+      <EditCollectionForm collections={collections} publishers={publishers} puzzleTypes={puzzleTypes} onSaved={loadData} />
       <BatchUploadForm puzzleTypes={puzzleTypes} collections={targets} />
       <QuestionForm puzzleTypes={puzzleTypes} collections={targets} />
     </div>

@@ -34,6 +34,7 @@ fun AdminScreen(
     onBack: () -> Unit,
     onCreateCollection: () -> Unit,
     onEditCollection: () -> Unit,
+    onPublishers: () -> Unit,
     onCreateQuestion: () -> Unit,
     onEditQuestions: () -> Unit,
 ) {
@@ -64,6 +65,9 @@ fun AdminScreen(
             }
             Button(onClick = onEditCollection, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit collection")
+            }
+            Button(onClick = onPublishers, modifier = Modifier.fillMaxWidth()) {
+                Text("Publishers")
             }
             Button(onClick = onCreateQuestion, modifier = Modifier.fillMaxWidth()) {
                 Text("Create question(s)")

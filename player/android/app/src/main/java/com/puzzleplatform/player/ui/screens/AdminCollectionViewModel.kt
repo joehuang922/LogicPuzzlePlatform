@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.puzzleplatform.player.data.AdminRepository
 import com.puzzleplatform.player.data.ServiceLocator
 import com.puzzleplatform.player.data.model.CreateCollectionRequest
+import com.puzzleplatform.player.data.model.Publisher
+import com.puzzleplatform.player.data.model.parseDifficultyScaleInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +15,10 @@ import kotlinx.coroutines.launch
 
 data class AdminCollectionUiState(
     val name: String = "",
-    val publisher: String = "",
+    val publishers: List<Publisher> = emptyList(),
+    val publisherId: Int? = null,
+    // Blank inherits the publisher's difficulty scale.
+    val difficultyScale: String = "",
     // Plain YYYY-MM-DD text; the API stores it as the publish date.
     val publishAt: String = "",
     val coverSrc: String = "",
@@ -30,8 +35,17 @@ class AdminCollectionViewModel(
     private val _state = MutableStateFlow(AdminCollectionUiState())
     val state: StateFlow<AdminCollectionUiState> = _state.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            runCatching { repo.listPublishers() }.onSuccess { list ->
+                _state.update { it.copy(publishers = list) }
+            }
+        }
+    }
+
     fun setName(v: String) = _state.update { it.copy(name = v, error = null) }
-    fun setPublisher(v: String) = _state.update { it.copy(publisher = v) }
+    fun setPublisherId(v: Int?) = _state.update { it.copy(publisherId = v) }
+    fun setDifficultyScale(v: String) = _state.update { it.copy(difficultyScale = v, error = null) }
     fun setPublishAt(v: String) = _state.update { it.copy(publishAt = v) }
     fun setCoverSrc(v: String) = _state.update { it.copy(coverSrc = v) }
 
@@ -43,16 +57,23 @@ class AdminCollectionViewModel(
             _state.update { it.copy(error = "Name is required") }
             return
         }
+        val scale = parseDifficultyScaleInput(s.difficultyScale)
+        if (scale == null) {
+            _state.update { it.copy(error = SCALE_RANGE_ERROR) }
+            return
+        }
         _state.update { it.copy(submitting = true, error = null, createdId = null) }
         viewModelScope.launch {
             try {
                 val id = repo.createCollection(
                     CreateCollectionRequest(
                         name = s.name.trim(),
-                        publisher = s.publisher.trim().ifBlank { null },
+                        publisherId = s.publisherId,
+                        difficultyScale = scale.takeIf { it > 0 },
                         publishAt = s.publishAt.trim().ifBlank { null },
                         coverSrc = s.coverSrc.trim().ifBlank { null },
-                    )
+                    ),
+                    publisherName = s.publishers.firstOrNull { it.id == s.publisherId }?.name,
                 )
                 _state.update { it.copy(submitting = false, createdId = id) }
             } catch (e: Exception) {

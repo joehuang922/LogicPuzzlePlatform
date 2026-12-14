@@ -72,6 +72,12 @@ data class Collection(
     // Closed to new puzzles: left out of the admin create / move-to pickers. Network
     // only; Room doesn't cache it (only the admin screens read it, always from the server).
     val sealed: Boolean = false,
+    // Network only, like [sealed]; the admin screens read them from the server.
+    val publisherId: Int? = null,
+    // The collection's own difficulty scale size; null inherits the publisher's.
+    val difficultyScale: Int? = null,
+    // [difficultyScale], else the publisher's: the scale the parser is told.
+    val effectiveDifficultyScale: Int? = null,
 )
 
 @Serializable
@@ -87,7 +93,8 @@ data class CollectionListResponse(
 @Serializable
 data class CreateCollectionRequest(
     val name: String,
-    val publisher: String? = null,
+    val publisherId: Int? = null,
+    val difficultyScale: Int? = null,
     // ISO date (YYYY-MM-DD), matching the web admin's date input.
     val publishAt: String? = null,
     val coverSrc: String? = null,
@@ -103,7 +110,10 @@ data class CreateCollectionResponse(val id: Int)
 @Serializable
 data class UpdateCollectionRequest(
     val name: String,
-    val publisher: String?,
+    // 0 = none: the client's JSON leaves nulls out, and a left-out field is kept.
+    val publisherId: Int,
+    // 0 = none (inherit the publisher's).
+    val difficultyScale: Int,
     val publishAt: String?,
     val coverSrc: String?,
     val sealed: Boolean,
@@ -173,7 +183,44 @@ data class PuzzleFieldsPatch(
 data class ParseImageRequest(
     val image: String,
     val puzzleType: Int,
+    // The target collection's effectiveDifficultyScale: the scale size the parser
+    // assumes when a page prints a difficulty level without its maximum.
+    val difficultyScale: Int? = null,
 )
+
+/**
+ * A publisher collections belong to. [difficultyScale] is how many difficulty
+ * levels it prints (5 for ★★☆☆☆); its collections inherit it.
+ */
+@Serializable
+data class Publisher(
+    val id: Int,
+    val name: String,
+    val difficultyScale: Int? = null,
+    val collectionCount: Int = 0,
+)
+
+@Serializable
+data class PublisherListResponse(val publishers: List<Publisher>)
+
+@Serializable
+data class PublisherResponse(val publisher: Publisher)
+
+/** POST /publishers and PATCH /publishers/{id}; difficultyScale 0 = none. */
+@Serializable
+data class PublisherRequest(val name: String, val difficultyScale: Int)
+
+/** Difficulty scale sizes the API accepts (see player/api/src/lib/difficultyScale.ts). */
+const val MIN_DIFFICULTY_SCALE = 3
+const val MAX_DIFFICULTY_SCALE = 20
+
+/** The difficulty scale typed in a field: blank is 0 (none), else a size in range, or null when invalid. */
+fun parseDifficultyScaleInput(text: String): Int? {
+    val t = text.trim()
+    if (t.isEmpty()) return 0
+    val n = t.toIntOrNull() ?: return null
+    return n.takeIf { it in MIN_DIFFICULTY_SCALE..MAX_DIFFICULTY_SCALE }
+}
 
 /**
  * Parser response: { canon: <per-type puzzle JSON>, metadata: { title, author, difficulty } }

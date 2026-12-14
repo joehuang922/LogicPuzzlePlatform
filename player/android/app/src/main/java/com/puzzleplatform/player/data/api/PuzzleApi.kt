@@ -14,6 +14,9 @@ import com.puzzleplatform.player.data.model.CreateCollectionRequest
 import com.puzzleplatform.player.data.model.CreateCollectionResponse
 import com.puzzleplatform.player.data.model.UpdateCollectionRequest
 import com.puzzleplatform.player.data.model.UpdateCollectionResponse
+import com.puzzleplatform.player.data.model.PublisherListResponse
+import com.puzzleplatform.player.data.model.PublisherRequest
+import com.puzzleplatform.player.data.model.PublisherResponse
 import com.puzzleplatform.player.data.model.CreatePuzzleRequest
 import com.puzzleplatform.player.data.model.CreatePuzzleResponse
 import com.puzzleplatform.player.data.model.HistoryResponse
@@ -72,6 +75,19 @@ interface PuzzleApi {
         @Path("id") id: Int,
         @Body body: UpdateCollectionRequest,
     ): UpdateCollectionResponse
+
+    @GET("publishers")
+    suspend fun listPublishers(): PublisherListResponse
+
+    @POST("publishers")
+    suspend fun createPublisher(@Body body: PublisherRequest): PublisherResponse
+
+    @PATCH("publishers/{id}")
+    suspend fun updatePublisher(@Path("id") id: Int, @Body body: PublisherRequest): PublisherResponse
+
+    /** Refused (409) while any collection still uses the publisher. */
+    @DELETE("publishers/{id}")
+    suspend fun deletePublisher(@Path("id") id: Int): Response<Unit>
 
     @POST("puzzles")
     suspend fun createPuzzle(@Body body: CreatePuzzleRequest): CreatePuzzleResponse

@@ -15,6 +15,8 @@ import com.puzzleplatform.player.data.model.CreatePuzzleRequest
 import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
 import com.puzzleplatform.player.data.model.ParseImageRequest
 import com.puzzleplatform.player.data.model.ParseImageResponse
+import com.puzzleplatform.player.data.model.Publisher
+import com.puzzleplatform.player.data.model.PublisherRequest
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleFieldsPatch
 import com.puzzleplatform.player.data.model.UpdateCollectionRequest
@@ -80,14 +82,29 @@ class AdminRepository(
      * POST the collection, then write it through to Room (empty, unsealed) so Home and
      * the pickers list it at once, before any sync. Best-effort, as for [createPuzzle].
      */
-    suspend fun createCollection(req: CreateCollectionRequest): Int {
+    suspend fun createCollection(req: CreateCollectionRequest, publisherName: String?): Int {
         val id = api.createCollection(req).id
         runCatching {
             db.collectionDao().upsertAll(
-                listOf(Collection(id, req.name, req.publisher, req.publishAt, req.coverSrc, puzzleCount = 0).toEntity())
+                listOf(Collection(id, req.name, publisherName, req.publishAt, req.coverSrc, puzzleCount = 0).toEntity())
             )
         }
         return id
+    }
+
+    // --- Publishers (always from the server; nothing is cached) ---
+
+    suspend fun listPublishers(): List<Publisher> =
+        api.listPublishers().publishers.sortedBy { it.name.lowercase() }
+
+    suspend fun createPublisher(req: PublisherRequest): Publisher = api.createPublisher(req).publisher
+
+    suspend fun updatePublisher(id: Int, req: PublisherRequest): Publisher = api.updatePublisher(id, req).publisher
+
+    /** Refused by the server while any collection still uses the publisher. */
+    suspend fun deletePublisher(id: Int) {
+        val res = api.deletePublisher(id)
+        if (!res.isSuccessful) throw HttpException(res)
     }
 
     /**
@@ -243,14 +260,15 @@ class AdminRepository(
      *
      * @throws IllegalStateException if no parser URL is configured.
      */
-    suspend fun parseImage(uri: Uri, puzzleType: Int): ParseImageResponse {
+    /** [difficultyScale]: the target collection's effectiveDifficultyScale, if any. */
+    suspend fun parseImage(uri: Uri, puzzleType: Int, difficultyScale: Int? = null): ParseImageResponse {
         check(parserConfigured) { "No parser URL configured" }
         val base64 = withContext(Dispatchers.IO) {
             ImageInput.toBase64Jpeg(context, uri)
         }
         return parserApi.parse(
             url = BuildConfig.PARSER_URL,
-            body = ParseImageRequest(image = base64, puzzleType = puzzleType),
+            body = ParseImageRequest(image = base64, puzzleType = puzzleType, difficultyScale = difficultyScale),
         )
     }
 

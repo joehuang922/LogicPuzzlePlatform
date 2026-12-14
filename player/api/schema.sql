@@ -15,14 +15,25 @@ CREATE TABLE IF NOT EXISTS puzzle_types (
   incubating   TINYINT(1)   NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS puzzle_publishers (
+  id               INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name             VARCHAR(255) NOT NULL UNIQUE,
+  -- How many difficulty levels the publisher prints (5 for ★★☆☆☆, 10 for
+  -- "Lv.7/10"); the parser assumes it when a page shows a level but no maximum.
+  difficulty_scale INT          NULL
+);
+
 CREATE TABLE IF NOT EXISTS puzzle_collections (
   id           INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name         VARCHAR(255) NOT NULL,
-  publisher    VARCHAR(255) NULL,
+  publisher_id INT          NULL,
   publish_at   DATE         NULL,
   cover_src    VARCHAR(512) NULL,
   -- Closed to new puzzles (no create or move into it); set by the admin edit only.
-  sealed       BOOLEAN      NOT NULL DEFAULT FALSE
+  sealed       BOOLEAN      NOT NULL DEFAULT FALSE,
+  -- The collection's own difficulty scale size; NULL inherits its publisher's.
+  difficulty_scale INT      NULL,
+  FOREIGN KEY (publisher_id) REFERENCES puzzle_publishers(id)
 );
 
 CREATE TABLE IF NOT EXISTS player_account (

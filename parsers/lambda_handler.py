@@ -329,11 +329,20 @@ def _nonogram_strip(body: dict) -> dict:
     }
 
 
+def _difficulty_scale(body: dict) -> int | None:
+    """The request's ``difficultyScale``: the source's difficulty scale size, or None."""
+    value = body.get("difficultyScale")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 3:
+        return None
+    return value
+
+
 def _puzzle_header(body: dict) -> dict:
     """Title / author / difficulty from a scan of a puzzle's header alone.
 
     For boards too big for one scan (the web big-nonogram strip editor), whose
-    header is scanned on its own. Body: ``image`` (base64). Returns
+    header is scanned on its own. Body: ``image`` (base64), optional
+    ``difficultyScale`` (see :func:`_difficulty_scale`). Returns
     ``{"metadata": {"title", "author", "difficulty"}}``, any of them null.
     """
     import base64
@@ -353,7 +362,7 @@ def _puzzle_header(body: dict) -> dict:
     if extractor is None:
         return {"statusCode": 503, "headers": HEADERS, "body": json.dumps({"error": "Header reading is unavailable"})}
     print(f"  - puzzle header {img.shape}")
-    found = extractor.extract_header(img)
+    found = extractor.extract_header(img, fallback_scale=_difficulty_scale(body))
     print(f"  [metadata] {found}")
     return {
         "statusCode": 200,
@@ -427,7 +436,7 @@ def handler(event, context):
                 "body": json.dumps({"error": f"Unsupported puzzle type: {puzzle_type}"}),
             }
 
-        result = parser.parse(pil_image)
+        result = parser.parse(pil_image, difficulty_scale=_difficulty_scale(body))
         print(f"  - parse complete")
 
         return {
