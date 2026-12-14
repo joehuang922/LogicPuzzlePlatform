@@ -203,21 +203,65 @@ function TypePuzzleList({
   onPuzzleClick: (puzzle: Puzzle) => void;
 }) {
   const sort = useSort();
+  // Collections start folded: a type can span many collections and hundreds of questions.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  function toggleGroup(name: string) {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
   return (
     <div>
       {groupByCollection(puzzles).map((g) => {
         const solved = g.puzzles.filter((p) => solvedIds.has(p.id)).length;
+        const started = solved > 0 || g.puzzles.some((p) => attemptedIds.has(p.id));
+        const open = openGroups.has(g.collectionName);
         return (
-          <div key={g.collectionName} style={{ marginBottom: "0.75rem" }}>
-            <div style={groupHeaderStyle}>
-              <span>{g.collectionName} ({g.puzzles.length})</span>
+          <div key={g.collectionName} style={{ marginBottom: "0.5rem" }}>
+            <div
+              style={{ ...groupHeaderStyle, cursor: "pointer", userSelect: "none" }}
+              onClick={() => toggleGroup(g.collectionName)}
+            >
+              <span>
+                {open ? "▼" : "▶"} {g.collectionName} ({g.puzzles.length})
+                <CompletionTag solved={solved} total={g.puzzles.length} started={started} />
+              </span>
               <ProgressBar solved={solved} total={g.puzzles.length} />
             </div>
-            <PuzzleTable items={g.puzzles} solvedIds={solvedIds} attemptedIds={attemptedIds} onPuzzleClick={onPuzzleClick} {...sort} />
+            {open && (
+              <PuzzleTable items={g.puzzles} solvedIds={solvedIds} attemptedIds={attemptedIds} onPuzzleClick={onPuzzleClick} {...sort} />
+            )}
           </div>
         );
       })}
     </div>
+  );
+}
+
+/** "Completed" / "In progress" / "Not started" pill for a folded collection group. */
+function CompletionTag({ solved, total, started }: { solved: number; total: number; started: boolean }) {
+  const [label, bg] =
+    total > 0 && solved === total ? ["Completed", "#4caf50"] : started ? ["In progress", "#f59e0b"] : ["Not started", "#9e9e9e"];
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        marginLeft: "0.5rem",
+        padding: "0 0.45rem",
+        borderRadius: 999,
+        background: bg,
+        color: "white",
+        fontSize: "0.65rem",
+        fontWeight: "bold",
+        lineHeight: "1.4",
+        verticalAlign: "middle",
+      }}
+    >
+      {label} {solved}/{total}
+    </span>
   );
 }
 

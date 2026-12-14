@@ -40,6 +40,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -212,6 +215,8 @@ fun HomeScreen(
                     if (state.browseMode == HomeBrowseMode.TYPE) {
                         items(browseTypes, key = { "type-${it.id}" }) { t ->
                             val expanded = state.expandedTypeId == t.id
+                            // Collections under a type start folded; reopening the type folds them again.
+                            var openTypeGroups by remember(t.id, expanded) { mutableStateOf(emptySet<String>()) }
                             val loaded = expanded && !state.loadingTypePuzzles
                             val typePuzzleIds = if (loaded) state.typeGroups.flatMap { g -> g.puzzles.map { it.id } } else emptyList()
                             TypeRow(
@@ -235,14 +240,18 @@ fun HomeScreen(
                                     Text("No questions of this type.", modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                                 } else {
                                     for (g in state.typeGroups) {
-                                        Text(
-                                            g.collectionName,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
+                                        val groupOpen = g.collectionName in openTypeGroups
+                                        TypeGroupHeader(
+                                            group = g,
+                                            open = groupOpen,
+                                            solved = g.puzzles.count { it.id in state.typeSolvedIds },
+                                            started = g.puzzles.any { it.id in state.typeSolvedIds || it.id in state.typeAttemptedIds },
+                                            onToggle = {
+                                                openTypeGroups = if (groupOpen) openTypeGroups - g.collectionName
+                                                else openTypeGroups + g.collectionName
+                                            },
                                         )
-                                        for (p in g.puzzles) {
+                                        if (groupOpen) for (p in g.puzzles) {
                                             CollectionPuzzleRow(
                                                 puzzle = p,
                                                 solved = state.typeSolvedIds.contains(p.id),
@@ -380,6 +389,49 @@ private fun TypeRow(
             )
             countText?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
+    }
+}
+
+/** A collection's header inside an expanded type: fold arrow, name, completion pill. */
+@Composable
+private fun TypeGroupHeader(
+    group: TypeCollectionGroup,
+    open: Boolean,
+    solved: Int,
+    started: Boolean,
+    onToggle: () -> Unit,
+) {
+    val total = group.puzzles.size
+    val (label, color) = when {
+        total > 0 && solved == total -> "Completed" to Color(0xFF4CAF50)
+        started -> "In progress" to Color(0xFFF59E0B)
+        else -> "Not started" to Color(0xFF9E9E9E)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(start = 16.dp, top = 8.dp, bottom = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            (if (open) "▾ " else "▸ ") + group.collectionName + " ($total)",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "$label $solved/$total",
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(color)
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+        )
     }
 }
 
