@@ -1,9 +1,10 @@
-# Killer Sudoku
+# Framed Sudoku
 
 **Puzzle Type ID:** 65
 
-Japanese name: フレームナンプレ (ナンプレランド's "Land Special" pages; the genre is
-widely known as killer sudoku / キラー数独).
+Japanese name: フレーム数独 (printed as フレームナンプレ in ナンプレランド's "Land Special"
+pages). It looks like killer sudoku (キラー数独), but without killer's "no repeated digit in
+a cage" rule: a frame's only constraint is its sum (see Rules), hence its own name.
 
 Not incubating. Not a picture puzzle.
 
@@ -90,19 +91,29 @@ Sample board 1 (Question 179):
   the givens in its cage (givens already over the sum, or a full cage of givens that misses it) is a misread
   warning, not a format problem (overridable).
 
-Both samples have exactly one solution (CP-SAT), and stay unique whether or not digits may
-repeat inside a cage, so the samples don't decide that rule. The magazine's rule text
-only states the sum; see Rules.
+All seven samples have exactly one solution (CP-SAT) **without** a no-repeat-in-cage
+rule (and none of the solutions repeats a digit in a cage anyway), so the magazine's rule
+text, which states only the sum, is the whole rule. See Rules.
 
-Sample board 2 (Question 178) is [killer-sudoku-board-2.canon.json](killer-sudoku-board-2.canon.json).
+Boards 2-7 are `framed-sudoku-board-{2..7}.canon.json`, each with a hand-checked parse.
 
 ### Sample images
 
-- [killer-sudoku-board-1.jpg](killer-sudoku-board-1.jpg) — Question 179 (photo; the
+- [framed-sudoku-board-1.jpg](framed-sudoku-board-1.jpg) — Question 179 (photo; the
   prize-entry text above, a banner below).
-- [killer-sudoku-board-2.jpg](killer-sudoku-board-2.jpg) — Question 178 (photo; the next
+- [framed-sudoku-board-2.jpg](framed-sudoku-board-2.jpg) — Question 178 (photo; the next
   question's header at the bottom, the facing page's edge on the right).
-- [killer-sudoku-rules.jpg](killer-sudoku-rules.jpg) — the magazine's title and rules box
+- [framed-sudoku-board-3.jpg](framed-sudoku-board-3.jpg) — Question 186 (the next
+  board's edge on the right, the next question's header below).
+- [framed-sudoku-board-4.jpg](framed-sudoku-board-4.jpg) — Question 185 (a neighbouring
+  board's edge on the left, a striped banner above).
+- [framed-sudoku-board-5.jpg](framed-sudoku-board-5.jpg) — Question 189 (the page curves:
+  the bottom rows bend, so a plain four-corner warp misplaces the bottom-left cage walls).
+- [framed-sudoku-board-6.jpg](framed-sudoku-board-6.jpg) — Question 188 (the previous
+  board's last rows at the top, a neighbouring board's edge on the right).
+- [framed-sudoku-board-7.jpg](framed-sudoku-board-7.jpg) — Question 187 (the previous
+  board's last rows at the top, a banner below).
+- [framed-sudoku-rules.jpg](framed-sudoku-rules.jpg) — the magazine's title and rules box
   (「点線で囲まれた枠（フレーム）の左上にある小さい数字は、そのフレーム内の数字の合計です」).
 
 ## Answer structure description
@@ -137,9 +148,9 @@ Board 1's solution:
   3x3 box contains every digit exactly once.
 - The small number in the top-left of a cage (a frame outlined by dashed lines) is the
   sum of the digits in that cage.
-- No separate "no repeats in a cage" rule: the magazine's rule text doesn't state the
-  classic killer rule, so a cage's digits are only bound by the sum and the usual row,
-  column and box rules. Both samples are unique either way.
+- No separate "no repeats in a cage" rule (the difference from killer sudoku): the
+  magazine's rule text doesn't state it, so a cage's digits are only bound by the sum and
+  the usual row, column and box rules. All seven samples are unique without it.
 
 ### Success finishing criteria
 
@@ -177,8 +188,8 @@ Same as sudoku:
   first cell, on a white knockout so the dashed outline doesn't cross them. Givens and
   player digits keep the cell centre; pencil notes skip the top-left note slot's corner
   where a sum sits (notes are drawn slightly smaller there, as kakuro-style boards do).
-- Implementation: `KillerSudokuBoard.tsx` is `SudokuBoard` with a cage overlay and the
-  cage checks from `killerSudokuRules.ts` (cages from the walls, cage sum conflicts); the
+- Implementation: `FramedSudokuBoard.tsx` is `SudokuBoard` with a cage overlay and the
+  cage checks from `framedSudokuRules.ts` (cages from the walls, cage sum conflicts); the
   hint asks the solver for type 65.
 
 ### Progress calculation
@@ -188,7 +199,7 @@ hint = 0 count; a cell counts once it holds any digit 1-9.
 
 ## Solver
 
-`player/solver/src/plugins/killer-sudoku/` (type 65): gate, stored solution and hints.
+`player/solver/src/plugins/framed-sudoku/` (type 65): gate, stored solution and hints.
 The sudoku-family ladder over the standard 9x9 geometry plus the cages as **sum
 constraints**: the gate model and the contradiction rung's propagation drop, from each
 cage cell, digits that no completion of the cage can reach (the remaining cells' smallest
@@ -196,8 +207,8 @@ and largest possible totals, with sudoku distinctness among cells that share a u
 a **cage** rung (after hidden singles) places a cage's last empty cell from the sum, and
 keeps in each cage cell only digits that appear in some combination fitting the sum.
 `solution_repr` is `{ hints }`, as sudoku, which drives the on-track check on web and
-Android. Android's `KillerSudokuHinter` replays the TS sequence (parity fixture
-`killer_sudoku_hints.txt`). Both samples must prove unique and play from empty to solved
+Android. Android's `FramedSudokuHinter` replays the TS sequence (parity fixture
+`framed_sudoku_hints.txt`). All seven samples must prove unique and play from empty to solved
 by hints alone.
 
 ## Puzzle Editor
@@ -242,19 +253,19 @@ by hints alone.
   `allow_multi_digits=True`. Both go through EasyOCR (type id in `_OCR_TYPES`).
 - Validates: 9x9 hints 0-9, 9x9 sums 0-405, `edges.h` 8x9 and `edges.v` 9x8 of 0/1. A
   misread wall or sum shows as a format problem in the editor; it is not a parse failure.
-- Both samples pinned in `parsers/tests/test_killer_sudoku_parser.py` against
-  `killer-sudoku-board-{1,2}.canon.json`, at full size and at the Android upload size
+- All seven samples pinned in `parsers/tests/test_framed_sudoku_parser.py` against
+  `framed-sudoku-board-{1..7}.canon.json`, at full size and at the Android upload size
   (2000px long side).
 
 ## Android
 
-- **Player**: `KillerSudokuEngine` (type 65) reuses `SudokuEngine`'s answer, progress,
+- **Player**: `FramedSudokuEngine` (type 65) reuses `SudokuEngine`'s answer, progress,
   restore and notes (same `hints` keys), and adds the cage checks for completion and
-  live validation. `KillerSudokuBoard` draws the sudoku board with the dashed cage
+  live validation. `FramedSudokuBoard` draws the sudoku board with the dashed cage
   outlines and sums on `ZoomableBoard`; digit bar, notes and Hint as sudoku
-  (`KillerSudokuHinter`, replaying the TS ladder).
-- **Admin authoring**: authoring type `KILLER_SUDOKU` (`KillerSudokuAuthoring`). A parsed
-  photo becomes a draft reviewed in `KillerSudokuEditor` on the player board: mode chips
+  (`FramedSudokuHinter`, replaying the TS ladder).
+- **Admin authoring**: authoring type `FRAMED_SUDOKU` (`FramedSudokuAuthoring`). A parsed
+  photo becomes a draft reviewed in `FramedSudokuEditor` on the player board: mode chips
   *Digits* (tap a cell, pick from the digit bar) and *Cages* (tap near an edge to toggle
   its wall; tap a cell's middle to select it and set its sum with a number field).
   Format problems as the web editor (block creating); overridable warnings as the web
