@@ -332,6 +332,7 @@ private fun BrowseCollectionRow(collection: Collection, expanded: Boolean, onTog
         ) {
             Column(Modifier.weight(1f)) {
                 Text((if (expanded) "▾ " else "▸ ") + collection.name, fontWeight = FontWeight.Medium)
+                if (collection.sealed) SealedPill(Modifier.padding(vertical = 2.dp))
                 collection.publisher?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

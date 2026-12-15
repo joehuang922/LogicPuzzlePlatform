@@ -5,6 +5,7 @@ import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
 import { extractAnswer } from "../extractors";
 import { groupByCollection, groupByType, sizeTag, SizeTag } from "../utils/puzzleBrowse";
+import SealedTag from "../components/SealedTag";
 
 const HARDCODED_PLAYER_ID = 1;
 
@@ -195,11 +196,14 @@ function TypePuzzleList({
   puzzles,
   solvedIds,
   attemptedIds,
+  sealedNames,
   onPuzzleClick,
 }: {
   puzzles: Puzzle[];
   solvedIds: Set<string>;
   attemptedIds: Set<string>;
+  // Names of the sealed collections: their groups get the Sealed tag.
+  sealedNames: Set<string>;
   onPuzzleClick: (puzzle: Puzzle) => void;
 }) {
   const sort = useSort();
@@ -227,6 +231,7 @@ function TypePuzzleList({
             >
               <span>
                 {open ? "▼" : "▶"} {g.collectionName} ({g.puzzles.length})
+                {sealedNames.has(g.collectionName) && <SealedTag />}
                 <CompletionTag solved={solved} total={g.puzzles.length} started={started} />
               </span>
               <ProgressBar solved={solved} total={g.puzzles.length} />
@@ -615,6 +620,7 @@ export default function Home() {
                             puzzles={typePuzzles}
                             solvedIds={typeSolvedIds}
                             attemptedIds={typeAttemptedIds}
+                            sealedNames={new Set(collections.filter((c) => c.sealed).map((c) => c.name))}
                             onPuzzleClick={handleCollectionPuzzleClick}
                           />
                         )}
@@ -648,7 +654,7 @@ export default function Home() {
                     onClick={() => handleExpandCollection(c.id)}
                     style={{ cursor: "pointer", borderBottom: "1px solid #eee", background: expandedCollectionId === c.id ? "#f0f7ff" : undefined }}
                   >
-                    <td style={{ padding: "0.5rem" }}>{c.name}</td>
+                    <td style={{ padding: "0.5rem" }}>{c.name}{c.sealed && <SealedTag />}</td>
                     <td style={{ padding: "0.5rem" }}>{c.publisher ?? "—"}</td>
                     <td style={{ padding: "0.5rem" }}>{c.publishAt ?? "—"}</td>
                     <td style={{ textAlign: "right", padding: "0.5rem" }}>{c.puzzleCount}</td>

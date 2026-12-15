@@ -32,6 +32,7 @@ import NonogramParseCheck, { checkMarks } from "../components/NonogramParseCheck
 import { NonogramCheck, asNonogramCanon, checkParsedNonogram } from "../utils/parsedNonogramRepair";
 import { NonogramCanon } from "../types/canon";
 import BatchUploadForm from "../components/BatchUploadForm";
+import SealedTag from "../components/SealedTag";
 import OverrideGateButton from "../components/OverrideGateButton";
 import { extractBase64 } from "../utils/image";
 import { normalizeTitles, patternError, suggestPattern, TitleChange } from "../utils/titleNormalize";
@@ -918,7 +919,7 @@ function QuestionForm({
           <select style={inputStyle} value={srcCollection} onChange={(e) => setSrcCollection(e.target.value)}>
             <option value="">— None —</option>
             {collections.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+              <option key={c.id} value={c.id}>{c.name}{c.sealed ? " (sealed)" : ""}</option>
             ))}
           </select>
         </div>
@@ -1138,7 +1139,7 @@ function PuzzleEditRow({
                 <select style={{ ...inputStyle, width: 200 }} value={srcCollection} onChange={(e) => setSrcCollection(e.target.value)}>
                   <option value="">— None —</option>
                   {moveTargets!.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.id} value={c.id}>{c.name}{c.sealed ? " (sealed)" : ""}</option>
                   ))}
                 </select>
               </div>
@@ -1488,7 +1489,7 @@ function BulkActionsBar({
           <option value="">Move to…</option>
           {canMoveToNone && <option value="none">— No collection —</option>}
           {moveTargets.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>{c.name}{c.sealed ? " (sealed)" : ""}</option>
           ))}
         </select>
         <button
@@ -1789,7 +1790,7 @@ function CollectionBrowser({
                 onClick={() => handleExpand(c.id)}
                 style={{ cursor: "pointer", borderBottom: "1px solid #eee", background: expandedId === c.id ? "#f0f7ff" : undefined }}
               >
-                <td style={{ padding: "0.5rem" }}>{c.name}</td>
+                <td style={{ padding: "0.5rem" }}>{c.name}{c.sealed && <SealedTag />}</td>
                 <td style={{ padding: "0.5rem" }}>{c.publisher || "—"}</td>
                 <td style={{ padding: "0.5rem" }}>{c.publishAt || "—"}</td>
               </tr>

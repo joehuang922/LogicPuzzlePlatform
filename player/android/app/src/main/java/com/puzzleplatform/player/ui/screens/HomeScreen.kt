@@ -244,6 +244,7 @@ fun HomeScreen(
                                         TypeGroupHeader(
                                             group = g,
                                             open = groupOpen,
+                                            sealed = state.collections.any { it.sealed && it.name == g.collectionName },
                                             solved = g.puzzles.count { it.id in state.typeSolvedIds },
                                             started = g.puzzles.any { it.id in state.typeSolvedIds || it.id in state.typeAttemptedIds },
                                             onToggle = {
@@ -392,11 +393,12 @@ private fun TypeRow(
     }
 }
 
-/** A collection's header inside an expanded type: fold arrow, name, completion pill. */
+/** A collection's header inside an expanded type: fold arrow, name, sealed and completion pills. */
 @Composable
 private fun TypeGroupHeader(
     group: TypeCollectionGroup,
     open: Boolean,
+    sealed: Boolean,
     solved: Int,
     started: Boolean,
     onToggle: () -> Unit,
@@ -421,6 +423,10 @@ private fun TypeGroupHeader(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f, fill = false),
         )
+        if (sealed) {
+            Spacer(Modifier.width(8.dp))
+            SealedPill()
+        }
         Spacer(Modifier.width(8.dp))
         Text(
             "$label $solved/$total",
@@ -516,6 +522,7 @@ private fun CollectionRow(
             }
             Column(Modifier.weight(1f)) {
                 Text((if (expanded) "▾ " else "▸ ") + collection.name, fontWeight = FontWeight.Medium)
+                if (collection.sealed) SealedPill(Modifier.padding(vertical = 2.dp))
                 collection.publisher?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -542,7 +542,7 @@ export default function PuzzleEditorModal({
                 <select style={{ ...inputStyle, width: 200 }} value={srcCollection ?? ""} onChange={(e) => setSrcCollection(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— None —</option>
                   {collections.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.id} value={c.id}>{c.name}{c.sealed ? " (sealed)" : ""}</option>
                   ))}
                 </select>
               </div>

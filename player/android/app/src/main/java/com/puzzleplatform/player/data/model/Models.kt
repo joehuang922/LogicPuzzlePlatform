@@ -69,10 +69,10 @@ data class Collection(
     val publishAt: String? = null,
     val coverSrc: String? = null,
     val puzzleCount: Int,
-    // Closed to new puzzles: left out of the admin create / move-to pickers. Network
-    // only; Room doesn't cache it (only the admin screens read it, always from the server).
+    // Closed to new puzzles: left out of the admin create / move-to pickers, and
+    // tagged "Sealed" wherever a collection is listed. Room caches it.
     val sealed: Boolean = false,
-    // Network only, like [sealed]; the admin screens read them from the server.
+    // Network only; the admin screens read them from the server.
     val publisherId: Int? = null,
     // The collection's own difficulty scale size; null inherits the publisher's.
     val difficultyScale: Int? = null,

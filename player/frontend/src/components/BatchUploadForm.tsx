@@ -618,7 +618,7 @@ export default function BatchUploadForm({
           <select style={inputStyle} value={srcCollection} onChange={(e) => setSrcCollection(e.target.value)}>
             <option value="">— None —</option>
             {collections.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+              <option key={c.id} value={c.id}>{c.name}{c.sealed ? " (sealed)" : ""}</option>
             ))}
           </select>
         </div>
