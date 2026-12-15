@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,11 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.puzzle.NonogramAuthoring
 import com.puzzleplatform.player.puzzle.NonogramDraft
+import com.puzzleplatform.player.puzzle.NonogramRepair.LineId
 import com.puzzleplatform.player.ui.board.NonogramBoard
 import com.puzzleplatform.player.ui.board.NonogramMode
 
@@ -33,12 +36,14 @@ import com.puzzleplatform.player.ui.board.NonogramMode
  * the clues drawn on the read-only player board (to compare with the photo above),
  * any problems the API would reject, then one text field per row and column clue
  * with a delete button (for a parser's phantom line) and an add button per side
- * (for a missed one). Every edit goes straight to [onChange].
+ * (for a missed one). Every edit goes straight to [onChange]. [lineMarks] tints a
+ * line's field (the parse check's fixed and suspect lines).
  */
 @Composable
 fun NonogramClueEditor(
     draft: NonogramDraft,
     onChange: ((NonogramDraft) -> NonogramDraft) -> Unit,
+    lineMarks: Map<LineId, Color> = emptyMap(),
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val rowSum = draft.rowClues.sumOf { it.sum() }
@@ -74,6 +79,7 @@ fun NonogramClueEditor(
                 clue = clue,
                 lineLength = draft.cols,
                 canDelete = draft.rows > 1,
+                mark = lineMarks[LineId(true, r)],
                 onClue = { v -> onChange { NonogramAuthoring.setRowClue(it, r, v) } },
                 onDelete = { onChange { NonogramAuthoring.removeRow(it, r) } },
             )
@@ -94,6 +100,7 @@ fun NonogramClueEditor(
                 clue = clue,
                 lineLength = draft.rows,
                 canDelete = draft.cols > 1,
+                mark = lineMarks[LineId(false, c)],
                 onClue = { v -> onChange { NonogramAuthoring.setColClue(it, c, v) } },
                 onDelete = { onChange { NonogramAuthoring.removeCol(it, c) } },
             )
@@ -116,6 +123,7 @@ private fun ClueField(
     clue: List<Int>,
     lineLength: Int,
     canDelete: Boolean,
+    mark: Color?,
     onClue: (List<Int>) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -139,6 +147,12 @@ private fun ClueField(
             { Text("Needs $needed cells, line has $lineLength") }
         } else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = if (mark != null) OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = mark,
+            focusedBorderColor = mark,
+            unfocusedLabelColor = mark,
+            focusedLabelColor = mark,
+        ) else OutlinedTextFieldDefaults.colors(),
         trailingIcon = {
             IconButton(onClick = onDelete, enabled = canDelete) {
                 Icon(Icons.Filled.Delete, contentDescription = "Delete ${label.lowercase()}")

@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +67,7 @@ import com.puzzleplatform.player.puzzle.AuthoringType
 import com.puzzleplatform.player.puzzle.BatchRules
 import com.puzzleplatform.player.puzzle.BoardDraft
 import com.puzzleplatform.player.puzzle.ItemStatus
+import com.puzzleplatform.player.puzzle.NonogramRepair
 import com.puzzleplatform.player.ui.DIFFICULTY_LABELS
 import com.puzzleplatform.player.ui.board.ZoomableImage
 
@@ -107,6 +110,9 @@ fun AdminQuestionScreen(
             hasFormatProblems = reviewItem.formatProblems(state.type).isNotEmpty(),
             onCreateAnyway = { vm.createAnyway(reviewItem.id) },
             overrideEnabled = !state.creating,
+            onUndoNonogramFix = { vm.undoNonogramFix(reviewItem.id, it) },
+            onApplyNonogramFix = { vm.applyNonogramFix(reviewItem.id, it) },
+            onRecheckNonogram = { vm.recheckNonogram(reviewItem.id) },
         )
         return
     }
@@ -522,7 +528,9 @@ private fun BatchTile(type: AuthoringType, item: BatchItem, defaultDifficulty: I
                     modifier = Modifier.size(120.dp),
                 )
             }
-            if (item.status == ItemStatus.PARSING || item.status == ItemStatus.CREATING) {
+            if (item.status == ItemStatus.PARSING || item.status == ItemStatus.CREATING ||
+                item.nonogramCheck is NonogramRepair.Check.Running
+            ) {
                 CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
             }
             StatusBadge(
@@ -569,10 +577,17 @@ private fun StatusBadge(item: BatchItem, modifier: Modifier = Modifier) {
     val (label, color) = when (item.status) {
         ItemStatus.CREATED -> "✓" to MaterialTheme.colorScheme.primary
         ItemStatus.PARSE_FAILED, ItemStatus.CREATE_FAILED -> "!" to MaterialTheme.colorScheme.error
-        ItemStatus.PARSED -> "ready" to MaterialTheme.colorScheme.secondary
+        ItemStatus.PARSED -> when (item.nonogramCheck) {
+            is NonogramRepair.Check.Running -> "checking" to MaterialTheme.colorScheme.secondary
+            is NonogramRepair.Check.Fixed -> "fixed" to CHECK_FIXED_COLOR
+            is NonogramRepair.Check.Stuck -> "check" to CHECK_SUSPECT_COLOR
+            else -> "ready" to MaterialTheme.colorScheme.secondary
+        }
         else -> return
     }
-    Surface(color = color, shape = RoundedCornerShape(50), modifier = modifier) {
+    // The check's own colors aren't theme roles: white text on them.
+    val onColor = if (color == CHECK_FIXED_COLOR || color == CHECK_SUSPECT_COLOR) Color.White else contentColorFor(color)
+    Surface(color = color, contentColor = onColor, shape = RoundedCornerShape(50), modifier = modifier) {
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
@@ -644,6 +659,9 @@ private fun ReviewScreen(
     hasFormatProblems: Boolean,
     onCreateAnyway: () -> Unit,
     overrideEnabled: Boolean,
+    onUndoNonogramFix: (NonogramRepair.Fix) -> Unit,
+    onApplyNonogramFix: (NonogramRepair.Fix) -> Unit,
+    onRecheckNonogram: () -> Unit,
 ) {
     // System back closes the review rather than leaving the authoring screen.
     BackHandler(onBack = onDone)
@@ -913,12 +931,22 @@ private fun ReviewScreen(
                 )
             }
 
+            if (type == AuthoringType.NONOGRAM && item.createdId == null) {
+                NonogramParseCheckPanel(
+                    check = item.nonogramCheck,
+                    onUndo = onUndoNonogramFix,
+                    onApply = onApplyNonogramFix,
+                    onRecheck = onRecheckNonogram,
+                )
+            }
+
             BoardDraftEditor(
                 type = type,
                 board = item.board,
                 selectedCell = selectedCell,
                 onSelectCell = onSelectCell,
                 onChange = onEditBoard,
+                nonogramMarks = nonogramCheckMarks(item.nonogramCheck),
             )
 
             item.error?.let {
@@ -1107,7 +1135,12 @@ private fun tileCaption(item: BatchItem): String {
     return when (item.status) {
         ItemStatus.PENDING -> "Not parsed"
         ItemStatus.PARSING -> "Parsing…"
-        ItemStatus.PARSED -> "Ready"
+        ItemStatus.PARSED -> when (val check = item.nonogramCheck) {
+            is NonogramRepair.Check.Running -> "Checking clues…"
+            is NonogramRepair.Check.Fixed -> "Auto-corrected ${check.fixes.size} line(s)"
+            is NonogramRepair.Check.Stuck -> "Clues contradict: review"
+            else -> "Ready"
+        }
         ItemStatus.PARSE_FAILED -> item.error?.let { "Parse failed: $it" } ?: "Parse failed"
         ItemStatus.CREATING -> "Creating…"
         ItemStatus.CREATED -> item.createdId?.let { "Created #$it" } ?: "Created"

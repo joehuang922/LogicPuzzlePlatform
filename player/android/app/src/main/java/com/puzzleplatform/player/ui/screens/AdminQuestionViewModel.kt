@@ -11,7 +11,12 @@ import com.puzzleplatform.player.puzzle.AuthoringType
 import com.puzzleplatform.player.puzzle.BatchRules
 import com.puzzleplatform.player.puzzle.BoardDraft
 import com.puzzleplatform.player.puzzle.ItemStatus
+import com.puzzleplatform.player.puzzle.NonogramRepair
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 /**
  * One tile in the batch: an image and everything derived from it. The parsed grid
@@ -43,6 +49,9 @@ data class BatchItem(
     // The admin overrode that timeout: the next create sends allowUnverified (skips the
     // solver gate). Cleared by a grid edit, so changed clues get checked again.
     val allowUnverified: Boolean = false,
+    // Nonogram: the parse self-check (misread clues found and fixed by line logic, see
+    // [NonogramRepair]). Fixes it found are already applied to [board].
+    val nonogramCheck: NonogramRepair.Check? = null,
 )
 
 /** What the type's misread check finds wrong with this tile's grid (see [BoardDraft.problems]). */
@@ -77,8 +86,10 @@ data class AdminQuestionUiState(
             it.status == ItemStatus.PARSED && it.createdId == null && it.problems(type).isNotEmpty()
         }
 
+    // Not while the nonogram check runs: it may be about to fix a misread clue.
     fun isEligible(item: BatchItem): Boolean =
-        BatchRules.isEligibleToCreate(item.status, item.createdId, item.problems(type).isNotEmpty())
+        BatchRules.isEligibleToCreate(item.status, item.createdId, item.problems(type).isNotEmpty()) &&
+            item.nonogramCheck !is NonogramRepair.Check.Running
 
     fun canCreateAnyway(item: BatchItem): Boolean = BatchRules.canCreateAnyway(
         item.status,
@@ -123,6 +134,7 @@ class AdminQuestionViewModel(
 
     /** A fresh pick resets the whole batch (ids are index-based and stable per pick). */
     fun setImages(uris: List<Uri>) {
+        cancelChecks()
         val items = uris.mapIndexed { index, uri -> BatchItem(id = "item-$index", uri = uri) }
         _state.update {
             it.copy(items = items, reviewItemId = null, selectedCell = null)
@@ -136,6 +148,7 @@ class AdminQuestionViewModel(
     fun setType(type: AuthoringType) {
         val s = _state.value
         if (type == s.type || s.parsing || s.creating) return
+        cancelChecks()
         _state.update {
             it.copy(
                 type = type,
@@ -194,8 +207,10 @@ class AdminQuestionViewModel(
                     author = it.author.ifBlank { res.metadata?.author.orEmpty() },
                     // Unread (null) keeps inheriting the batch default.
                     difficulty = it.difficulty ?: res.metadata?.difficulty?.takeIf { d -> d in 1..5 },
+                    nonogramCheck = null,
                 )
             }
+            if (type == AuthoringType.NONOGRAM) startNonogramCheck(id)
         } catch (e: Exception) {
             updateItem(id) { it.copy(status = ItemStatus.PARSE_FAILED, error = repo.serverMessage(e)) }
         }
@@ -211,8 +226,92 @@ class AdminQuestionViewModel(
      * Apply a grid edit (see the type's `*Authoring`) to tile [id], re-arming a
      * previously create-failed tile (see BatchRules.afterEdit).
      */
-    fun editBoard(id: String, transform: (BoardDraft) -> BoardDraft) =
+    fun editBoard(id: String, transform: (BoardDraft) -> BoardDraft) {
+        // An edit mid-check makes its findings stale: stop it.
+        if (_state.value.items.firstOrNull { it.id == id }?.nonogramCheck is NonogramRepair.Check.Running) {
+            checkJobs.remove(id)?.cancel()
+            updateItem(id) { it.copy(nonogramCheck = null) }
+        }
         editItem(id) { it.copy(board = transform(it.board)) }
+    }
+
+    // --- Nonogram parse self-check ---
+
+    private val checkJobs = mutableMapOf<String, Job>()
+
+    private fun cancelChecks() {
+        checkJobs.values.forEach { it.cancel() }
+        checkJobs.clear()
+    }
+
+    /**
+     * Run [NonogramRepair] on tile [id]'s clues off the main thread (a big board takes
+     * seconds on a phone) and apply what it settles on, unless the clues were edited
+     * or the puzzle created meanwhile.
+     */
+    private fun startNonogramCheck(id: String) {
+        val draft = _state.value.items.firstOrNull { it.id == id }?.board?.nonogram ?: return
+        checkJobs.remove(id)?.cancel()
+        updateItem(id) { it.copy(nonogramCheck = NonogramRepair.Check.Running()) }
+        checkJobs[id] = viewModelScope.launch {
+            val (fixed, check) = withContext(Dispatchers.Default) {
+                var lastProgress = 0L
+                try {
+                    NonogramRepair.check(
+                        draft,
+                        onProgress = { what ->
+                            val now = System.currentTimeMillis()
+                            if (now - lastProgress > PROGRESS_INTERVAL_MS) {
+                                lastProgress = now
+                                updateItem(id) {
+                                    if (it.nonogramCheck is NonogramRepair.Check.Running)
+                                        it.copy(nonogramCheck = NonogramRepair.Check.Running(what))
+                                    else it
+                                }
+                            }
+                        },
+                        checkCancelled = { ensureActive() },
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    draft to NonogramRepair.Check.Failed(e.message ?: e.toString())
+                }
+            }
+            updateItem(id) {
+                if (it.board.nonogram != draft || it.createdId != null) it.copy(nonogramCheck = null)
+                else it.copy(board = it.board.copy(nonogram = fixed), nonogramCheck = check)
+            }
+            checkJobs.remove(id)
+        }
+    }
+
+    /** Put back the line a check fix changed; drop the fix from the report. */
+    fun undoNonogramFix(id: String, fix: NonogramRepair.Fix) = editItem(id) { item ->
+        val check = item.nonogramCheck as? NonogramRepair.Check.Fixed
+        val rest = check?.fixes?.filterNot { it.id == fix.id }.orEmpty()
+        item.copy(
+            board = item.board.copy(nonogram = NonogramRepair.setLine(item.board.nonogram, fix.id, fix.from)),
+            nonogramCheck = if (check != null && rest.isNotEmpty()) check.copy(fixes = rest) else null,
+        )
+    }
+
+    /**
+     * Apply a candidate fix the check offered, then check again: it may be one half
+     * of a pair, and checking again finds the rest.
+     */
+    fun applyNonogramFix(id: String, fix: NonogramRepair.Fix) {
+        editItem(id) {
+            it.copy(
+                board = it.board.copy(nonogram = NonogramRepair.setLine(it.board.nonogram, fix.id, fix.to)),
+                nonogramCheck = null,
+            )
+        }
+        startNonogramCheck(id)
+    }
+
+    /** Check tile [id]'s clues again (after hand edits). */
+    fun recheckNonogram(id: String) = startNonogramCheck(id)
 
     private fun editItem(id: String, transform: (BatchItem) -> BatchItem) {
         updateItem(id) {
@@ -229,12 +328,15 @@ class AdminQuestionViewModel(
     fun setItemDifficulty(id: String, v: Int?) = updateItem(id) { it.copy(difficulty = v) }
 
     /** Drop a tile from the batch entirely. Closes the review if it was the open one. */
-    fun removeItem(id: String) = _state.update { s ->
-        s.copy(
-            items = s.items.filterNot { it.id == id },
-            reviewItemId = if (s.reviewItemId == id) null else s.reviewItemId,
-            selectedCell = if (s.reviewItemId == id) null else s.selectedCell,
-        )
+    fun removeItem(id: String) {
+        checkJobs.remove(id)?.cancel()
+        _state.update { s ->
+            s.copy(
+                items = s.items.filterNot { it.id == id },
+                reviewItemId = if (s.reviewItemId == id) null else s.reviewItemId,
+                selectedCell = if (s.reviewItemId == id) null else s.selectedCell,
+            )
+        }
     }
 
     // --- Shared metadata ---
@@ -338,5 +440,8 @@ class AdminQuestionViewModel(
     private companion object {
         /** Max concurrent parser calls — a cold parse is slow, so cap the fan-out. */
         const val PARSE_CONCURRENCY = 3
+
+        /** Least time between progress updates of a running nonogram check. */
+        const val PROGRESS_INTERVAL_MS = 300L
     }
 }

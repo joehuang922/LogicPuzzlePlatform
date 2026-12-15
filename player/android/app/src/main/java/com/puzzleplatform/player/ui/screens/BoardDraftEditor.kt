@@ -2,11 +2,13 @@ package com.puzzleplatform.player.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.puzzleplatform.player.puzzle.AuthoringType
 import com.puzzleplatform.player.puzzle.MajorityYajilixAuthoring
 import com.puzzleplatform.player.puzzle.AkariAuthoring
 import com.puzzleplatform.player.puzzle.BoardDraft
+import com.puzzleplatform.player.puzzle.NonogramRepair
 import com.puzzleplatform.player.puzzle.CornerChainAuthoring
 import com.puzzleplatform.player.puzzle.FillominoAuthoring
 import com.puzzleplatform.player.puzzle.PerfectLRingAuthoring
@@ -106,6 +108,8 @@ fun BoardDraftEditor(
     selectedCell: String?,
     onSelectCell: (String?) -> Unit,
     onChange: ((BoardDraft) -> BoardDraft) -> Unit,
+    // Nonogram: lines to tint (see nonogramCheckMarks).
+    nonogramMarks: Map<NonogramRepair.LineId, Color> = emptyMap(),
 ) {
     when (type) {
         AuthoringType.SUDOKU -> {
@@ -138,6 +142,7 @@ fun BoardDraftEditor(
         AuthoringType.NONOGRAM -> NonogramClueEditor(
             draft = board.nonogram,
             onChange = { t -> onChange { it.copy(nonogram = t(it.nonogram)) } },
+            lineMarks = nonogramMarks,
         )
         AuthoringType.KAKURO -> KakuroCellEditor(
             draft = board.kakuro,
