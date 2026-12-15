@@ -6,6 +6,8 @@ import RadialInput from "./RadialInput";
 import { nextPlacement, cellLabel, zigzagRooms } from "@puzzle/solver";
 import { conflictCells as findConflicts, peerMap as buildPeerMap } from "./sudokuRules";
 import { useTypedNumber } from "../hooks/useTypedNumber";
+import { brokenCages, framedCageList } from "./framedSudokuRules";
+import FramedCageLayer, { sumFont } from "./FramedCageLayer";
 
 interface SudokuBoardProps {
   hints: number[][];
@@ -19,6 +21,10 @@ interface SudokuBoardProps {
   // Diagonal sudoku (type 63): a 9x9 whose two main diagonals are units too, drawn as
   // dotted lines corner to corner.
   diagonals?: boolean;
+  // Framed sudoku (type 65): sum cages on the standard 9x9, outlined by dashed lines
+  // inset in their cells, each sum on its cage's first cell. edges are the cage walls
+  // (same layout as zigzag's room walls); sums[r][c] > 0 is a cage sum.
+  cages?: { sums: number[][]; edges: { h: number[][]; v: number[][] } };
   initialUserValues?: Record<string, number>;
   // Pencil-mark candidates keyed by "col,row"; each an ascending digit list.
   initialNotes?: Record<string, number[]>;
@@ -54,7 +60,7 @@ function notesFromInitial(initial: Record<string, number[]> | undefined, max: nu
   return map;
 }
 
-export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
+export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, cages, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
   const isMobile = useIsMobile();
   const n = roomWidth * roomHeight;
   const rooms = useMemo(() => (edges ? zigzagRooms(edges) : undefined), [edges]);
@@ -96,6 +102,13 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
   }, [hints]);
 
   const peerMap = useMemo(() => buildPeerMap(dims), [dims]);
+  const cageList = useMemo(() => (cages ? framedCageList(cages) : undefined), [cages]);
+  // Framed sudoku: each cell's cage, and the cells that carry a sum.
+  const cageOf = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const cage of cageList ?? []) for (const key of cage.cells) map.set(key, cage.cells);
+    return map;
+  }, [cageList]);
 
   const conflictCells = useMemo(() => {
     const fullGrid: number[][] = Array.from({ length: n }, (_, row) =>
@@ -105,8 +118,17 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
         return userValues[`${col},${row}`] ?? 0;
       })
     );
-    return findConflicts(dims, fullGrid);
-  }, [dims, n, hints, userValues]);
+    const found = findConflicts(dims, fullGrid);
+    if (cageList) for (const key of brokenCages(cageList, fullGrid).cells) found.add(key);
+    return found;
+  }, [dims, n, hints, userValues, cageList]);
+
+  // Framed sudoku: the cages whose sum the board already breaks, by their head cell.
+  const brokenHeads = useMemo(() => {
+    if (!cageList) return new Set<string>();
+    const grid = hints.map((row, r) => row.map((v, c) => (v > 0 ? v : userValues[`${c},${r}`] ?? 0)));
+    return brokenCages(cageList, grid).heads;
+  }, [cageList, hints, userValues]);
 
   const completedRef = useRef(false);
 
@@ -123,8 +145,10 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
   const highlightSource = activeCell ?? hoveredCell;
   const highlightedCells = useMemo(() => {
     if (!highlightSource) return new Set<string>();
-    return peerMap.get(highlightSource) ?? new Set<string>();
-  }, [highlightSource, peerMap]);
+    const peers = new Set(peerMap.get(highlightSource) ?? []);
+    for (const key of cageOf.get(highlightSource) ?? []) if (key !== highlightSource) peers.add(key);
+    return peers;
+  }, [highlightSource, peerMap, cageOf]);
 
   // --- Hint affordance (docs/auto-solve, Phase 4) -------------------------------
   // Runs the client-side solver on the committed board to find the next cell whose
@@ -139,7 +163,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
       setHint({ kind: "message", text: "Fix the conflicting cells first — hints assume your entries are correct." });
       return;
     }
-    const step = edges
+    const step = cages
+      ? nextPlacement(65, { hints, sums: cages.sums, edges: cages.edges }, userValues)
+      : edges
       ? nextPlacement(52, { hints, edges }, userValues)
       : diagonals
       ? nextPlacement(63, { hints }, userValues)
@@ -150,7 +176,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     }
     const complete = hints.every((row, r) => row.every((v, c) => v > 0 || (userValues[`${c},${r}`] ?? 0) > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflictCells, hints, edges, diagonals, roomWidth, roomHeight, userValues]);
+  }, [conflictCells, hints, cages, edges, diagonals, roomWidth, roomHeight, userValues]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -442,6 +468,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
           {/* Grid lines */}
           {gridLines}
 
+          {/* Framed sudoku: dashed cage outlines and their sums */}
+          {cages && <FramedCageLayer cell={CELL_SIZE} sums={cages.sums} cageOf={cageOf} brokenHeads={liveValidate ? brokenHeads : undefined} />}
+
           {/* Hint values */}
           {hints.map((row, rowIdx) =>
             row.map((val, colIdx) => {
@@ -494,11 +523,15 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
             const [col, row] = key.split(",").map(Number);
             if (hintCells.has(key) || (userValues[key] ?? 0) > 0) return null;
             const slotW = CELL_SIZE / roomWidth;
-            const slotH = CELL_SIZE / roomHeight;
+            // Framed sudoku: a cage sum holds the top-left corner, so notes take the band
+            // below it.
+            const [nc, nr] = key.split(",").map(Number);
+            const top = (cages?.sums[nr]?.[nc] ?? 0) > 0 ? sumFont(CELL_SIZE) + 2 : 0;
+            const slotH = (CELL_SIZE - top) / roomHeight;
             return Array.from(set).map((digit) => {
               const sub = digit - 1;
               const sx = col * CELL_SIZE + ((sub % roomWidth) + 0.5) * slotW;
-              const sy = row * CELL_SIZE + (Math.floor(sub / roomWidth) + 0.5) * slotH;
+              const sy = row * CELL_SIZE + top + (Math.floor(sub / roomWidth) + 0.5) * slotH;
               return (
                 <text
                   key={`note-${key}-${digit}`}
@@ -596,3 +629,4 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     </div>
   );
 }
+

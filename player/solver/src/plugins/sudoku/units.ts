@@ -40,6 +40,23 @@ export interface Geometry {
   apart?: [number, number][];
   /** Per cell, its pair relations (signs, joints, apart pairs) with the cell across. */
   relations?: Relation[][];
+  /**
+   * Cages (framed sudoku): groups of cells whose digits add up to `sum`. Set with
+   * {@link withCages}, together with {@link cellCage}.
+   */
+  cages?: Cage[];
+  /** Per cell, the index of its cage in {@link cages}, or -1. */
+  cellCage?: number[];
+}
+
+/**
+ * A sum cage: its cells (ascending ids) and their total. Digits may repeat inside a cage
+ * unless two of its cells share a unit; `peer[i][j]` says cells i and j do.
+ */
+export interface Cage {
+  cells: number[];
+  sum: number;
+  peer: boolean[][];
 }
 
 /**
@@ -83,6 +100,58 @@ export function withJoints(geo: Geometry, joints: [number, number][], apart: [nu
     ...apart.map(([a, b]): [number, number, RelationKind, RelationKind] => [a, b, "apart", "apart"]),
   ]);
   return { ...geo, joints, apart, relations };
+}
+
+/** `geo` with sum cages: each `[cells, sum]` says the cells' digits add up to `sum`. */
+export function withCages(geo: Geometry, cages: { cells: number[]; sum: number }[]): Geometry {
+  const cellCage = new Array<number>(geo.size).fill(-1);
+  const peerSets = geo.peers.map((p) => new Set(p));
+  const full: Cage[] = cages.map(({ cells, sum }, k) => {
+    const sorted = cells.slice().sort((a, b) => a - b);
+    for (const id of sorted) cellCage[id] = k;
+    return { cells: sorted, sum, peer: sorted.map((a) => sorted.map((b) => a !== b && peerSets[a].has(b))) };
+  });
+  return { ...geo, cages: full, cellCage };
+}
+
+/**
+ * The digits each cage cell can still take in some completion of the cage: per cell, a
+ * mask (bit v = digit v) of the digits used by any assignment from `dom` (each cell's
+ * candidate mask) that adds up to the sum, with different digits in cells that share a
+ * unit. Null when no assignment fits.
+ */
+export function cageSupport(cage: Cage, dom: number[]): number[] | null {
+  const k = cage.cells.length;
+  const masks = cage.cells.map((id) => dom[id]);
+  const chosen = new Array<number>(k).fill(0);
+  // Fill the cells other than `fixed` in order; true once one assignment fits.
+  const fill = (fixed: number, i: number, left: number): boolean => {
+    if (i === fixed) return fill(fixed, i + 1, left);
+    if (i === k) return left === 0;
+    for (let m = masks[i]; m !== 0; m &= m - 1) {
+      const w = 31 - Math.clz32(m & -m);
+      if (w > left) break;
+      let clash = false;
+      for (let j = 0; j < k && !clash; j++) {
+        if ((j < i || j === fixed) && j !== i && chosen[j] === w && cage.peer[i][j]) clash = true;
+      }
+      if (clash) continue;
+      chosen[i] = w;
+      if (fill(fixed, i + 1, left - w)) return true;
+    }
+    return false;
+  };
+  const support = new Array<number>(k).fill(0);
+  for (let i = 0; i < k; i++) {
+    for (let m = masks[i]; m !== 0; m &= m - 1) {
+      const v = 31 - Math.clz32(m & -m);
+      chosen.fill(0);
+      chosen[i] = v;
+      if (fill(i, 0, cage.sum - v)) support[i] |= 1 << v;
+    }
+    if (support[i] === 0) return null;
+  }
+  return support;
 }
 
 /** Does digit `v` in a cell fit digit `w` across a relation of `kind`? */
@@ -172,6 +241,19 @@ export class UnitBoard {
       }
       return legal;
     });
+    // Cages: keep only digits that some completion of the cage uses (the filled cells
+    // count as fixed digits).
+    for (const cage of geo.cages ?? []) {
+      const dom: number[] = [];
+      for (const id of cage.cells) {
+        dom[id] = values[id] !== 0 ? 1 << values[id] : candidates[id].reduce((m, d) => m | (1 << d), 0);
+      }
+      const support = cageSupport(cage, dom);
+      if (!support) continue; // a broken cage: the board already conflicts
+      cage.cells.forEach((id, i) => {
+        if (values[id] === 0) candidates[id] = candidates[id].filter((d) => support[i] & (1 << d));
+      });
+    }
     return new UnitBoard(geo, values, candidates);
   }
 

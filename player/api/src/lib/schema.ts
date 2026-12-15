@@ -54,6 +54,7 @@ import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
+import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import diagonalSudokuSchema from "../../../../schemas/canon/diagonal-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
@@ -132,6 +133,7 @@ const validators: Record<number, ValidateFunction> = {
   62: ajv.compile(blockKakuroSchema),
   63: ajv.compile(diagonalSudokuSchema),
   64: ajv.compile(jointSudokuSchema),
+  65: ajv.compile(framedSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -550,6 +552,11 @@ const semanticChecks: Record<number, (data: any) => void> = {
     checkUnequalSudoku(data),
   // Joint sudoku: an N x N board (4..9), joint grids N x N-1 and N-1 x N, digits 1..N.
   64: (data: { hints: number[][]; right: number[][]; down: number[][] }) => checkJointSudoku(data),
+  // Framed sudoku: cage walls close cages, and every cage holds exactly one sum, on its
+  // first cell in reading order. Mirrors framedSudokuFormatProblems in
+  // frontend/src/components/framedSudokuRules.ts.
+  65: (data: { hints: number[][]; sums: number[][]; edges: { h: number[][]; v: number[][] } }) =>
+    checkFramedSudoku(data),
   // Chain sudoku: shapes, digits 1..N and the chain format rules.
   53: (data: { hints: number[][]; links: { h: number[][]; v: number[][]; dr: number[][]; dl: number[][] } }) =>
     checkChainSudoku(data),
@@ -1178,6 +1185,30 @@ function checkTilePaint(data: TilePaintCanonData): void {
 }
 
 /** Room id of every cell: cells joined across edges without a wall (h / v as in checkRoomWalls). */
+function checkFramedSudoku(data: { sums: number[][]; edges: { h: number[][]; v: number[][] } }): void {
+  const { h, v } = data.edges;
+  checkRoomWalls("framed sudoku", 9, 9, h, v);
+  const cage = roomIds(9, 9, h, v);
+  const first = new Map<number, [number, number]>();
+  const sums = new Map<number, number>();
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const id = cage[r][c];
+      if (!first.has(id)) first.set(id, [r, c]);
+      if (data.sums[r][c] > 0) sums.set(id, (sums.get(id) ?? 0) + 1);
+    }
+  }
+  for (const [id, [r, c]] of first) {
+    const at = `R${r + 1}C${c + 1}`;
+    const count = sums.get(id) ?? 0;
+    if (count === 0) throw new Error(`Invalid framed sudoku: the cage at ${at} has no sum`);
+    if (count > 1) throw new Error(`Invalid framed sudoku: the cage at ${at} has ${count} sums`);
+    if (data.sums[r][c] === 0) {
+      throw new Error(`Invalid framed sudoku: the cage at ${at} must carry its sum on its first cell (${at})`);
+    }
+  }
+}
+
 function roomIds(rows: number, cols: number, h: number[][], v: number[][]): number[][] {
   const room = Array.from({ length: rows }, () => Array<number>(cols).fill(-1));
   let next = 0;

@@ -140,6 +140,7 @@ enum class AuthoringType(
     HALF_FULL_PAINT("Half-Full Paint", "半全ペイント", HalfFullPaintAuthoring.PUZZLE_TYPE),
     CHAIN_BLOCK("Chain Block", "チェンブロ", ChainBlockAuthoring.PUZZLE_TYPE),
     ZIGZAG_SUDOKU("Zigzag Sudoku", "ジグザグ数独", ZigzagSudokuAuthoring.PUZZLE_TYPE),
+    FRAMED_SUDOKU("Framed Sudoku", "フレーム数独", FramedSudokuAuthoring.PUZZLE_TYPE),
     CHAIN_SUDOKU("Chain Sudoku", "数鎖数独", ChainSudokuAuthoring.PUZZLE_TYPE),
     BLOCK_KAKURO("Block Kakuro", "ブロック足し算クロス", BlockKakuroAuthoring.PUZZLE_TYPE),
     DIAGONAL_SUDOKU("Diagonal Sudoku", "対角線数独", DiagonalSudokuAuthoring.PUZZLE_TYPE),

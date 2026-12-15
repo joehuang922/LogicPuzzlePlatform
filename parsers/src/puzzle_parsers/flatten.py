@@ -107,6 +107,21 @@ _BETTER_SEEN = 0.15
 # the _BEND_NEIGHBOURS lines on each side.
 _BEND_OUTLIER_CELLS = 0.15
 _BEND_NEIGHBOURS = 3
+# A strip's runs within half a cell of each other are one line, but a chain of
+# them wider than this (in cells) may hold two lines: framed sudoku's dashed
+# cage outlines, inset 0.1 cell, chained two rulings a cell apart into one...
+_CHAIN_SPAN_CELLS = 0.6
+# ... when the strongest runs on the two sides of its widest gap are at least
+# this far apart (in cells).
+_CHAIN_LINE_GAP_CELLS = 0.8
+# A line with several runs takes the one nearest a cell from its neighbours,
+# unless the two neighbours ask for places further apart than this (in cells):
+# then one of them is not a ruling (print below the board) and the strongest
+# run stands.
+_WANT_SPREAD_CELLS = 0.25
+# How near two cells from the next line an outer group's strongest run must be
+# to stand as a line of its own (in cells).
+_TWO_OUT_CELLS = 0.15
 
 
 def flatten_board(
@@ -348,16 +363,31 @@ def _strip_positions(prof: NDArray, pitch: float) -> list[float]:
             groups[-1].append(r)
         else:
             groups.append([r])
+    groups = [part for g in groups for part in _split_chain(g, pitch)]
     lines = [max(g, key=lambda q: q[1])[0] for g in groups]
     for i, g in enumerate(groups):
         if len(g) < 2:
             continue
         want = []
-        if i > 0 and lines[i] - lines[i - 1] < 1.6 * pitch:
+        # For the first and last line the neighbour's distance counts from the
+        # group's nearest run: print beyond the board (a header bar) can
+        # out-ink the border and sit over 1.6 cells from the next ruling,
+        # while the border is a cell away. Not when the strongest run is two
+        # cells out: that is a line of its own (the border, chained to the
+        # ruling inside it).
+        def two_out(nb: float) -> bool:
+            return abs(abs(lines[i] - nb) - 2 * pitch) < _TWO_OUT_CELLS * pitch
+
+        near_prev, near_next = lines[i], lines[i]
+        if i == len(lines) - 1 and i > 0 and not two_out(lines[i - 1]):
+            near_prev = g[0][0]
+        if i == 0 and len(lines) > 1 and not two_out(lines[1]):
+            near_next = g[-1][0]
+        if i > 0 and near_prev - lines[i - 1] < 1.6 * pitch:
             want.append(lines[i - 1] + pitch)
-        if i + 1 < len(lines) and lines[i + 1] - lines[i] < 1.6 * pitch:
+        if i + 1 < len(lines) and lines[i + 1] - near_next < 1.6 * pitch:
             want.append(lines[i + 1] - pitch)
-        if want:
+        if want and max(want) - min(want) <= _WANT_SPREAD_CELLS * pitch:
             # Only a run with real ink can stand in: a page edge out-inks the
             # frame, but a speck a tenth of the border's ink is not a line.
             strong = max(q[1] for q in g)
@@ -365,6 +395,25 @@ def _strip_positions(prof: NDArray, pitch: float) -> list[float]:
             target = float(np.mean(want))
             lines[i] = min(cands, key=lambda q: abs(q[0] - target))[0]
     return lines
+
+
+def _split_chain(group: list[tuple[float, float]], pitch: float) -> list[list[tuple[float, float]]]:
+    """Split a group of runs that spans more than ``_CHAIN_SPAN_CELLS`` at its widest gap.
+
+    Runs join a group one after another, so dashes beside a line (a cage's
+    inset outline) can chain two lines a cell apart into one group.
+    """
+    if len(group) < 2 or group[-1][0] - group[0][0] <= _CHAIN_SPAN_CELLS * pitch:
+        return [group]
+    cut = 1 + int(np.argmax(np.diff([q[0] for q in group])))
+    left, right = group[:cut], group[cut:]
+    # Only two rulings: each half's strongest run about a cell from the other's
+    # (a dotted diagonal or a glyph chains runs closer than that).
+    a = max(left, key=lambda q: q[1])[0]
+    b = max(right, key=lambda q: q[1])[0]
+    if b - a < _CHAIN_LINE_GAP_CELLS * pitch:
+        return [group]
+    return _split_chain(left, pitch) + _split_chain(right, pitch)
 
 
 def _trace_lines(

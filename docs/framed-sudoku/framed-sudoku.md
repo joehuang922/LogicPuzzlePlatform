@@ -107,8 +107,9 @@ Boards 2-7 are `framed-sudoku-board-{2..7}.canon.json`, each with a hand-checked
   board's edge on the right, the next question's header below).
 - [framed-sudoku-board-4.jpg](framed-sudoku-board-4.jpg) — Question 185 (a neighbouring
   board's edge on the left, a striped banner above).
-- [framed-sudoku-board-5.jpg](framed-sudoku-board-5.jpg) — Question 189 (the page curves:
-  the bottom rows bend, so a plain four-corner warp misplaces the bottom-left cage walls).
+- [framed-sudoku-board-5.jpg](framed-sudoku-board-5.jpg) — Question 189 (a flat board
+  whose bottom-left cage outlines, beside page ink off the board's edge, once pulled the
+  shared flattening's line trace off the rulings and bent the warp; see Puzzle Parser).
 - [framed-sudoku-board-6.jpg](framed-sudoku-board-6.jpg) — Question 188 (the previous
   board's last rows at the top, a neighbouring board's edge on the right).
 - [framed-sudoku-board-7.jpg](framed-sudoku-board-7.jpg) — Question 187 (the previous
@@ -228,14 +229,30 @@ by hints alone.
   with two or more sums; a sum not on its cage's first cell (reading order).
 - Misread warnings (overridable): givens that repeat in a row, column or box; a sum
   its cage can't reach (below k or above 9k for k cells); givens in a cage that exceed its sum, or a
-  cage full of givens that misses it; no givens and no cages.
+  cage full of givens that misses it; the sums of a fully summed board not adding up to
+  405 (nine rows of 1-9, so any single misread sum shows); no givens and no cages.
 - The JSON is the source of truth; when it doesn't parse, the editor shows a JSON
   textarea to fix it.
 
 ## Puzzle Parser
 
 - Solid grid lines: `grid_utils.rectify_board` (flattened as every parser), then
-  `find_grid_lines` for the 10x10 lines; the board must be 9x9.
+  `find_grid_lines` for the 10x10 lines; the board must be 9x9. The dashed outlines sit
+  0.1 cell beside the thin rulings, and on board 5 the shared `flatten.py` trace took
+  them (and print above and below the board) for rulings and bent a flat board; three
+  general fixes there: a chain of runs wider than 0.6 cell in one strip whose two
+  halves' strongest runs are a cell apart is split into two lines; a line only moves
+  toward a cell from its neighbours when both neighbours agree where; and for the first
+  and last line the distance to the neighbour that allows that move counts from the
+  group's nearest run (unless its strongest run is two cells out, a line of its own),
+  so a page header bar above the board that out-inks the border (board 7) no longer
+  becomes the top line and cuts the top row's sums off. That last fix also lets the
+  trace straighten diagonal sudoku board 3, which fell back to the plain warp before;
+  its last column comes out ~5% narrow, so that test's evenness bound went from 9% to
+  11%. The grid found by projection can
+  still sit a dash's width off a ruling, so each wall scan first re-finds the ruling
+  beside the side (the most inked row or column within 0.08 cell: a solid ruling is ink
+  almost all along, a dashed outline about half) and measures insets from it.
 - **Cage walls** are not thick borders, so this is not `classify_border_thickness`: each
   cage is outlined by a thin dashed line ~6% of a cell inside its cells. For each cell
   side, the parser scans strips parallel to the side at increasing inset (from the grid
@@ -245,17 +262,24 @@ by hints alone.
   top-left corner. An edge between two cells is a wall when the two facing sides
   together read as dashed. Next to a thick box line the dash sits close to the line, so
   transitions (not a dark-to-light valley) are what tell it apart.
-- **Givens**: large centred digits. `read_cells` on `crop_cell` crops with the cage sum's
-  top-left corner blanked to white (the sum would otherwise read into the given),
-  `allow_multi_digits=False`, `max_value=9`.
-- **Sums**: small digits in the top-left corner. `read_cells` on a top-left corner crop of
-  each cell (`crop_cell` of the corner box, the dashed outline blanked),
-  `allow_multi_digits=True`. Both go through EasyOCR (type id in `_OCR_TYPES`).
+- **Sums** (read first): small digits in the top-left corner, read only on each cage's
+  first cell in reading order (known from the walls; every other cell is left empty).
+  `read_cells` on a `crop_cell` corner crop (0.36 x 0.55 cell) with only the sum's ink
+  kept: the cell's top and left lines (straight ink spanning the crop along those
+  edges) go, the given beneath (bold strokes, about twice a sum's, entering from the
+  crop's right or bottom edge; the sum often touches its top) goes, and short or thin
+  ink (dashes, a line's rim) goes. `allow_multi_digits=True`.
+- **Givens**: large centred digits. `read_cells` on `crop_cell` crops with a read sum's
+  corner blanked to white, `allow_multi_digits=False`, `max_value=9`. Both go through
+  EasyOCR (type id in `_OCR_TYPES`).
+- Known misreads, pinned in the test: a sum printed against the thick border is clipped
+  by the warp (6 read as 5, 8 as 3), and a 19 whose 9 fuses with the given's
+  top bar reads 10. Each leaves the board's sums off 405, which the editor warns about.
 - Validates: 9x9 hints 0-9, 9x9 sums 0-405, `edges.h` 8x9 and `edges.v` 9x8 of 0/1. A
   misread wall or sum shows as a format problem in the editor; it is not a parse failure.
 - All seven samples pinned in `parsers/tests/test_framed_sudoku_parser.py` against
   `framed-sudoku-board-{1..7}.canon.json`, at full size and at the Android upload size
-  (2000px long side).
+  (2000px long side): walls exactly, givens exactly, sums but the known misreads.
 
 ## Android
 
@@ -267,7 +291,7 @@ by hints alone.
 - **Admin authoring**: authoring type `FRAMED_SUDOKU` (`FramedSudokuAuthoring`). A parsed
   photo becomes a draft reviewed in `FramedSudokuEditor` on the player board: mode chips
   *Digits* (tap a cell, pick from the digit bar) and *Cages* (tap near an edge to toggle
-  its wall; tap a cell's middle to select it and set its sum with a number field).
+  its wall; tap a cell's middle to select it and type its sum on the number pad).
   Format problems as the web editor (block creating); overridable warnings as the web
   editor. Mini board: dashed cages, sums and givens, framed red on problems.
 

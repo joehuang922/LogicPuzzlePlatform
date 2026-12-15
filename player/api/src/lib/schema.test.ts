@@ -364,3 +364,38 @@ describe("block kakuro canon (type 62)", () => {
     expect(() => validateCanon(62, { cells, blocks: [{ top: 1, left: 1, rows: 1, cols: 10, sum: 45 }] })).toThrow();
   });
 });
+
+describe("framed sudoku canon (type 65)", () => {
+  const framedSample = (i: number) =>
+    JSON.parse(
+      readFileSync(join(__dirname, `../../../../docs/framed-sudoku/framed-sudoku-board-${i}.canon.json`), "utf8")
+    );
+
+  it("accepts the seven samples", () => {
+    for (let i = 1; i <= 7; i++) expect(() => validateCanon(65, framedSample(i))).not.toThrow();
+  });
+
+  it("rejects a cage with no sum, two sums, or its sum off its first cell", () => {
+    const noSum = framedSample(1);
+    noSum.sums[0][0] = 0; // the 12-cage (0,0),(0,1)
+    expect(() => validateCanon(65, noSum)).toThrow(/cage at R1C1 has no sum/);
+    const twoSums = framedSample(1);
+    twoSums.sums[0][1] = 5;
+    expect(() => validateCanon(65, twoSums)).toThrow(/cage at R1C1 has 2 sums/);
+    const moved = framedSample(1);
+    moved.sums[0][1] = 12;
+    moved.sums[0][0] = 0;
+    expect(() => validateCanon(65, moved)).toThrow(/on its first cell \(R1C1\)/);
+  });
+
+  it("rejects a wall that doesn't close off a cage, and a wall split that leaves a cage unsummed", () => {
+    const open = { hints: zeros(9, 9), sums: zeros(9, 9), edges: { h: zeros(8, 9), v: zeros(9, 8) } };
+    open.sums[0][0] = 405; // one cage, the whole board
+    expect(() => validateCanon(65, open)).not.toThrow();
+    open.edges.v[0][0] = 1; // a lone wall inside it
+    expect(() => validateCanon(65, open)).toThrow(/wall at R1C1 doesn't close off a room/);
+    const split = framedSample(1);
+    split.edges.h[0][6] = 1; // splits the 11-cage (0,6),(1,6)
+    expect(() => validateCanon(65, split)).toThrow(/cage at R2C7 has no sum/);
+  });
+});

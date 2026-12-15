@@ -33,6 +33,7 @@ import { chocoBananaPlugin } from "./plugins/choco-banana";
 import { zigzagSudokuPlugin } from "./plugins/zigzag-sudoku";
 import { diagonalSudokuPlugin } from "./plugins/diagonal-sudoku";
 import { jointSudokuPlugin } from "./plugins/joint-sudoku";
+import { framedSudokuPlugin } from "./plugins/framed-sudoku";
 import { doubleChocoPlugin } from "./plugins/double-choco";
 import { chainSudokuPlugin } from "./plugins/chain-sudoku";
 
@@ -84,6 +85,7 @@ register(chocoBananaPlugin);
 register(zigzagSudokuPlugin);
 register(diagonalSudokuPlugin);
 register(jointSudokuPlugin);
+register(framedSudokuPlugin);
 register(doubleChocoPlugin);
 register(chainSudokuPlugin);
 

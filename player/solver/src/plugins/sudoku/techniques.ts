@@ -1,5 +1,5 @@
 import { Step, Technique } from "../../types";
-import { Geometry, UnitBoard, relationKeep } from "./units";
+import { Geometry, UnitBoard, cageSupport, relationKeep } from "./units";
 
 // The hint ladder, ordered easiest-first by depth, for any sudoku-family board (plain
 // sudoku, combo sudoku, unequal sudoku): it reads cells, units, peers and any
@@ -273,8 +273,9 @@ const isSingle = (mask: number) => mask !== 0 && (mask & (mask - 1)) === 0;
 /**
  * Fill in forced digits on bitmask domains until nothing changes: a solved cell's digit
  * leaves its peers (naked single), a digit with one place left in a unit goes there
- * (hidden single), and across a pair relation (an inequality sign, a joint, an unjoined
- * joint-sudoku pair) each cell's candidates bound the other's.
+ * (hidden single), across a pair relation (an inequality sign, a joint, an unjoined
+ * joint-sudoku pair) each cell's candidates bound the other's, and a sum cage (framed
+ * sudoku) keeps only digits some completion of its sum uses.
  * Worklist-driven from `changed`, so a trial on an already-closed board costs what it
  * changes (a 14-board combo has ~950 cells). Mutates `dom`; false on a contradiction (a
  * cell with no digit left, or a digit with no place left in a unit). Also the unequal
@@ -284,6 +285,9 @@ export function propagateSingles(geo: Geometry, dom: number[], changed: number[]
   const queue: number[] = [];
   const dirty = new Uint8Array(geo.units.length);
   const dirtyList: number[] = [];
+  const cages = geo.cages ?? [];
+  const dirtyCage = new Uint8Array(cages.length);
+  const dirtyCages: number[] = [];
   const touched = (id: number) => {
     queue.push(id);
     for (const u of geo.cellUnits[id]) {
@@ -291,6 +295,11 @@ export function propagateSingles(geo: Geometry, dom: number[], changed: number[]
         dirty[u] = 1;
         dirtyList.push(u);
       }
+    }
+    const k = geo.cellCage?.[id] ?? -1;
+    if (k >= 0 && !dirtyCage[k]) {
+      dirtyCage[k] = 1;
+      dirtyCages.push(k);
     }
   };
   for (const id of changed) touched(id);
@@ -314,6 +323,20 @@ export function propagateSingles(geo: Geometry, dom: number[], changed: number[]
           touched(p);
         }
       }
+    }
+    if (dirtyCages.length > 0) {
+      // A cage keeps only digits some completion of its sum uses.
+      const k = dirtyCages.pop()!;
+      dirtyCage[k] = 0;
+      const support = cageSupport(cages[k], dom);
+      if (!support) return false;
+      cages[k].cells.forEach((id, i) => {
+        if (dom[id] & ~support[i]) {
+          dom[id] &= support[i];
+          touched(id);
+        }
+      });
+      continue;
     }
     if (dirtyList.length === 0) return true;
     const u = dirtyList.pop()!;

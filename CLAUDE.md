@@ -53,7 +53,8 @@ This is a solo project. Do not create pull requests or feature branches.
   empty-cell test and glyph handling are shared. The only per-puzzle settings are
   the puzzle's clue rules: `allow_multi_digits` (`False` only where clues are
   single digits by rule: combo_sudoku, unequal_sudoku, zigzag_sudoku, diagonal_sudoku, joint_sudoku, akari, shakashaka,
-  slitherlink, hashi, minus_room, staring_arrows_2; plain sudoku only on a 9x9, multi-digit on 16x16 to 30x30),
+  slitherlink, hashi, minus_room, staring_arrows_2; plain sudoku only on a 9x9, multi-digit on 16x16 to 30x30;
+  framed_sudoku reads single-digit givens and multi-digit cage sums),
   `allow_zero` (0 is a clue), `max_value` and `allow_question` (a `?` is a clue,
   told by its shape; chain_block). Tune OCR in `cell_ocr.py` /
   `EasyOcrBackend` for everyone, not per parser. A parser whose digits are not dark

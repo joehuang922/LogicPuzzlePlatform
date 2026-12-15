@@ -482,6 +482,28 @@ export interface ChainSudokuAnswer {
   notes?: number[][][];
 }
 
+// Framed sudoku (type 65): a standard 9x9 sudoku with sum cages (frames) outlined by
+// dashed lines. Digits may repeat in a cage (no killer-sudoku rule); only its sum binds.
+export interface FramedSudokuCanon {
+  // 9x9, 0 = empty, 1-9 = given
+  hints: number[][];
+  // 9x9, 0 = none, otherwise the cage sum on the cage's first cell (reading order)
+  sums: number[][];
+  edges: {
+    // 8x9: h[r][c] = 1 is a cage wall between (r, c) and (r + 1, c)
+    h: number[][];
+    // 9x8: v[r][c] = 1 is a cage wall between (r, c) and (r, c + 1)
+    v: number[][];
+  };
+}
+
+export interface FramedSudokuAnswer {
+  // 9x9 committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // 9x9 pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}
+
 export interface ZigzagSudokuAnswer {
   // 9x9 committed answers (givens merged with the player's entries)
   hints: number[][];

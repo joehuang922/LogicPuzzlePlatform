@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
+import com.puzzleplatform.player.puzzle.FramedSudokuEngine
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
 import com.puzzleplatform.player.ui.theme.themed
@@ -50,6 +51,12 @@ private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
  *
  * Diagonal sudoku (type 63) passes [diagonals]: both main diagonals are units too
  * (peers, conflicts) and are drawn dotted grey corner to corner, under the grid.
+ *
+ * Framed sudoku (type 65) passes [frames]: the sum cages on the standard 9x9, outlined by
+ * dashed lines with each sum in its first cell's corner ([drawFramedCages]). A cage the
+ * entries already break (wrong total when full, overshot when not) puts its filled cells
+ * in conflict and reddens its sum; selecting a cell also highlights its cage. Notes in a
+ * cell carrying a sum sit below the sum.
  */
 @Composable
 fun SudokuBoard(
@@ -64,6 +71,7 @@ fun SudokuBoard(
     walls: ZigzagSudokuEngine.Walls? = null,
     onTapEdge: ((col: Float, row: Float) -> Unit)? = null,
     diagonals: Boolean = false,
+    frames: FramedSudokuEngine.Frames? = null,
 ) {
     val hints = remember(puzzle.id, puzzle.canonRepr) { SudokuEngine.parseHints(puzzle) }
     val dims = remember(puzzle.id) { SudokuEngine.dims(puzzle) }
@@ -73,7 +81,13 @@ fun SudokuBoard(
         !liveValidate -> emptySet()
         rooms != null -> ZigzagSudokuEngine.conflicts(ZigzagSudokuEngine.grid(hints, userValues), rooms)
         diagonals -> DiagonalSudokuEngine.conflicts(DiagonalSudokuEngine.grid(hints, userValues))
+        frames != null -> FramedSudokuEngine.conflicts(FramedSudokuEngine.grid(hints, userValues), frames.cages)
         else -> SudokuEngine.findConflicts(puzzle, userValues)
+    }
+    val brokenHeads = if (frames != null && liveValidate) {
+        FramedSudokuEngine.brokenCages(frames.cages, FramedSudokuEngine.grid(hints, userValues)).second
+    } else {
+        emptySet()
     }
 
     ZoomableBoard(
@@ -101,6 +115,12 @@ fun SudokuBoard(
             val (selCol, selRow) = key.split(",").map { it.toInt() }
             drawPeerHighlights(selCol, selRow, cell, dims, rooms)
             if (diagonals) drawDiagonalPeers(selCol, selRow, cell, n)
+            if (frames != null) {
+                val id = frames.cageId[selRow][selCol]
+                for (r in 0 until n) for (c in 0 until n) {
+                    if (frames.cageId[r][c] == id && (r != selRow || c != selCol)) drawCellFill(c, r, cell, PEER_FILL)
+                }
+            }
             drawCellFill(selCol, selRow, cell, SELECT_FILL)
         }
 
@@ -148,6 +168,8 @@ fun SudokuBoard(
             }
         }
 
+        if (frames != null) drawFramedCages(cell, frames.cageId, frames.sums, brokenHeads, frames.walls)
+
         // Values.
         val textSize = cell * 0.55f
         for (row in 0 until n) {
@@ -166,7 +188,8 @@ fun SudokuBoard(
                         // 9x9: 1 2 3 / 4 5 6 / 7 8 9; roomWidth x roomHeight above).
                         for (digit in 1..n) {
                             if (userValues["n:$key:$digit"] == 1) {
-                                drawNote(digit, col, row, cell, dims)
+                                val top = if ((frames?.sums?.getOrNull(row)?.getOrNull(col) ?: 0) > 0) framedSumFont(cell) + 2f else 0f
+                                drawNote(digit, col, row, cell, dims, top)
                             }
                         }
                         continue
@@ -190,9 +213,10 @@ private fun String.toColRow(): Pair<Int, Int>? {
 }
 
 /** Draw a single pencil-mark digit at its room-shaped sub-cell within cell (col,row). */
-private fun DrawScope.drawNote(digit: Int, col: Int, row: Int, cell: Float, dims: SudokuEngine.Dims) {
+private fun DrawScope.drawNote(digit: Int, col: Int, row: Int, cell: Float, dims: SudokuEngine.Dims, top: Float = 0f) {
+    // [top]: room kept clear at the cell's top (framed sudoku's sum); the marks fit below.
     val slotW = cell / dims.roomWidth
-    val slotH = cell / dims.roomHeight
+    val slotH = (cell - top) / dims.roomHeight
     val paint = android.graphics.Paint().apply {
         this.color = NOTE_COLOR.toArgb()
         this.textSize = minOf(slotH * 0.8f, slotW * if (digit > 9) 0.8f else 1.3f)
@@ -203,7 +227,7 @@ private fun DrawScope.drawNote(digit: Int, col: Int, row: Int, cell: Float, dims
     val sub = digit - 1
     val cx = col * cell + ((sub % dims.roomWidth) + 0.5f) * slotW
     val fm = paint.fontMetrics
-    val cy = row * cell + (sub / dims.roomWidth + 0.5f) * slotH - (fm.ascent + fm.descent) / 2
+    val cy = row * cell + top + (sub / dims.roomWidth + 0.5f) * slotH - (fm.ascent + fm.descent) / 2
     drawContext.canvas.nativeCanvas.drawText(digit.toString(), cx, cy, paint)
 }
 

@@ -58,7 +58,7 @@ object UnitHinter {
      * [key] maps a cell to the client's "col,row", [cellLabel]/[unitLabel] name them.
      * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only);
      * [joints] neighbour pairs holding consecutive digits and [apart] pairs that don't
-     * (joint sudoku only).
+     * (joint sudoku only). [cages] are framed sudoku's sum cages (see [withCages]).
      */
     class Geometry(
         val size: Int,
@@ -70,6 +70,7 @@ object UnitHinter {
         val less: List<Pair<Int, Int>> = emptyList(),
         val joints: List<Pair<Int, Int>> = emptyList(),
         val apart: List<Pair<Int, Int>> = emptyList(),
+        val cages: List<Cage> = emptyList(),
     ) {
         /** Digits run 1..digits: 9 on a standard board, room width x height in general. */
         val digits: Int = units.firstOrNull()?.size ?: 9
@@ -97,11 +98,30 @@ object UnitHinter {
 
         /** A copy of this geometry with inequality signs [less]. */
         fun withSigns(less: List<Pair<Int, Int>>): Geometry =
-            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart)
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages)
 
         /** A copy of this geometry with joint sudoku's [joints] and [apart] pairs. */
         fun withJoints(joints: List<Pair<Int, Int>>, apart: List<Pair<Int, Int>>): Geometry =
-            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart)
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages)
+
+        /**
+         * A copy of this geometry with sum cages: each (cells, sum) says the cells' digits
+         * add up to sum (TS withCages). Digits may repeat in a cage unless two of its
+         * cells share a unit.
+         */
+        fun withCages(sumCages: List<Pair<List<Int>, Int>>): Geometry {
+            val peerSets = peers.map { it.toHashSet() }
+            val full = sumCages.map { (cells, sum) ->
+                val sorted = cells.sorted().toIntArray()
+                Cage(sorted, sum, Array(sorted.size) { i -> BooleanArray(sorted.size) { j -> i != j && sorted[j] in peerSets[sorted[i]] } })
+            }
+            return Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, full)
+        }
+
+        /** Per cell, the index of its cage in [cages], or -1. */
+        val cellCage: IntArray = IntArray(size) { -1 }.also { cc ->
+            cages.forEachIndexed { k, cage -> for (id in cage.cells) cc[id] = k }
+        }
 
         init {
             val cu = Array(size) { mutableListOf<Int>() }
@@ -115,6 +135,59 @@ object UnitHinter {
             cellUnits = Array(size) { cu[it].toIntArray() }
             peers = Array(size) { ps[it].toIntArray() }
         }
+    }
+
+    /**
+     * A sum cage: its cells (ascending ids) and their total; `peer[i][j]` says cells i
+     * and j share a unit (so must differ). The TS `Cage`.
+     */
+    class Cage(val cells: IntArray, val sum: Int, val peer: Array<BooleanArray>)
+
+    /**
+     * The digits each cage cell can still take in some completion of the cage (TS
+     * cageSupport): per cell, a mask (bit v = digit v) of the digits used by any
+     * assignment from [dom] (each cell's candidate mask) that adds up to the sum, with
+     * different digits in cells that share a unit. Null when no assignment fits.
+     */
+    fun cageSupport(cage: Cage, dom: IntArray): IntArray? {
+        val k = cage.cells.size
+        val masks = IntArray(k) { dom[cage.cells[it]] }
+        val chosen = IntArray(k)
+        // Fill the cells other than `fixed` in order; true once one assignment fits.
+        fun fill(fixed: Int, i: Int, left: Int): Boolean {
+            if (i == fixed) return fill(fixed, i + 1, left)
+            if (i == k) return left == 0
+            var m = masks[i]
+            while (m != 0) {
+                val w = Integer.numberOfTrailingZeros(m)
+                m = m and (m - 1)
+                if (w > left) break
+                var clash = false
+                for (j in 0 until k) {
+                    if ((j < i || j == fixed) && j != i && chosen[j] == w && cage.peer[i][j]) {
+                        clash = true
+                        break
+                    }
+                }
+                if (clash) continue
+                chosen[i] = w
+                if (fill(fixed, i + 1, left - w)) return true
+            }
+            return false
+        }
+        val support = IntArray(k)
+        for (i in 0 until k) {
+            var m = masks[i]
+            while (m != 0) {
+                val v = Integer.numberOfTrailingZeros(m)
+                m = m and (m - 1)
+                chosen.fill(0)
+                chosen[i] = v
+                if (fill(i, 0, cage.sum - v)) support[i] = support[i] or (1 shl v)
+            }
+            if (support[i] == 0) return null
+        }
+        return support
     }
 
     /** A candidate elimination a technique justifies (no placement yet). */
@@ -149,10 +222,8 @@ object UnitHinter {
         }
 
         companion object {
-            fun build(geo: Geometry, values: IntArray): Board = Board(
-                geo,
-                values,
-                Array(geo.size) { id ->
+            fun build(geo: Geometry, values: IntArray): Board {
+                val candidates = Array(geo.size) { id ->
                     if (values[id] != 0) return@Array IntArray(0)
                     val taken = BooleanArray(geo.digits + 1)
                     for (peer in geo.peers[id]) if (values[peer] in 1..geo.digits) taken[values[peer]] = true
@@ -162,8 +233,21 @@ object UnitHinter {
                             w == 0 || relationFits(d, w, kind)
                         }
                     }.toIntArray()
-                },
-            )
+                }
+                // Cages: keep only digits that some completion of the cage uses (the
+                // filled cells count as fixed digits).
+                for (cage in geo.cages) {
+                    val dom = IntArray(geo.size)
+                    for (id in cage.cells) {
+                        dom[id] = if (values[id] != 0) 1 shl values[id] else candidates[id].fold(0) { m, d -> m or (1 shl d) }
+                    }
+                    val support = cageSupport(cage, dom) ?: continue // a broken cage: the board already conflicts
+                    cage.cells.forEachIndexed { i, id ->
+                        if (values[id] == 0) candidates[id] = candidates[id].filter { support[i] and (1 shl it) != 0 }.toIntArray()
+                    }
+                }
+                return Board(geo, values, candidates)
+            }
         }
     }
 
@@ -392,13 +476,17 @@ object UnitHinter {
     /**
      * Fill in forced digits on bitmask domains until nothing changes: a solved cell's
      * digit leaves its peers (naked single), a digit with one place left in a unit goes
-     * there (hidden single), and across a pair relation (a sign, a joint, an unjoined
-     * joint-sudoku pair) each cell's candidates bound the other's. Worklist-driven from [changed]. Mutates [dom]; false on a contradiction.
+     * there (hidden single), across a pair relation (a sign, a joint, an unjoined
+     * joint-sudoku pair) each cell's candidates bound the other's, and a sum cage (framed
+     * sudoku) keeps only digits some completion of its sum uses. Worklist-driven from
+     * [changed]. Mutates [dom]; false on a contradiction.
      */
     private fun propagateSingles(geo: Geometry, dom: IntArray, changed: IntArray): Boolean {
         val queue = ArrayDeque<Int>()
         val dirty = BooleanArray(geo.units.size)
         val dirtyList = ArrayDeque<Int>()
+        val dirtyCage = BooleanArray(geo.cages.size)
+        val dirtyCages = ArrayDeque<Int>()
         fun touched(id: Int) {
             queue.addLast(id)
             for (u in geo.cellUnits[id]) {
@@ -406,6 +494,11 @@ object UnitHinter {
                     dirty[u] = true
                     dirtyList.addLast(u)
                 }
+            }
+            val k = geo.cellCage[id]
+            if (k >= 0 && !dirtyCage[k]) {
+                dirtyCage[k] = true
+                dirtyCages.addLast(k)
             }
         }
         for (id in changed) touched(id)
@@ -429,6 +522,20 @@ object UnitHinter {
                         touched(p)
                     }
                 }
+            }
+            if (dirtyCages.isNotEmpty()) {
+                // A cage keeps only digits some completion of its sum uses.
+                val k = dirtyCages.removeLast()
+                dirtyCage[k] = false
+                val cage = geo.cages[k]
+                val support = cageSupport(cage, dom) ?: return false
+                cage.cells.forEachIndexed { i, id ->
+                    if (dom[id] and support[i].inv() != 0) {
+                        dom[id] = dom[id] and support[i]
+                        touched(id)
+                    }
+                }
+                continue
             }
             if (dirtyList.isEmpty()) return true
             val u = dirtyList.removeLast()

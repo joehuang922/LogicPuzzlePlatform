@@ -31,6 +31,9 @@ _SINGLE_DIGIT_PACKAGES = {
     "combo_sudoku", "unequal_sudoku", "zigzag_sudoku", "akari", "shakashaka", "slitherlink", "hashi",
     "minus_room", "chain_sudoku", "staring_arrows_2", "diagonal_sudoku", "joint_sudoku",
 }
+# Single-digit givens beside multi-digit clues: framed sudoku's givens are 1-9
+# and its cage sums run to 45 (see below).
+_MIXED_PACKAGES = {"framed_sudoku"}
 
 _DIRECT_OCR = re.compile(r"\.recognize_cells\(|\.readtext\(|\._reader\b|import easyocr")
 _SHARED_READ = re.compile(r"\b(read_cells|read_grid_clues)\(")
@@ -66,6 +69,8 @@ def test_no_parser_calls_easyocr_directly():
 def test_only_sudoku_types_disable_multi_digits():
     for p in _parser_sources():
         src = p.read_text()
+        if _package(p) in _MIXED_PACKAGES:
+            continue
         for m in re.finditer(r"allow_multi_digits=(True|False)", src):
             expected = "False" if _package(p) in _SINGLE_DIGIT_PACKAGES else "True"
             assert m.group(1) == expected, (
@@ -126,3 +131,9 @@ def test_cells_are_cropped_with_crop_cell():
         if _HAND_CROP.search(line)
     ]
     assert not offenders, "Crop cells with cell_ocr.crop_cell(..., margin=):\n" + "\n".join(offenders)
+
+
+def test_framed_sudoku_reads_single_digit_givens_and_multi_digit_sums():
+    src = (PKG / "framed_sudoku" / "parser.py").read_text()
+    assert "given_rois, allow_multi_digits=False, max_value=SIZE" in src
+    assert "sum_rois, allow_multi_digits=True" in src
