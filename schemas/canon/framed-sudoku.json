@@ -1,0 +1,86 @@
+{
+  "title": "Framed Sudoku Canonical Representation",
+  "description": "9x9 sudoku (standard 3x3 boxes) with cages (frames) outlined by dashed lines; a cage's digits add up to its sum. hints: 0 = empty, 1-9 = given. sums: 0 = none, otherwise the cage sum, on the cage's first cell in reading order. edges.h[r][c] = 1: cage wall between (r,c) and (r+1,c); edges.v[r][c] = 1: cage wall between (r,c) and (r,c+1). The board perimeter is an implicit wall.",
+  "type": "object",
+  "required": [
+    "hints",
+    "sums",
+    "edges"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "minItems": 9,
+        "maxItems": 9
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "sums": {
+      "description": "9 x 9: 0 = no sum, otherwise the cage sum printed in that cell.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 405
+        },
+        "minItems": 9,
+        "maxItems": 9
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "edges": {
+      "type": "object",
+      "required": [
+        "h",
+        "v"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "8 x 9: h[r][c] = 1 is a cage wall between (r, c) and (r+1, c).",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 9,
+            "maxItems": 9
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "v": {
+          "description": "9 x 8: v[r][c] = 1 is a cage wall between (r, c) and (r, c+1).",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 8,
+            "maxItems": 8
+          },
+          "minItems": 9,
+          "maxItems": 9
+        }
+      }
+    }
+  }
+}
