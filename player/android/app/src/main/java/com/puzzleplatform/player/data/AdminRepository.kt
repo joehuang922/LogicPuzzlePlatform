@@ -83,10 +83,11 @@ class AdminRepository(
      * the pickers list it at once, before any sync. Best-effort, as for [createPuzzle].
      */
     suspend fun createCollection(req: CreateCollectionRequest, publisherName: String?): Int {
-        val id = api.createCollection(req).id
+        val created = api.createCollection(req)
+        val id = created.id
         runCatching {
             db.collectionDao().upsertAll(
-                listOf(Collection(id, req.name, publisherName, req.publishAt, req.coverSrc, puzzleCount = 0).toEntity())
+                listOf(Collection(id, req.name, publisherName, req.publishAt, created.coverSrc ?: req.coverSrc, puzzleCount = 0).toEntity())
             )
         }
         return id

@@ -100,8 +100,9 @@ data class CreateCollectionRequest(
     val coverSrc: String? = null,
 )
 
+/** [coverSrc] is the stored cover: an outside URL comes back as the server's own copy. */
 @Serializable
-data class CreateCollectionResponse(val id: Int)
+data class CreateCollectionResponse(val id: Int, val coverSrc: String? = null)
 
 /**
  * PATCH /collections/{id} body, the admin edit. Mirrors updateCollection in

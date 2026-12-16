@@ -2,6 +2,21 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { Field } from "@aws-sdk/client-rds-data";
 import { executeStatement } from "../lib/db";
 import { parseDifficultyScale } from "../lib/difficultyScale";
+import { CoverError, ingestCover, s3CoverStore } from "../lib/coverImage";
+
+const coverStore = s3CoverStore(process.env.ASSETS_BUCKET!, process.env.ASSETS_CDN_URL!);
+
+/** The cover to store for the body's coverSrc (copied into our bucket), or a 400. */
+async function coverFromBody(
+  src: unknown
+): Promise<{ value: string | null } | { error: APIGatewayProxyResult }> {
+  try {
+    return { value: await ingestCover(src, coverStore) };
+  } catch (err) {
+    if (err instanceof CoverError) return { error: response(400, { error: err.message }) };
+    throw err;
+  }
+}
 
 function toCamelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -135,6 +150,8 @@ async function createCollection(
   if (publisher && "error" in publisher) return response(400, { error: publisher.error });
   const scale = parseDifficultyScale(body.difficultyScale);
   if ("error" in scale) return response(400, { error: scale.error });
+  const cover = await coverFromBody(body.coverSrc);
+  if ("error" in cover) return cover.error;
 
   const result = await executeStatement(
     `INSERT INTO puzzle_collections (name, publisher_id, publish_at, cover_src, difficulty_scale)
@@ -144,11 +161,11 @@ async function createCollection(
       { name: "publisherId", value: publisher?.id ? { longValue: publisher.id } : { isNull: true } },
       { name: "difficultyScale", value: scale.value ? { longValue: scale.value } : { isNull: true } },
       { name: "publishAt", value: body.publishAt ? { stringValue: body.publishAt } : { isNull: true } },
-      { name: "coverSrc", value: body.coverSrc ? { stringValue: body.coverSrc } : { isNull: true } },
+      { name: "coverSrc", value: cover.value ? { stringValue: cover.value } : { isNull: true } },
     ]
   );
 
-  return response(201, { id: result.generatedId });
+  return response(201, { id: result.generatedId, coverSrc: cover.value });
 }
 
 /**
@@ -170,6 +187,13 @@ async function updateCollection(
   const sets: string[] = [];
   const params: Param[] = [{ name: "id", value: { longValue: id } }];
 
+  const existing = await executeStatement(
+    "SELECT id, cover_src FROM puzzle_collections WHERE id = :id",
+    [{ name: "id", value: { longValue: id } }]
+  );
+  if (existing.records.length === 0) return response(404, { error: "Collection not found" });
+  const currentCover = (existing.records[0].cover_src as string | null) ?? "";
+
   if (body.name !== undefined) {
     if (typeof body.name !== "string" || !body.name.trim()) {
       return response(400, { error: "name is required" });
@@ -189,26 +213,26 @@ async function updateCollection(
     sets.push("difficulty_scale = :difficultyScale");
     params.push({ name: "difficultyScale", value: scale.value ? { longValue: scale.value } : { isNull: true } });
   }
-  for (const [field, column] of [
-    ["publishAt", "publish_at"],
-    ["coverSrc", "cover_src"],
-  ] as const) {
-    if (body[field] === undefined) continue;
-    const v = typeof body[field] === "string" ? body[field].trim() : "";
-    sets.push(`${column} = :${field}`);
-    params.push({ name: field, value: v ? { stringValue: v } : { isNull: true } });
+  if (body.publishAt !== undefined) {
+    const v = typeof body.publishAt === "string" ? body.publishAt.trim() : "";
+    sets.push("publish_at = :publishAt");
+    params.push({ name: "publishAt", value: v ? { stringValue: v } : { isNull: true } });
+  }
+  // Clients send the cover back unchanged on every edit: only a new one is copied in.
+  const coverChanged =
+    body.coverSrc !== undefined &&
+    (typeof body.coverSrc === "string" ? body.coverSrc.trim() : "") !== currentCover;
+  if (coverChanged) {
+    const cover = await coverFromBody(body.coverSrc);
+    if ("error" in cover) return cover.error;
+    sets.push("cover_src = :coverSrc");
+    params.push({ name: "coverSrc", value: cover.value ? { stringValue: cover.value } : { isNull: true } });
   }
   if (body.sealed !== undefined) {
     sets.push("sealed = :sealed");
     params.push({ name: "sealed", value: { booleanValue: !!body.sealed } });
   }
   if (sets.length === 0) return response(400, { error: "No fields to update" });
-
-  const exists = await executeStatement(
-    "SELECT id FROM puzzle_collections WHERE id = :id",
-    [{ name: "id", value: { longValue: id } }]
-  );
-  if (exists.records.length === 0) return response(404, { error: "Collection not found" });
 
   await executeStatement(
     `UPDATE puzzle_collections SET ${sets.join(", ")} WHERE id = :id`,

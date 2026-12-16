@@ -47,6 +47,9 @@ export class ApiStack extends cdk.Stack {
         CLUSTER_ARN: props.cluster.clusterArn,
         SECRET_ARN: props.cluster.secret!.secretArn,
         DATABASE_NAME: props.databaseName,
+        // A cover given as an outside URL is copied into the assets bucket on save.
+        ASSETS_BUCKET: props.assetsBucket.bucketName,
+        ASSETS_CDN_URL: `https://${props.assetsDistribution.distributionDomainName}`,
       },
       // 29s = API Gateway's max integration timeout. Gives the DB layer's
       // resume-retry loop room to outlast an Aurora cold start (~10-25s).
@@ -54,6 +57,7 @@ export class ApiStack extends cdk.Stack {
     });
 
     props.cluster.secret!.grantRead(collectionsHandler);
+    props.assetsBucket.grantPut(collectionsHandler);
     props.cluster.grantDataApiAccess(collectionsHandler);
 
     const publishersHandler = new lambda.Function(this, "PublishersHandler", {
