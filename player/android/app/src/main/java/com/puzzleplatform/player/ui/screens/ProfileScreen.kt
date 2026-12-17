@@ -146,6 +146,7 @@ fun ProfileScreen(
                     item { Spacer(Modifier.height(6.dp)) }
                     if (state.tab == ProfileTab.MISSIONS) {
                         val missions = state.missions
+                        if (state.focusLoaded) item(key = "focus") { FocusCard(state.focus) }
                         when {
                             state.missionsError != null -> item {
                                 Text(
@@ -420,7 +421,8 @@ private fun LevelCard(xp: PlayerXp) {
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "XP from solves ${"%,d".format(xp.fromSolves)} · missions ${"%,d".format(xp.fromMissions)} · set bonuses ${"%,d".format(xp.fromSetBonuses)}",
+                "XP from solves ${"%,d".format(xp.fromSolves)} · missions ${"%,d".format(xp.fromMissions)} · set bonuses ${"%,d".format(xp.fromSetBonuses)}" +
+                    (if (xp.fromCampaigns > 0) " · focus milestones ${"%,d".format(xp.fromCampaigns)}" else ""),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

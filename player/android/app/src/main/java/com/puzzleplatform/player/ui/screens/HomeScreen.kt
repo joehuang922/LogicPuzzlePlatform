@@ -85,7 +85,11 @@ fun HomeScreen(
     // survives on the nav back stack, so its solved/thumbnail state would otherwise
     // stay stale until a pull-to-refresh. ON_RESUME also fires on first composition,
     // which the VM's own in-flight-load guard makes a no-op.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshLocalProgress() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.refreshLocalProgress()
+        // A solve moves the focus book's count and milestones (counted by the server).
+        if (state.activeFocusId != null) vm.refreshFocus()
+    }
 
     // A mission's type link: Profile hands the type id back to Home.
     LaunchedEffect(openTypeId) {
@@ -185,10 +189,25 @@ fun HomeScreen(
                                 progressText = state.collectionProgress[c.id]?.let { "${it.solved}/${it.total}" },
                                 downloaded = state.downloadedCollectionIds.contains(c.id),
                                 downloading = state.downloadingCollectionIds.contains(c.id),
+                                focused = state.activeFocusId == c.id,
                                 onToggle = { vm.toggleCollection(c.id) },
                                 onDownload = { vm.downloadCollection(c.id) },
                             )
                             if (state.expandedCollectionId == c.id) {
+                                val isFocus = state.activeFocusId == c.id
+                                val progress = state.collectionProgress[c.id]
+                                val finished = progress != null && progress.total > 0 && progress.solved >= progress.total
+                                // Only sealed collections can be the focus; a finished one has nothing left to steer.
+                                if (c.sealed && (isFocus || !finished)) {
+                                    FocusBar(
+                                        focus = state.focus,
+                                        isFocus = isFocus,
+                                        busy = state.focusBusy,
+                                        error = state.focusError,
+                                        onFocus = { vm.changeFocus(c) },
+                                        onStop = { vm.changeFocus(null) },
+                                    )
+                                }
                                 if (state.refreshingCollectionPuzzles) {
                                     LinearProgressIndicator(
                                         Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp)
@@ -271,6 +290,17 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    // Switching the focus from another collection asks first; progress on the old one is kept.
+    state.pendingFocusSwitch?.let { target ->
+        AlertDialog(
+            onDismissRequest = { vm.cancelFocusSwitch() },
+            title = { Text("Switch focus?") },
+            text = { Text("Switch your focus from \"${state.focus?.name}\" to \"${target.name}\"? Your progress on it is kept.") },
+            confirmButton = { TextButton(onClick = { vm.confirmFocusSwitch() }) { Text("Switch") } },
+            dismissButton = { TextButton(onClick = { vm.cancelFocusSwitch() }) { Text("Cancel") } },
+        )
     }
 
     // Start-puzzle choice dialog
@@ -500,6 +530,7 @@ private fun CollectionRow(
     progressText: String?,
     downloaded: Boolean,
     downloading: Boolean,
+    focused: Boolean,
     onToggle: () -> Unit,
     onDownload: () -> Unit,
 ) {
@@ -522,7 +553,12 @@ private fun CollectionRow(
             }
             Column(Modifier.weight(1f)) {
                 Text((if (expanded) "▾ " else "▸ ") + collection.name, fontWeight = FontWeight.Medium)
-                if (collection.sealed) SealedPill(Modifier.padding(vertical = 2.dp))
+                if (collection.sealed || focused) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (collection.sealed) SealedPill(Modifier.padding(vertical = 2.dp))
+                        if (focused) FocusPill(Modifier.padding(vertical = 2.dp))
+                    }
+                }
                 collection.publisher?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

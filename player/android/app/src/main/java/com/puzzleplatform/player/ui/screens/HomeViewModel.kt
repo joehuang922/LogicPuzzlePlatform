@@ -8,6 +8,7 @@ import com.puzzleplatform.player.data.model.Attempt
 import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CollectionProgress
 import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
+import com.puzzleplatform.player.data.model.Focus
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleType
 import com.puzzleplatform.player.data.model.defaultCollection
@@ -85,7 +86,17 @@ data class HomeUiState(
     // Offline availability
     val downloadedCollectionIds: Set<Int> = emptySet(),
     val downloadingCollectionIds: Set<Int> = emptySet(),
-)
+    // Focus collection: missions draw from it first. Null with no focus (or not loaded).
+    val focus: Focus? = null,
+    val focusBusy: Boolean = false,
+    /** Why the last focus change failed (offline, not sealed, ...); shown in the focus bar. */
+    val focusError: String? = null,
+    /** A collection to switch the focus to, waiting on the player's OK (another is active). */
+    val pendingFocusSwitch: Collection? = null,
+) {
+    /** The collection id of the active focus, if any. */
+    val activeFocusId: Int? get() = focus?.takeIf { it.active }?.collectionId
+}
 
 class HomeViewModel(
     private val repo: PuzzleRepository = ServiceLocator.repository,
@@ -98,6 +109,54 @@ class HomeViewModel(
     init {
         load()
         observeDownloads()
+        viewModelScope.launch {
+            repo.getCachedFocus()?.let { f -> _state.update { it.copy(focus = f) } }
+            refreshFocus()
+        }
+    }
+
+    /** Re-read the focus from the server (its solved count and milestones move with solves). Silent offline. */
+    fun refreshFocus() {
+        viewModelScope.launch {
+            runCatching { repo.getFocus() }.onSuccess { f -> _state.update { it.copy(focus = f) } }
+        }
+    }
+
+    /**
+     * Make [collection] the focus, or (null) stop focusing. Switching away from another
+     * active focus asks first: the call parks it in [HomeUiState.pendingFocusSwitch]
+     * until [confirmFocusSwitch] or [cancelFocusSwitch].
+     */
+    fun changeFocus(collection: Collection?) {
+        val current = _state.value
+        if (current.focusBusy) return
+        if (collection != null && current.activeFocusId != null && current.activeFocusId != collection.id) {
+            _state.update { it.copy(pendingFocusSwitch = collection) }
+            return
+        }
+        applyFocus(collection?.id)
+    }
+
+    fun confirmFocusSwitch() {
+        val target = _state.value.pendingFocusSwitch ?: return
+        _state.update { it.copy(pendingFocusSwitch = null) }
+        applyFocus(target.id)
+    }
+
+    fun cancelFocusSwitch() {
+        _state.update { it.copy(pendingFocusSwitch = null) }
+    }
+
+    private fun applyFocus(collectionId: Int?) {
+        _state.update { it.copy(focusBusy = true, focusError = null) }
+        viewModelScope.launch {
+            try {
+                val f = repo.setFocus(collectionId)
+                _state.update { it.copy(focus = f, focusBusy = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(focusBusy = false, focusError = e.message ?: "Couldn't change the focus") }
+            }
+        }
     }
 
     private fun observeDownloads() {

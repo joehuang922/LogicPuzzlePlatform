@@ -7,6 +7,8 @@ import com.puzzleplatform.player.data.model.PuzzleFieldsPatch
 import com.puzzleplatform.player.data.model.CollectionProgressResponse
 import com.puzzleplatform.player.data.model.CreateAttemptRequest
 import com.puzzleplatform.player.data.model.MissionsResponse
+import com.puzzleplatform.player.data.model.FocusResponse
+import com.puzzleplatform.player.data.model.SetFocusRequest
 import com.puzzleplatform.player.data.model.PlayerXp
 import com.puzzleplatform.player.data.model.RefreshMissionRequest
 import com.puzzleplatform.player.data.model.CreateAttemptResponse
@@ -39,6 +41,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -167,6 +170,14 @@ interface PuzzleApi {
 
     @POST("profile/missions/refresh")
     suspend fun refreshMission(@Body body: RefreshMissionRequest): MissionsResponse
+
+    /** The player's focus collection, or null. */
+    @GET("profile/focus")
+    suspend fun getFocus(@Query("player") player: Int): FocusResponse
+
+    /** Make a sealed collection the focus (pausing the current one); null clears it. */
+    @PUT("profile/focus")
+    suspend fun setFocus(@Body body: SetFocusRequest): FocusResponse
 
     @POST("sync")
     suspend fun sync(@Body body: SyncRequest): SyncResponse

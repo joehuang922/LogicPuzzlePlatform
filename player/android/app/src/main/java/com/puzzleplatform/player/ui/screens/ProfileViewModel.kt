@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.puzzleplatform.player.data.PuzzleRepository
 import com.puzzleplatform.player.data.ServiceLocator
+import com.puzzleplatform.player.data.model.Focus
 import com.puzzleplatform.player.data.model.Mission
 import com.puzzleplatform.player.data.model.PlayerXp
 import com.puzzleplatform.player.data.model.ProfileAchievement
@@ -50,6 +51,9 @@ data class ProfileUiState(
     /** null until loaded; fetched after missions, whose load settles the completions XP counts. */
     val xp: PlayerXp? = null,
     val xpError: String? = null,
+    /** The focus collection; [focusLoaded] false until cached or fetched (the card waits on it). */
+    val focus: Focus? = null,
+    val focusLoaded: Boolean = false,
     /** Set when an assigned mission puzzle couldn't be opened, or a refresh failed. */
     val openError: String? = null,
     /** The mission whose refresh is in flight. */
@@ -109,7 +113,8 @@ class ProfileViewModel(
                 refreshMissions()
                 loadXp(keepOnError = true)
             }
-            joinAll(profile, history, missionsAndXp)
+            val focus = launch { loadFocus() }
+            joinAll(profile, history, missionsAndXp, focus)
             _state.update { it.copy(refreshing = false) }
         }
     }
@@ -119,6 +124,7 @@ class ProfileViewModel(
         val xp = runCatching { repo.getCachedXp() }.getOrNull()
         val missions = runCatching { repo.getCachedMissions() }.getOrNull()
         val history = runCatching { repo.getCachedHistory() }.getOrNull()
+        val focus = runCatching { repo.getCachedFocus() }.getOrNull()
         val today = LocalDate.now(ZoneId.systemDefault())
         _state.update { s ->
             var next = s.copy(today = today)
@@ -126,6 +132,7 @@ class ProfileViewModel(
             if (xp != null) next = next.copy(xp = xp)
             if (missions != null) next = next.copy(missions = missions)
             if (history != null) next = next.copy(historyDays = ActivityCalendar.parseDays(history.days))
+            if (focus != null) next = next.copy(focus = focus, focusLoaded = true)
             next
         }
     }
@@ -174,11 +181,17 @@ class ProfileViewModel(
         val shown = _state.value.missions ?: return
         // A solve that already synced shows in the level too; offline the last level stays.
         viewModelScope.launch { loadXp(keepOnError = true) }
+        viewModelScope.launch { loadFocus() }
         viewModelScope.launch {
             val recounted = runCatching { repo.withLocalProgress(shown) }.getOrNull() ?: return@launch
             // Skip if a reload or refresh replaced the list meanwhile.
             _state.update { if (it.missions === shown) it.copy(missions = recounted) else it }
         }
+    }
+
+    /** The focus collection; offline, the cached one (or the card stays hidden). */
+    private suspend fun loadFocus() {
+        runCatching { repo.getFocus() }.onSuccess { f -> _state.update { it.copy(focus = f, focusLoaded = true) } }
     }
 
     private suspend fun loadXp(keepOnError: Boolean = false) {

@@ -82,7 +82,11 @@ fun SolveXpSection(xp: SolveXp) {
         }
         val detail = when {
             xp.earned == 0 -> " (already solved before)"
-            xp.fromMissions > 0 -> " (${"%,d".format(xp.fromSolves)} from the solve, ${"%,d".format(xp.fromMissions)} from missions)"
+            xp.fromMissions > 0 || xp.fromCampaigns > 0 -> " (" + listOfNotNull(
+                "${"%,d".format(xp.fromSolves)} from the solve",
+                if (xp.fromMissions > 0) "${"%,d".format(xp.fromMissions)} from missions" else null,
+                if (xp.fromCampaigns > 0) "${"%,d".format(xp.fromCampaigns)} from a focus milestone" else null,
+            ).joinToString(", ") + ")"
             else -> ""
         }
         Text(

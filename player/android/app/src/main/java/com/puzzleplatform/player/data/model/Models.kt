@@ -503,7 +503,62 @@ data class Mission(
     val refreshable: Boolean = false,
     /** XP the mission earns. */
     val xp: Int = 0,
+    /** Drawn from the player's focus collection: only its solves count. */
+    val collectionId: Int? = null,
+    val collectionName: String? = null,
 )
+
+/**
+ * The player's focus collection (GET/PUT /profile/focus): a sealed collection whose
+ * puzzles new missions draw from first. status is "active", "paused" or "completed".
+ */
+@Serializable
+data class Focus(
+    val collectionId: Int,
+    val name: String,
+    val coverSrc: String? = null,
+    val publisher: String? = null,
+    val status: String,
+    val startedAt: String,
+    val completedAt: String? = null,
+    val solved: Int = 0,
+    val total: Int = 0,
+    val solvedAtStart: Int = 0,
+    /** Mostly BIG/GIANT puzzles: missions ask for one of them a week. */
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val giant: Boolean = false,
+    /** Puzzles first solved since the focus started. */
+    val solvedSinceStart: Int = 0,
+    /** "YYYY-MM-DD" at the pace since it started; null while too early to tell. */
+    val projectedFinish: String? = null,
+    /** The book's total solve XP, and its quarter milestones. */
+    val bookXp: Int = 0,
+    val milestones: List<FocusMilestone> = emptyList(),
+) {
+    val active: Boolean get() = status == "active"
+
+    /** The next milestone that still pays, if any. */
+    val nextMilestone: FocusMilestone? get() = milestones.firstOrNull { !it.reached && !it.beforeFocus }
+}
+
+/** A quarter of the focus book: solving [count] puzzles pays [xp] (0 if passed before the focus). */
+@Serializable
+data class FocusMilestone(
+    val percent: Int,
+    val count: Int,
+    val xp: Int = 0,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val reached: Boolean = false,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val beforeFocus: Boolean = false,
+)
+
+@Serializable
+data class FocusResponse(val focus: Focus? = null)
+
+/** PUT /profile/focus body; a null [collectionId] clears the focus. */
+@Serializable
+data class SetFocusRequest(val player: Int, val collectionId: Int?)
 
 @Serializable
 data class MissionsResponse(val missions: List<Mission> = emptyList())
@@ -537,6 +592,8 @@ data class PlayerXp(
     val fromSolves: Int = 0,
     val fromMissions: Int = 0,
     val fromSetBonuses: Int = 0,
+    /** Focus-collection milestones. */
+    val fromCampaigns: Int = 0,
     /** Types with at least one solve, most XP first. */
     val mastery: List<TypeMastery> = emptyList(),
     val rewards: XpRewards = XpRewards(),
@@ -568,6 +625,8 @@ data class SolveXp(
     val earned: Int,
     val fromSolves: Int = 0,
     val fromMissions: Int = 0,
+    /** Focus-collection milestones these solves reached. */
+    val fromCampaigns: Int = 0,
     val total: Int,
     val level: Int,
     val levelStartXp: Int,

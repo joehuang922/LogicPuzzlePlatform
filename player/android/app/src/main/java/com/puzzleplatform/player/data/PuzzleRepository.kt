@@ -13,6 +13,9 @@ import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CollectionProgress
 import com.puzzleplatform.player.data.model.CreateAttemptResponse
 import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
+import com.puzzleplatform.player.data.model.Focus
+import com.puzzleplatform.player.data.model.FocusResponse
+import com.puzzleplatform.player.data.model.SetFocusRequest
 import com.puzzleplatform.player.data.model.defaultCollection
 import com.puzzleplatform.player.data.model.HistoryResponse
 import com.puzzleplatform.player.data.model.Mission
@@ -394,6 +397,38 @@ class PuzzleRepository(
         cacheGet(KEY_XP, PlayerXp.serializer())
     }
 
+    /** The focus collection (counted by the server), cached for [getCachedFocus]. */
+    suspend fun getFocus(): Focus? =
+        api.getFocus(PLAYER_ID).also { cachePut(KEY_FOCUS, FocusResponse.serializer(), it) }.focus
+
+    /** The last fetched focus, local-only; null before the first fetch or with no focus. */
+    suspend fun getCachedFocus(): Focus? = withContext(Dispatchers.IO) {
+        cacheGet(KEY_FOCUS, FocusResponse.serializer())?.focus
+    }
+
+    /**
+     * Make a sealed collection the focus (pausing the current one), or clear it with
+     * null. Online only; throws with the API's reason ("not sealed", ...).
+     */
+    suspend fun setFocus(collectionId: Int?): Focus? {
+        val res = try {
+            api.setFocus(SetFocusRequest(PLAYER_ID, collectionId))
+        } catch (e: retrofit2.HttpException) {
+            throw IllegalStateException(apiErrorMessage(e) ?: e.message(), e)
+        }
+        cachePut(KEY_FOCUS, FocusResponse.serializer(), res)
+        return res.focus
+    }
+
+    /** The "error" field of an API error body, if any. */
+    private fun apiErrorMessage(e: retrofit2.HttpException): String? {
+        val raw = runCatching { e.response()?.errorBody()?.string() }.getOrNull() ?: return null
+        return runCatching {
+            (json.parseToJsonElement(raw) as JsonObject)["error"]
+                ?.let { el -> (el as kotlinx.serialization.json.JsonPrimitive).content }
+        }.getOrNull()
+    }
+
     private val missionCache by lazy { context.getSharedPreferences("missions", Context.MODE_PRIVATE) }
 
     /**
@@ -444,14 +479,7 @@ class PuzzleRepository(
             ).missions
         } catch (e: retrofit2.HttpException) {
             // Surface the API's reason ("already used", "nothing left to swap to").
-            val raw = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
-            val message = raw?.let {
-                runCatching {
-                    (json.parseToJsonElement(it) as JsonObject)["error"]
-                        ?.let { el -> (el as kotlinx.serialization.json.JsonPrimitive).content }
-                }.getOrNull()
-            }
-            throw IllegalStateException(message ?: e.message(), e)
+            throw IllegalStateException(apiErrorMessage(e) ?: e.message(), e)
         }
         cacheMissions(missions)
         return withLocalProgress(missions)
@@ -557,6 +585,7 @@ class PuzzleRepository(
 
         private const val KEY_PROFILE = "profile"
         private const val KEY_XP = "xp"
+        private const val KEY_FOCUS = "focus"
         private const val KEY_HISTORY = "history"
     }
 }

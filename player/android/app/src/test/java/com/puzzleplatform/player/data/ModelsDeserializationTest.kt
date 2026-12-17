@@ -1,5 +1,6 @@
 package com.puzzleplatform.player.data
 
+import com.puzzleplatform.player.data.model.FocusResponse
 import com.puzzleplatform.player.data.model.ParseImageResponse
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleResponse
@@ -230,5 +231,26 @@ class ModelsDeserializationTest {
     fun puzzle_validationStatusOptional() {
         val res = json.decodeFromString<PuzzleResponse>(puzzleJson("0"))
         assertNull(res.puzzle.validationStatus)
+    }
+
+    @Test
+    fun focus_decodesAndPicksNextPayingMilestone() {
+        val res = json.decodeFromString<FocusResponse>("""
+            {"focus": {"collectionId": 23, "name": "Giant", "coverSrc": null, "publisher": "Nikoli",
+              "status": "active", "startedAt": "2026-12-17T03:00:00Z", "completedAt": null,
+              "solved": 9, "total": 30, "solvedAtStart": 8, "giant": 1, "solvedSinceStart": 1,
+              "projectedFinish": null, "bookXp": 2000,
+              "milestones": [
+                {"percent": 25, "count": 8, "xp": 0, "reached": true, "beforeFocus": true},
+                {"percent": 50, "count": 15, "xp": 100, "reached": false, "beforeFocus": false},
+                {"percent": 75, "count": 23, "xp": 100, "reached": false, "beforeFocus": false},
+                {"percent": 100, "count": 30, "xp": 300, "reached": false, "beforeFocus": false}
+              ]}}
+        """.trimIndent())
+        val f = res.focus!!
+        assertTrue(f.active)
+        assertTrue(f.giant)
+        assertEquals(50, f.nextMilestone?.percent)
+        assertNull(json.decodeFromString<FocusResponse>("""{"focus": null}""").focus)
     }
 }

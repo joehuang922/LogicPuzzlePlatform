@@ -1,0 +1,187 @@
+package com.puzzleplatform.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.puzzleplatform.player.data.model.Focus
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+// The focus collection's amber, as on web.
+private val FOCUS_INK = Color(0xFF8A5A00)
+private val FOCUS_BORDER = Color(0xFFF0D48A)
+private val FOCUS_FILL = Color(0xFFFFF4D6)
+private val FOCUS_REACHED = Color(0xFFF0B429)
+private val FOCUS_BOX = Color(0xFFFFFAF0)
+
+/** "★ Focus" pill on the player's focus collection. */
+@Composable
+fun FocusPill(modifier: Modifier = Modifier) {
+    Text(
+        "★ Focus",
+        color = FOCUS_INK,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(FOCUS_FILL)
+            .border(1.dp, FOCUS_BORDER, RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/**
+ * Inside an open sealed collection: make it the focus, or stop focusing it.
+ * Missions already drawn stay; new ones draw from the focus.
+ */
+@Composable
+fun FocusBar(
+    focus: Focus?,
+    isFocus: Boolean,
+    busy: Boolean,
+    error: String?,
+    onFocus: () -> Unit,
+    onStop: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (isFocus && focus != null) {
+            Text(
+                "★ Your focus: new missions draw from this collection first.",
+                color = FOCUS_INK,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            MilestoneStamps(focus)
+            TextButton(onClick = onStop, enabled = !busy) { Text("Stop focusing") }
+        } else {
+            OutlinedButton(onClick = onFocus, enabled = !busy) { Text("★ Make this my focus") }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/** The focus book's quarter milestones as stamps, the next one's reward, and the pace. */
+@Composable
+fun MilestoneStamps(focus: Focus) {
+    val next = focus.nextMilestone
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (m in focus.milestones) {
+                Text(
+                    "${m.percent}%",
+                    fontSize = 11.sp,
+                    color = when {
+                        m.reached -> Color.White
+                        m.beforeFocus -> Color(0xFFBBBBBB)
+                        else -> FOCUS_INK
+                    },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (m.reached) FOCUS_REACHED else Color.White)
+                        .border(1.dp, FOCUS_BORDER, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 5.dp),
+                )
+            }
+        }
+        val parts = listOfNotNull(
+            next?.let { "${it.count - focus.solved} to the next (+${"%,d".format(it.xp)} XP)" },
+            focus.projectedFinish?.let { "at this pace: ${formatProjectedFinish(it)}" },
+        )
+        if (parts.isNotEmpty()) {
+            Text(
+                parts.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Above the missions on Profile: the focus book's progress, next milestone and pace,
+ * or a pointer to Home's "Make this my focus" when there is none (or it's finished).
+ */
+@Composable
+fun FocusCard(focus: Focus?, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(FOCUS_BOX)
+            .border(1.dp, FOCUS_BORDER, RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        val muted = Color(0xFF555555)
+        if (focus == null || !focus.active) {
+            if (focus?.status == "completed") {
+                Text("🎉 You finished ${focus.name}!", fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+            Text(
+                (if (focus?.status == "completed") "Pick" else "No focus collection yet. Pick") +
+                    " a sealed collection on Home (★ Make this my focus) and your missions will draw from it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
+            return@Column
+        }
+        Text("★ Focus: ${focus.name}", fontWeight = FontWeight.Bold, color = Color.Black)
+        val pct = if (focus.total > 0) Math.round(focus.solved * 100.0 / focus.total) else 0
+        Text(
+            "${focus.solved} / ${focus.total} solved ($pct%) · since ${formatShortDate(focus.startedAt)}" +
+                (if (focus.giant) " · one puzzle a week" else ""),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+        )
+        val next = focus.nextMilestone
+        val pace = focus.projectedFinish?.let { "at this pace: ${formatProjectedFinish(it)}" }
+            ?: "finish date: a few more days and solves to tell"
+        Text(
+            if (next != null) {
+                "Next milestone: ${next.percent}% at ${next.count} solved, ${next.count - focus.solved} to go " +
+                    "(+${"%,d".format(next.xp)} XP) · $pace"
+            } else "Every milestone reached · $pace",
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+        )
+    }
+}
+
+/** "Jan 20" (or "Jan 20, 2028" outside this year) for a "YYYY-MM-DD" projected finish. */
+fun formatProjectedFinish(date: String): String {
+    val d = runCatching { LocalDate.parse(date) }.getOrNull() ?: return date
+    val pattern = if (d.year == LocalDate.now().year) "MMM d" else "MMM d, yyyy"
+    return d.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+}
+
+/** The local date of a server timestamp ("2026-12-17T03:04:05.000Z" or "2026-12-17 03:04:05"). */
+private fun formatShortDate(timestamp: String): String {
+    val local = runCatching {
+        OffsetDateTime.parse(timestamp).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate()
+    }.getOrNull() ?: runCatching { LocalDate.parse(timestamp.take(10)) }.getOrNull() ?: return timestamp
+    return local.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+}
