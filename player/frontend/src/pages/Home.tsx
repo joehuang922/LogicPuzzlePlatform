@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAttempts, getSolvedQuestions, getCollectionProgress, createAttempt, sortCollections, getAttemptSnapshot, getFocus, setFocus, Collection, CollectionProgress, Attempt, Focus, PuzzleType, Puzzle } from "../api/client";
+import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAttempts, getSolvedQuestions, getCollectionProgress, createAttempt, sortCollections, getAttemptSnapshot, getFocus, setFocus, formatProjectedFinish, nextMilestone, Collection, CollectionProgress, Attempt, Focus, PuzzleType, Puzzle } from "../api/client";
 import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
 import { extractAnswer } from "../extractors";
@@ -334,6 +334,7 @@ function FocusBar({ collection, focus, solved, total, onFocus }: {
       {isFocus ? (
         <>
           <span style={{ color: "#8a5a00" }}>★ Your focus: new missions draw from this collection first.</span>
+          <MilestoneStamps focus={focus!} />
           <button disabled={busy} onClick={(e) => { e.stopPropagation(); change(null); }}>Stop focusing</button>
         </>
       ) : (
@@ -343,6 +344,70 @@ function FocusBar({ collection, focus, solved, total, onFocus }: {
         </>
       )}
       {error && <span style={{ color: "red" }}>{error}</span>}
+    </div>
+  );
+}
+
+/** The focus book's quarter milestones as stamps, the next one's reward, and the pace. */
+function MilestoneStamps({ focus }: { focus: Focus }) {
+  const next = nextMilestone(focus);
+  return (
+    <span style={{ display: "inline-flex", gap: "0.3rem", alignItems: "center" }}>
+      {focus.milestones.map((m) => (
+        <span
+          key={m.percent}
+          title={m.beforeFocus
+            ? `${m.percent}%: passed before this focus`
+            : `${m.percent}%: ${m.count} solved, +${m.xp.toLocaleString()} XP${m.reached ? " (reached)" : ""}`}
+          style={{
+            padding: "0 0.35rem", borderRadius: "0.5rem", fontSize: "0.75rem",
+            border: "1px solid #f0d48a",
+            background: m.reached ? "#f0b429" : "#fff",
+            color: m.reached ? "#fff" : m.beforeFocus ? "#bbb" : "#8a5a00",
+          }}
+        >
+          {m.percent}%
+        </span>
+      ))}
+      <span style={{ color: "#666" }}>
+        {next && `${next.count - focus.solved} to the next (+${next.xp.toLocaleString()} XP)`}
+        {focus.projectedFinish && ` · at this pace: ${formatProjectedFinish(focus.projectedFinish)}`}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The last stretch of a collection (10 or fewer left, or 90% solved): the
+ * puzzles still open, the ones tried before marked, one click to open.
+ */
+function RemainingList({ puzzles, puzzleTypes, solvedIds, attemptedIds, onPuzzleClick }: {
+  puzzles: Puzzle[];
+  puzzleTypes: PuzzleType[];
+  solvedIds: Set<string>;
+  attemptedIds: Set<string>;
+  onPuzzleClick: (puzzle: Puzzle) => void;
+}) {
+  const left = puzzles.filter((p) => !solvedIds.has(p.id));
+  if (left.length === 0 || (left.length > 10 && left.length > puzzles.length * 0.1)) return null;
+  const labels = new Map(puzzleTypes.map((t) => [t.id, t.jpLabel]));
+  // Tried before first: those are the ones most likely to be stuck.
+  const ordered = [...left].sort((a, b) => Number(attemptedIds.has(b.id)) - Number(attemptedIds.has(a.id)));
+  return (
+    <div style={{ margin: "0 0 0.75rem", padding: "0.5rem 0.75rem", background: "#fffaf0", border: "1px solid #f0d48a", borderRadius: 6 }}>
+      <strong>{left.length} to go</strong>
+      <span style={{ color: "#666", fontSize: "0.85rem" }}> — the last stretch of this collection</span>
+      <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.2rem", fontSize: "0.85rem" }}>
+        {ordered.map((p) => (
+          <li key={p.id}>
+            <a href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPuzzleClick(p); }}>
+              {p.title || "Untitled"}
+            </a>
+            <span style={{ color: "#666" }}> · {labels.get(p.puzzleType) ?? p.puzzleTypeJpLabel}</span>
+            {attemptedIds.has(p.id) && <span style={{ color: "#c77700" }}> · tried before</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -745,6 +810,13 @@ export default function Home() {
                                 onFocus={setFocusState}
                               />
                             )}
+                            <RemainingList
+                              puzzles={collectionPuzzles}
+                              puzzleTypes={puzzleTypes}
+                              solvedIds={solvedPuzzleIds}
+                              attemptedIds={attemptedPuzzleIds}
+                              onPuzzleClick={handleCollectionPuzzleClick}
+                            />
                             <CollectionPuzzleList
                               puzzles={collectionPuzzles}
                               puzzleTypes={puzzleTypes}

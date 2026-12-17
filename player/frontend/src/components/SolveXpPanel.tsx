@@ -72,8 +72,12 @@ export default function SolveXpPanel({ xp }: { xp: SolveXp }) {
         <span style={{ fontWeight: "normal", color: "#555", fontSize: "0.85rem" }}>
           {xp.earned === 0
             ? " (already solved before)"
-            : xp.fromMissions > 0
-              ? ` (${xp.fromSolves.toLocaleString()} from the solve, ${xp.fromMissions.toLocaleString()} from missions)`
+            : xp.fromMissions > 0 || (xp.fromCampaigns ?? 0) > 0
+              ? ` (${[
+                  `${xp.fromSolves.toLocaleString()} from the solve`,
+                  xp.fromMissions > 0 ? `${xp.fromMissions.toLocaleString()} from missions` : null,
+                  (xp.fromCampaigns ?? 0) > 0 ? `${xp.fromCampaigns!.toLocaleString()} from a focus milestone` : null,
+                ].filter(Boolean).join(", ")})`
               : ""}
         </span>
       </div>

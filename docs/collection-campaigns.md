@@ -141,7 +141,12 @@ through `player/api/db.sh` before the push, with the user's OK.
    /profile/focus`, focus-aware `lib/missions.ts`) and web (Home focus bar,
    Profile focus line). Android picker still to do. A new focus steers
    missions from the next day / week / month; missions already drawn stay.
-3. Focus header, quarter milestones and XP, "N to go".
+3. Focus header, quarter milestones and XP, "N to go". ✅ API + web.
+   Milestones pay 5% / 5% / 5% / 15% of the book's total solve XP at 25 / 50
+   / 75 / 100%; only those above `solved_at_start` pay (paused campaigns
+   still pay). Projected finish = pace since the focus started, shown after
+   2 solves and 3 days. "N to go" shows on any open collection with ≤ 10
+   left or ≥ 90% solved, puzzles tried before first.
 4. Bookshelf, publisher themes, campaign-count unlocks.
 
 ## Later (v2): effort-in-minutes campaign

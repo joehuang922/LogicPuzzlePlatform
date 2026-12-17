@@ -571,6 +571,34 @@ export interface Focus {
   solvedAtStart: number;
   /** Mostly BIG/GIANT puzzles: missions ask for one of them a week. */
   giant: boolean;
+  /** Puzzles first solved since the focus started. */
+  solvedSinceStart: number;
+  /** "YYYY-MM-DD" at the pace since it started; null while too early to tell. */
+  projectedFinish: string | null;
+  /** The book's total solve XP, and its quarter milestones. */
+  bookXp: number;
+  milestones: FocusMilestone[];
+}
+
+/** A quarter of the focus book: solving `count` puzzles pays `xp` (0 if passed before the focus). */
+export interface FocusMilestone {
+  percent: number;
+  count: number;
+  xp: number;
+  reached: boolean;
+  beforeFocus: boolean;
+}
+
+/** The next milestone that still pays, if any. */
+export function nextMilestone(focus: Focus): FocusMilestone | null {
+  return focus.milestones.find((m) => !m.reached && !m.beforeFocus) ?? null;
+}
+
+/** "Jan 20" (or "Jan 20, 2028" outside this year) for a projected finish date. */
+export function formatProjectedFinish(date: string): string {
+  const d = new Date(`${date}T00:00:00`);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function getFocus(player: number) {
@@ -604,6 +632,8 @@ export interface PlayerXp extends LevelProgress {
   fromSolves: number;
   fromMissions: number;
   fromSetBonuses: number;
+  /** Focus-collection milestones. */
+  fromCampaigns?: number;
   /** Types with at least one solve, most XP first. */
   mastery: TypeMastery[];
   /** Themes, line styles, frames and titles, with what unlocks each. */
@@ -630,6 +660,8 @@ export interface SolveXp extends LevelProgress {
   earned: number;
   fromSolves: number;
   fromMissions: number;
+  /** Focus-collection milestones these solves reached. */
+  fromCampaigns?: number;
   total: number;
   previousLevel: number;
   type: LevelProgress & { typeId: number; label: string; xp: number; earned: number; previousLevel: number };

@@ -90,6 +90,23 @@ describe("solveGain", () => {
     expect(g.unlocked.map((c) => `${c.kind}/${c.id}`)).toEqual(["line/pencil", "title/novice"]);
   });
 
+  it("reports the focus milestone a solve reached apart from missions", () => {
+    // A 4-puzzle book worth 1000 XP: 25% pays 50, 50% pays 50.
+    const book = { total: 4, bookXp: 1000, startSolved: 0, firstFinishes: [at("09:00:00"), at("10:00:00")] };
+    const g = solveGain(
+      [
+        { typeId: 6, difficulty: 3, size: null, firstFinishedAt: at("09:00:00") },
+        { typeId: 6, difficulty: 3, size: null, firstFinishedAt: at("10:00:00") }, // the new solve
+      ],
+      [],
+      at("10:00:00"),
+      6,
+      labels,
+      [book]
+    );
+    expect(g).toMatchObject({ earned: 75, fromSolves: 25, fromMissions: 0, fromCampaigns: 50, total: 150 });
+  });
+
   it("earns nothing for a replay of a puzzle solved before", () => {
     const g = solveGain(
       [{ typeId: 2, difficulty: 3, size: null, firstFinishedAt: at("08:00:00") }],

@@ -1,5 +1,6 @@
 import { executeStatement } from "./db";
 import { SizeTag, sizeTag } from "./sizeTag";
+import { solveXp } from "./solveXp";
 
 /**
  * Focus collections (docs/collection-campaigns.md, v1). A player picks one
@@ -11,7 +12,94 @@ import { SizeTag, sizeTag } from "./sizeTag";
  *
  * Progress is never stored: it's counted from player_attempt like missions.
  * A finished focus is marked completed the next time it's read.
+ *
+ * Milestones: reaching 25 / 50 / 75 / 100% of a campaign's book pays XP, a
+ * share of the book's total solve XP (so a giant book pays like a long one).
+ * Only milestones above where the campaign started pay: focusing a book
+ * that's already 60% done pays 75% and 100%. A paused campaign still pays
+ * when its milestone is reached. Counted, never stored, like all XP.
  */
+
+/** Quarter milestones: the share of the book's solve XP each pays. */
+export const MILESTONES = [
+  { percent: 25, share: 0.05 },
+  { percent: 50, share: 0.05 },
+  { percent: 75, share: 0.05 },
+  { percent: 100, share: 0.15 },
+];
+
+/** A campaign as XP counts it: its book and how far the player has got. */
+export interface CampaignRecord {
+  /** Live puzzles in the book, and the sum of their solve XP. */
+  total: number;
+  bookXp: number;
+  /** Solved when the campaign started, and now. */
+  startSolved: number;
+  solved: number;
+}
+
+export interface MilestoneView {
+  percent: number;
+  /** Puzzles solved to reach it. */
+  count: number;
+  /** XP it pays; 0 when it was already passed when the campaign started. */
+  xp: number;
+  reached: boolean;
+  beforeFocus: boolean;
+}
+
+export function milestonesFor(c: CampaignRecord): MilestoneView[] {
+  return MILESTONES.map((m) => {
+    const count = Math.ceil((c.total * m.percent) / 100);
+    const beforeFocus = count <= c.startSolved;
+    return {
+      percent: m.percent,
+      count,
+      xp: beforeFocus ? 0 : Math.round(c.bookXp * m.share),
+      reached: c.total > 0 && c.solved >= count,
+      beforeFocus,
+    };
+  });
+}
+
+/** XP a campaign's reached milestones pay. */
+export function milestoneXp(c: CampaignRecord): number {
+  return milestonesFor(c).reduce((sum, m) => sum + (m.reached ? m.xp : 0), 0);
+}
+
+/** A campaign with when each book puzzle was first solved, for XP at any moment. */
+export interface CampaignBook {
+  total: number;
+  bookXp: number;
+  startSolved: number;
+  /** First finish of each solved live puzzle ("YYYY-MM-DD HH:MM:SS" UTC). */
+  firstFinishes: string[];
+}
+
+/** The campaigns as they stood before `cut` (null: now). */
+export function campaignRecordsAt(books: CampaignBook[], cut: string | null): CampaignRecord[] {
+  return books.map((b) => ({
+    total: b.total,
+    bookXp: b.bookXp,
+    startSolved: b.startSolved,
+    solved: cut === null ? b.firstFinishes.length : b.firstFinishes.filter((f) => f < cut).length,
+  }));
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * When the book would be finished at the pace since the campaign started
+ * ("YYYY-MM-DD"), or null when it's too early to tell (under 2 solves or 3
+ * days in), done, or more than three years away.
+ */
+export function projectFinish(now: number, startedAt: number, solvedSinceStart: number, remaining: number): string | null {
+  const days = (now - startedAt) / DAY_MS;
+  if (remaining <= 0 || solvedSinceStart < 2 || days < 3) return null;
+  const daysLeft = remaining / (solvedSinceStart / days);
+  if (daysLeft > 3 * 365) return null;
+  return new Date(now + daysLeft * DAY_MS).toISOString().slice(0, 10);
+}
 
 export type CampaignStatus = "active" | "paused" | "completed";
 
@@ -30,6 +118,13 @@ export interface FocusView {
   solvedAtStart: number;
   /** Mostly BIG/GIANT puzzles: missions ask for one puzzle a week. */
   giant: boolean;
+  /** Puzzles first solved since the campaign started. */
+  solvedSinceStart: number;
+  /** At the pace since it started ("YYYY-MM-DD"); null when too early to tell. */
+  projectedFinish: string | null;
+  /** The book's total solve XP, and its quarter milestones. */
+  bookXp: number;
+  milestones: MilestoneView[];
 }
 
 /** A giant book: at least half of its live puzzles carry a BIG/GIANT size pill. */
@@ -59,6 +154,9 @@ interface CollectionState {
   solved: number;
   total: number;
   giant: boolean;
+  bookXp: number;
+  /** First finish of each solved live puzzle ("YYYY-MM-DD HH:MM:SS" UTC). */
+  firstFinishes: string[];
 }
 
 /** A collection's live puzzles, as solved by the player; null when it doesn't exist. */
@@ -75,10 +173,10 @@ async function loadCollectionState(playerId: number, collectionId: number): Prom
       `SELECT pq.puzzle_type, pq.width, pq.height,
               JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
               JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows,
-              EXISTS (
-                SELECT 1 FROM player_attempt pa
+              pq.difficulty,
+              (SELECT DATE_FORMAT(MIN(pa.finished_at), ${DATETIME_FMT}) FROM player_attempt pa
                 WHERE pa.question = pq.id AND pa.player = :player AND pa.finished_at IS NOT NULL
-              ) AS solved
+              ) AS first_finished_at
        FROM puzzle_questions pq
        WHERE pq.src_collection = :id AND pq.deleted_at IS NULL`,
       [longParam("id", collectionId), longParam("player", playerId)]
@@ -86,7 +184,11 @@ async function loadCollectionState(playerId: number, collectionId: number): Prom
   ]);
   if (collection.records.length === 0) return null;
   const c = collection.records[0];
-  const sizes = puzzles.records.map((r) =>
+  const firstFinishes = puzzles.records
+    .map((r) => (r.first_finished_at as string | null) ?? null)
+    .filter((f): f is string => f !== null)
+    .sort();
+  const sizes: (SizeTag | null)[] = puzzles.records.map((r) =>
     sizeTag({
       puzzleType: r.puzzle_type as number,
       width: (r.width as number | null) ?? null,
@@ -100,9 +202,11 @@ async function loadCollectionState(playerId: number, collectionId: number): Prom
     coverSrc: (c.cover_src as string | null) ?? null,
     publisher: (c.publisher as string | null) ?? null,
     sealed: bool(c.sealed),
-    solved: puzzles.records.filter((r) => bool(r.solved)).length,
+    solved: firstFinishes.length,
     total: puzzles.records.length,
     giant: isGiantBook(sizes),
+    bookXp: puzzles.records.reduce((sum, r, i) => sum + solveXp(r.difficulty as number, sizes[i]), 0),
+    firstFinishes,
   };
 }
 
@@ -168,6 +272,8 @@ export async function getFocus(playerId: number): Promise<FocusView | null> {
     completedAt = await completeCampaign(playerId, row.collectionId);
     status = "completed";
   }
+  const solvedSinceStart = state.firstFinishes.filter((f) => f >= row.startedAt).length;
+  const startedMs = Date.parse(toIso(row.startedAt)!);
   return {
     collectionId: row.collectionId,
     name: state.name,
@@ -180,6 +286,15 @@ export async function getFocus(playerId: number): Promise<FocusView | null> {
     total: state.total,
     solvedAtStart: row.solvedAtStart,
     giant: state.giant,
+    solvedSinceStart,
+    projectedFinish: projectFinish(Date.now(), startedMs, solvedSinceStart, state.total - state.solved),
+    bookXp: state.bookXp,
+    milestones: milestonesFor({
+      total: state.total,
+      bookXp: state.bookXp,
+      startSolved: row.solvedAtStart,
+      solved: state.solved,
+    }),
   };
 }
 
@@ -227,4 +342,42 @@ export async function setFocus(playerId: number, collectionId: number | null): P
     [longParam("player", playerId), longParam("id", collectionId), longParam("solved", state.solved)]
   );
   return getFocus(playerId);
+}
+
+/** Every campaign the player has started (any status), as XP counts them. */
+export async function loadCampaignBooks(playerId: number): Promise<CampaignBook[]> {
+  const result = await executeStatement(
+    `SELECT c.collection, c.solved_at_start, pq.puzzle_type, pq.difficulty, pq.width, pq.height,
+            JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
+            JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows,
+            DATE_FORMAT(f.first_finished_at, ${DATETIME_FMT}) AS first_finished_at
+     FROM player_campaign c
+     JOIN puzzle_questions pq ON pq.src_collection = c.collection AND pq.deleted_at IS NULL
+     LEFT JOIN (
+       SELECT question, MIN(finished_at) AS first_finished_at
+       FROM player_attempt
+       WHERE player = :player AND finished_at IS NOT NULL
+       GROUP BY question
+     ) f ON f.question = pq.id
+     WHERE c.player = :player`,
+    [longParam("player", playerId)]
+  );
+  const books = new Map<number, CampaignBook>();
+  for (const r of result.records) {
+    const id = r.collection as number;
+    const book = books.get(id) ?? { total: 0, bookXp: 0, startSolved: r.solved_at_start as number, firstFinishes: [] };
+    const size = sizeTag({
+      puzzleType: r.puzzle_type as number,
+      width: (r.width as number | null) ?? null,
+      height: (r.height as number | null) ?? null,
+      subboards: (r.subboards as number | null) ?? null,
+      hintRows: (r.hint_rows as number | null) ?? null,
+    });
+    book.total++;
+    book.bookXp += solveXp(r.difficulty as number, size);
+    const f = (r.first_finished_at as string | null) ?? null;
+    if (f) book.firstFinishes.push(f);
+    books.set(id, book);
+  }
+  return [...books.values()];
 }

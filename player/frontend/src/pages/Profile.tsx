@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   createAttempt,
   getAttemptSnapshot,
+  formatProjectedFinish,
   getFocus,
   getMissions,
+  nextMilestone,
   getXp,
   Focus,
   LevelProgress,
@@ -325,7 +327,8 @@ function LevelSection({ xp, error }: { xp: PlayerXp | null; error: string | null
           {(xp.total - xp.levelStartXp).toLocaleString()} / {(xp.nextLevelXp - xp.levelStartXp).toLocaleString()} XP to level {xp.level + 1}
           {" · "}{xp.total.toLocaleString()} XP total
           <span style={{ color: "#888" }}>
-            {" "}(XP from solves {xp.fromSolves.toLocaleString()}, missions {xp.fromMissions.toLocaleString()}, set bonuses {xp.fromSetBonuses.toLocaleString()})
+            {" "}(XP from solves {xp.fromSolves.toLocaleString()}, missions {xp.fromMissions.toLocaleString()}, set bonuses {xp.fromSetBonuses.toLocaleString()}
+            {(xp.fromCampaigns ?? 0) > 0 && `, focus milestones ${xp.fromCampaigns!.toLocaleString()}`})
           </span>
         </div>
       </div>
@@ -373,6 +376,7 @@ function FocusLine({ focus }: { focus: Focus | null | undefined }) {
     );
   }
   const pct = focus.total > 0 ? Math.round((focus.solved / focus.total) * 100) : 0;
+  const next = nextMilestone(focus);
   return (
     <div style={box}>
       <strong>★ Focus: {focus.name}</strong>
@@ -380,6 +384,13 @@ function FocusLine({ focus }: { focus: Focus | null | undefined }) {
         {focus.solved} / {focus.total} solved ({pct}%) · since {new Date(focus.startedAt).toLocaleDateString()}
         {focus.giant && " · one puzzle a week"}
       </span>
+      <div style={{ marginTop: "0.3rem", color: "#555", fontSize: "0.85rem" }}>
+        {next
+          ? <>Next milestone: {next.percent}% at {next.count} solved, {next.count - focus.solved} to go <span style={{ color: XP_COLOR }}>(+{next.xp.toLocaleString()} XP)</span></>
+          : "Every milestone reached"}
+        {" · "}
+        {focus.projectedFinish ? `at this pace: ${formatProjectedFinish(focus.projectedFinish)}` : "finish date: a few more days and solves to tell"}
+      </div>
     </div>
   );
 }
