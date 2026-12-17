@@ -216,6 +216,8 @@ fun HomeScreen(
                                 if (state.loadingCollectionPuzzles) {
                                     Text("Loading questions…", modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
                                 } else {
+                                    remainingStretch(state.collectionPuzzles, state.solvedPuzzleIds, state.attemptedPuzzleIds)
+                                        ?.let { left -> RemainingList(left, state.attemptedPuzzleIds) { vm.selectPuzzle(it) } }
                                     for (p in state.collectionPuzzles) {
                                         CollectionPuzzleRow(
                                             puzzle = p,

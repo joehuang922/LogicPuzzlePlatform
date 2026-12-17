@@ -2,6 +2,7 @@ package com.puzzleplatform.player.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.puzzleplatform.player.data.model.Focus
+import com.puzzleplatform.player.data.model.Puzzle
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -184,4 +186,59 @@ private fun formatShortDate(timestamp: String): String {
         OffsetDateTime.parse(timestamp).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate()
     }.getOrNull() ?: runCatching { LocalDate.parse(timestamp.take(10)) }.getOrNull() ?: return timestamp
     return local.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+}
+
+/**
+ * The last stretch of a collection: its unsolved puzzles once 10 or fewer are left or
+ * 90% is solved, tried-before first (those are the ones most likely stuck); else null.
+ */
+fun remainingStretch(puzzles: List<Puzzle>, solvedIds: Set<String>, attemptedIds: Set<String>): List<Puzzle>? {
+    val left = puzzles.filter { it.id !in solvedIds }
+    if (left.isEmpty() || (left.size > 10 && left.size > puzzles.size * 0.1)) return null
+    return left.sortedByDescending { it.id in attemptedIds }
+}
+
+/** "N to go": the puzzles [remainingStretch] picked, each one tap to open. */
+@Composable
+fun RemainingList(left: List<Puzzle>, attemptedIds: Set<String>, onPuzzleClick: (Puzzle) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(FOCUS_BOX)
+            .border(1.dp, FOCUS_BORDER, RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${left.size} to go", fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(
+                " — the last stretch of this collection",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF666666),
+            )
+        }
+        for (p in left) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onPuzzleClick(p) }
+                    .padding(vertical = 4.dp),
+            ) {
+                Text(
+                    p.title ?: "Untitled",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    " · ${p.puzzleTypeJpLabel}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF666666),
+                )
+                if (p.id in attemptedIds) {
+                    Text(" · tried before", style = MaterialTheme.typography.bodySmall, color = Color(0xFFC77700))
+                }
+            }
+        }
+    }
 }
