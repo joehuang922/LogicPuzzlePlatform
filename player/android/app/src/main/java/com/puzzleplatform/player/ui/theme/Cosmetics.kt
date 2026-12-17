@@ -46,6 +46,12 @@ val PALETTES: Map<String, BoardPalette> = linkedMapOf(
     "chalkboard" to BoardPalette(Color(0xFF2E4A3B), Color(0xFFEEF2E8), Color(0xFFCDD6C8), Color(0xFF4D6A5A), Color(0xFF8FA596), Color(0xFF6F8A7A), Color(0xFF3E5D4C)),
     "sumi" to BoardPalette(Color(0xFFF6F0E2), Color(0xFF1C1A17), Color(0xFF3D3A34), Color(0xFFD8CCB4), Color(0xFF9C8F78), Color(0xFF7D93BD), Color(0xFFF3DCD2)),
     "mono" to BoardPalette(Color(0xFFFAFAFA), Color(0xFF000000), Color(0xFF222222), Color(0xFF9A9A9A), Color(0xFF666666), Color(0xFFBDBDBD), Color(0xFFE6E6E6)),
+    // Focus-collection (campaign) themes: one per publisher, and Library for 3 finished.
+    "nagaoka" to BoardPalette(Color(0xFFF2F7FB), Color(0xFF14324A), Color(0xFF355A78), Color(0xFFC3D6E6), Color(0xFF7D9AB3), Color(0xFF8FB1CF), Color(0xFFFFF1C9)),
+    "gakken" to BoardPalette(Color(0xFFF4F8EF), Color(0xFF233320), Color(0xFF44573F), Color(0xFFCDDBC4), Color(0xFF8AA081), Color(0xFFA3BD96), Color(0xFFFFF2C7)),
+    "nikoli" to BoardPalette(Color(0xFFFBF7EC), Color(0xFF1A1A1A), Color(0xFF3B3833), Color(0xFFC9C0AA), Color(0xFF8A8170), Color(0xFFB0A690), Color(0xFFFDE3CF)),
+    "cosmic" to BoardPalette(Color(0xFFF5F2FA), Color(0xFF2B2140), Color(0xFF4D4266), Color(0xFFD6CFE6), Color(0xFF9188AB), Color(0xFFA99BC9), Color(0xFFE3F4EC)),
+    "library" to BoardPalette(Color(0xFF2B211A), Color(0xFFF1E6D2), Color(0xFFD6C7AD), Color(0xFF4A3A2C), Color(0xFF8F7A60), Color(0xFF6E5A44), Color(0xFF4A3826)),
 )
 
 private enum class Role { PAPER, INK, SOFT, GRID, MUTED, SHADE, HIGHLIGHT }
@@ -110,6 +116,9 @@ val LINE_STYLES: Map<String, LineStyle?> = linkedMapOf(
     "ink" to LineStyle(color = null, widthScale = 1.4f, ink = true),
     "neon" to LineStyle(color = Color(0xFF5EF0FF), widthScale = 1f, glow = Color(0xFF22D3EE)),
     "gold" to LineStyle(color = Color(0xFFD4A72C), widthScale = 1.4f, glow = Color(0xFF7A5000)),
+    "bookmark" to LineStyle(color = Color(0xFFB3261E), widthScale = 1.25f),
+    "laurel" to LineStyle(color = Color(0xFF2E7D32), widthScale = 1.4f, glow = Color(0xFFA5D6A7)),
+    "giant" to LineStyle(color = null, widthScale = 2.4f, ink = true),
 )
 
 /** Ring and accent colors of a level frame; null for no frame. */
@@ -174,7 +183,7 @@ data class CosmeticChoice(
 const val SAME_THEME = "same"
 
 /** The themes offered for dark mode: those drawn on a dark board. */
-val DARK_THEMES = listOf("midnight", "blueprint", "chalkboard")
+val DARK_THEMES = listOf("midnight", "blueprint", "chalkboard", "library")
 
 /** The player's choice, saved in SharedPreferences and held as snapshot state. */
 object Cosmetics {

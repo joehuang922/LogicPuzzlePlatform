@@ -148,7 +148,15 @@ through `player/api/db.sh` before the push, with the user's OK.
    still pay). Projected finish = pace since the focus started, shown after
    2 solves and 3 days. "N to go" shows on any open collection with ≤ 10
    left or ≥ 90% solved, puzzles tried before first. ✅ Android too.
-4. Bookshelf, publisher themes, campaign-count unlocks.
+4. ✅ Bookshelf, publisher themes, campaign-count unlocks (API, web,
+   Android). Bookshelf: `bookshelf` on GET /profile, every sealed
+   collection, grey until finished, ★ when finished as the focus. Cosmetics
+   (lib/cosmetics.ts, from `finishedCampaignsAt`: every live puzzle solved
+   while the campaign isn't paused): themes `nagaoka` / `gakken` / `nikoli`
+   / `cosmic` by publisher id 1-4, `library` (dark) for 3 finished; lines
+   `bookmark` (1), `laurel` (5), `giant` (a giant book). `setFocus` settles
+   a finished focus before pausing it, so switching away keeps the credit.
+   A new publisher needs its own theme added by hand.
 
 ## Later (v2): effort-in-minutes campaign
 

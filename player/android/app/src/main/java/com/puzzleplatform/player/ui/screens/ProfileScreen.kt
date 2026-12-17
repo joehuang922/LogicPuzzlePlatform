@@ -210,6 +210,12 @@ fun ProfileScreen(
                                 )
                             }
                         }
+                        if (state.bookshelf.isNotEmpty()) {
+                            item {
+                                Header("Bookshelf (${state.bookshelf.count { it.finished }} / ${state.bookshelf.size} finished)")
+                            }
+                            item { Bookshelf(state.bookshelf) }
+                        }
                         item { Header("Activity") }
                         item {
                             val days = state.historyDays

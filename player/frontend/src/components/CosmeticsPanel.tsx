@@ -195,7 +195,7 @@ export default function CosmeticsPanel({ xp, error }: { xp: PlayerXp | null; err
   return (
     <>
       <p style={{ color: "#555" }}>
-        Unlocked {unlockedCount} of {xp.cosmetics.length}. Reach higher levels and type mastery to unlock more. Your choices are saved on this device.
+        Unlocked {unlockedCount} of {xp.cosmetics.length}. Reach higher levels, master types and finish focus collections to unlock more. Your choices are saved on this device.
       </p>
 
       <h2>Board theme</h2>

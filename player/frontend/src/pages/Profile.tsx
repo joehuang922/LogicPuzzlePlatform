@@ -20,6 +20,7 @@ import {
   Mission,
   ProfileAchievement,
   ProfileAchievementSeries,
+  ShelfBook,
   ProfileCollectionRow,
   ProfileQuestionStat,
 } from "../api/client";
@@ -75,6 +76,7 @@ export default function Profile() {
   const [collectionGroups, setCollectionGroups] = useState<CollectionGroup[]>([]);
   const [achievements, setAchievements] = useState<ProfileAchievement[]>([]);
   const [achievementSeries, setAchievementSeries] = useState<ProfileAchievementSeries[]>([]);
+  const [bookshelf, setBookshelf] = useState<ShelfBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [missions, setMissions] = useState<Mission[] | null>(null);
@@ -118,6 +120,7 @@ export default function Profile() {
         setCollectionGroups(groupCollectionStats(res.collectionStats));
         setAchievements(res.achievements);
         setAchievementSeries(res.achievementSeries ?? []);
+        setBookshelf(res.bookshelf ?? []);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -178,6 +181,8 @@ export default function Profile() {
         <strong>{solvedCount}</strong> puzzles solved
         <span style={{ color: "#666" }}> · {triedCount} tried, unsolved</span>
       </p>
+
+      <Bookshelf books={bookshelf} />
 
       <h2>Activity</h2>
       <ActivityHeatmap
@@ -360,6 +365,59 @@ function MasterySection({ xp }: { xp: PlayerXp | null }) {
 }
 
 /** The focus collection above the missions: progress, or how to pick one. */
+/**
+ * Every sealed collection's cover: grey until finished (past completions count),
+ * the focus book in progress, a ★ on books finished as the focus.
+ */
+function Bookshelf({ books }: { books: ShelfBook[] }) {
+  if (books.length === 0) return null;
+  const finished = books.filter((b) => b.finished).length;
+  return (
+    <>
+      <h2>
+        Bookshelf <span style={{ fontWeight: "normal", fontSize: "0.9rem", color: "#555" }}>({finished} / {books.length} finished)</span>
+      </h2>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
+        {books.map((b) => {
+          const pct = b.total > 0 ? Math.round((b.solved / b.total) * 100) : 0;
+          const status = b.finished
+            ? b.campaignCompleted ? "Finished as your focus" : "Finished"
+            : b.focus ? `Your focus: ${b.solved} / ${b.total}` : `${b.solved} / ${b.total}`;
+          return (
+            <Link
+              key={b.collectionId}
+              to="/"
+              title={`${b.name}${b.publisher ? ` (${b.publisher})` : ""} · ${status}`}
+              style={{ width: 72, textDecoration: "none", color: "inherit", fontSize: "0.7rem" }}
+            >
+              <div
+                style={{
+                  position: "relative", width: 72, height: 100, borderRadius: 4, overflow: "hidden",
+                  background: "#eee", border: b.focus ? "2px solid #f0b429" : "1px solid #ddd",
+                  filter: b.finished || b.focus ? "none" : "grayscale(1)", opacity: b.finished || b.focus ? 1 : 0.55,
+                }}
+              >
+                {b.coverSrc
+                  ? <img src={b.coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  : <div style={{ padding: 4, fontSize: "0.65rem", color: "#555" }}>{b.name}</div>}
+                {b.campaignCompleted && (
+                  <span style={{ position: "absolute", top: 2, right: 2, background: "#f0b429", color: "#fff", borderRadius: 8, padding: "0 4px" }}>★</span>
+                )}
+                {!b.finished && (
+                  <div style={{ position: "absolute", left: 0, bottom: 0, height: 4, width: `${pct}%`, background: b.focus ? "#f0b429" : "#888" }} />
+                )}
+              </div>
+              <div style={{ marginTop: 2, color: b.finished ? "#222" : "#777", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {b.finished ? "✓ " : `${pct}% `}{b.name}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function FocusLine({ focus }: { focus: Focus | null | undefined }) {
   const box: React.CSSProperties = {
     margin: "0 0 1rem", padding: "0.6rem 0.8rem", borderRadius: 6, fontSize: "0.9rem",

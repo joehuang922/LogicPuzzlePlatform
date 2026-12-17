@@ -153,13 +153,21 @@ private fun Tile(item: CosmeticView, selected: Boolean, onSelect: () -> Unit, pr
 @Composable
 fun CosmeticsPanel(xp: PlayerXp) {
     val choice = Cosmetics.choice
-    fun of(kind: String) = xp.cosmetics.filter { it.kind == kind }
+    // Only what this build can draw: a newer server may list themes or lines it doesn't know.
+    fun of(kind: String) = xp.cosmetics.filter {
+        it.kind == kind && when (kind) {
+            "theme" -> it.id in PALETTES
+            "line" -> it.id in LINE_STYLES
+            "frame" -> it.id in FRAME_COLORS
+            else -> true
+        }
+    }
     val palette = PALETTES[choice.theme] ?: PALETTES.getValue("classic")
     val unlockedCount = xp.cosmetics.count { it.unlocked }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 8.dp)) {
         Text(
-            "Unlocked $unlockedCount of ${xp.cosmetics.size}. Reach higher levels and type mastery to unlock more. " +
+            "Unlocked $unlockedCount of ${xp.cosmetics.size}. Reach higher levels, master types and finish focus collections to unlock more. " +
                 "Your choices are saved on this device.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,11 +1,14 @@
 import { NONOGRAM } from "./sizeTag";
 import type { SolvedPuzzle, XpSummary } from "./xp";
+import type { FinishedCampaign } from "./campaigns";
 
 /**
  * Cosmetics unlocked by XP: board themes, loop line styles, profile frames and
  * titles. Nothing is spent and nothing is stored: each one unlocks for good
  * once the player's overall level, a type's mastery or their solves meet its
- * requirement, worked out from the same counts as XP. Which one is in use is
+ * requirement, worked out from the same counts as XP. Campaign cosmetics need
+ * a book finished while it was the player's focus (lib/campaigns.ts
+ * finishedCampaignsAt): a past completion doesn't count. Which one is in use is
  * kept on the device. The ids are the clients' keys (web
  * frontend/src/cosmetics.ts, Android ui/theme/Cosmetics.kt): keep them stable.
  */
@@ -17,7 +20,13 @@ export type Requirement =
   /** Any type's mastery level, or one type's when typeId is set. */
   | { mastery: number; typeId?: number }
   | { typesSolved: number }
-  | { giantSolved: true };
+  | { giantSolved: true }
+  /** Focus collections finished in focus. */
+  | { campaignsFinished: number }
+  /** A focus collection from this publisher finished in focus; `publisher` names it. */
+  | { publisherCampaign: number; publisher: string }
+  /** A giant book (mostly BIG/GIANT puzzles) finished in focus. */
+  | { giantCampaign: true };
 
 export interface CosmeticDef {
   id: string;
@@ -35,6 +44,12 @@ export const COSMETICS: CosmeticDef[] = [
   { id: "chalkboard", kind: "theme", name: "Chalkboard", requirement: { level: 16 } },
   { id: "sumi", kind: "theme", name: "Sumi & Indigo", requirement: { level: 20 } },
   { id: "mono", kind: "theme", name: "Mono Print", requirement: { mastery: 8, typeId: NONOGRAM } },
+  // Publisher themes, by puzzle_publishers id (the number in each requirement).
+  { id: "nagaoka", kind: "theme", name: "Nagaoka Sky", requirement: { publisherCampaign: 1, publisher: "永岡書店" } },
+  { id: "gakken", kind: "theme", name: "Gakken Leaf", requirement: { publisherCampaign: 2, publisher: "学研パズル" } },
+  { id: "nikoli", kind: "theme", name: "Nikoli Paper", requirement: { publisherCampaign: 3, publisher: "ニコリ" } },
+  { id: "cosmic", kind: "theme", name: "Cosmic Dusk", requirement: { publisherCampaign: 4, publisher: "コスミック" } },
+  { id: "library", kind: "theme", name: "Library", requirement: { campaignsFinished: 3 } },
 
   { id: "classic", kind: "line", name: "Classic", requirement: { level: 1 } },
   { id: "pencil", kind: "line", name: "Pencil", requirement: { level: 2 } },
@@ -42,6 +57,9 @@ export const COSMETICS: CosmeticDef[] = [
   { id: "ink", kind: "line", name: "Ink", requirement: { level: 7 } },
   { id: "neon", kind: "line", name: "Neon", requirement: { level: 10 } },
   { id: "gold", kind: "line", name: "Gold Leaf", requirement: { mastery: 10 } },
+  { id: "bookmark", kind: "line", name: "Bookmark", requirement: { campaignsFinished: 1 } },
+  { id: "laurel", kind: "line", name: "Laurel", requirement: { campaignsFinished: 5 } },
+  { id: "giant", kind: "line", name: "Giant", requirement: { giantCampaign: true } },
 
   { id: "none", kind: "frame", name: "No frame", requirement: { level: 1 } },
   { id: "bronze", kind: "frame", name: "Bronze", requirement: { level: 5 } },
@@ -84,11 +102,24 @@ export function describeRequirement(req: Requirement, labels: Map<number, string
       : `${labels.get(req.typeId) ?? `Type ${req.typeId}`} mastery ${req.mastery}`;
   }
   if ("typesSolved" in req) return `Solve ${req.typesSolved} puzzle types`;
+  if ("campaignsFinished" in req) {
+    return req.campaignsFinished === 1 ? "Finish a focus collection" : `Finish ${req.campaignsFinished} focus collections`;
+  }
+  if ("publisherCampaign" in req) return `Finish a ${req.publisher} focus collection`;
+  if ("giantCampaign" in req) return "Finish a giant book as your focus";
   return "Solve a GIANT puzzle";
 }
 
-export function meets(req: Requirement, summary: XpSummary, solved: SolvedPuzzle[]): boolean {
+export function meets(
+  req: Requirement,
+  summary: XpSummary,
+  solved: SolvedPuzzle[],
+  campaigns: FinishedCampaign[] = []
+): boolean {
   if ("level" in req) return summary.level >= req.level;
+  if ("campaignsFinished" in req) return campaigns.length >= req.campaignsFinished;
+  if ("publisherCampaign" in req) return campaigns.some((c) => c.publisherId === req.publisherCampaign);
+  if ("giantCampaign" in req) return campaigns.some((c) => c.giant);
   if ("mastery" in req) {
     return summary.mastery.some((m) => (req.typeId === undefined || m.typeId === req.typeId) && m.level >= req.mastery);
   }
@@ -100,7 +131,8 @@ export function meets(req: Requirement, summary: XpSummary, solved: SolvedPuzzle
 export function cosmeticsFor(
   summary: XpSummary,
   solved: SolvedPuzzle[],
-  labels: Map<number, string>
+  labels: Map<number, string>,
+  campaigns: FinishedCampaign[] = []
 ): CosmeticView[] {
   const defs: CosmeticDef[] = [...COSMETICS];
   for (const m of summary.mastery) {
@@ -119,6 +151,6 @@ export function cosmeticsFor(
     kind: d.kind,
     name: d.name,
     requirement: describeRequirement(d.requirement, labels),
-    unlocked: meets(d.requirement, summary, solved),
+    unlocked: meets(d.requirement, summary, solved, campaigns),
   }));
 }

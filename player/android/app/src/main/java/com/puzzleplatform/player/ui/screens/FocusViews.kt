@@ -4,6 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,15 +21,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.puzzleplatform.player.data.model.Focus
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.data.model.ShelfBook
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -238,6 +252,81 @@ fun RemainingList(left: List<Puzzle>, attemptedIds: Set<String>, onPuzzleClick: 
                 if (p.id in attemptedIds) {
                     Text(" · tried before", style = MaterialTheme.typography.bodySmall, color = Color(0xFFC77700))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Every sealed collection's cover: grey until finished (past completions count),
+ * the focus book in progress with an amber edge, a ★ on books finished as the focus.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Bookshelf(books: List<ShelfBook>) {
+    val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(vertical = 4.dp),
+    ) {
+        for (b in books) {
+            val lit = b.finished || b.focus
+            val pct = if (b.total > 0) Math.round(b.solved * 100.0 / b.total).toInt() else 0
+            Column(Modifier.width(64.dp)) {
+                Box(
+                    Modifier
+                        .size(width = 64.dp, height = 90.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFEEEEEE))
+                        .border(
+                            if (b.focus) 2.dp else 1.dp,
+                            if (b.focus) FOCUS_REACHED else Color(0xFFDDDDDD),
+                            RoundedCornerShape(4.dp),
+                        ),
+                ) {
+                    if (b.coverSrc != null) {
+                        AsyncImage(
+                            model = b.coverSrc,
+                            contentDescription = "${b.name} cover",
+                            contentScale = ContentScale.Crop,
+                            colorFilter = if (lit) null else grey,
+                            alpha = if (lit) 1f else 0.55f,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(b.name, fontSize = 9.sp, color = Color(0xFF555555), modifier = Modifier.padding(4.dp))
+                    }
+                    if (b.campaignCompleted) {
+                        Text(
+                            "★",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(2.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(FOCUS_REACHED)
+                                .padding(horizontal = 4.dp),
+                        )
+                    }
+                    if (!b.finished) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .height(4.dp)
+                                .fillMaxWidth(pct / 100f)
+                                .background(if (b.focus) FOCUS_REACHED else Color(0xFF888888)),
+                        )
+                    }
+                }
+                Text(
+                    (if (b.finished) "✓ " else "$pct% ") + b.name,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (b.finished) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

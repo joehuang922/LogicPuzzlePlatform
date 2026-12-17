@@ -663,6 +663,27 @@ data class ProfileResponse(
     val collectionStats: List<ProfileCollectionRow> = emptyList(),
     val achievements: List<ProfileAchievement> = emptyList(),
     val achievementSeries: List<ProfileAchievementSeries> = emptyList(),
+    /** Every sealed collection, for the profile's bookshelf. */
+    val bookshelf: List<ShelfBook> = emptyList(),
+)
+
+/** A sealed collection on the bookshelf: in colour once finished (whenever). */
+@Serializable
+data class ShelfBook(
+    val collectionId: Int,
+    val name: String,
+    val coverSrc: String? = null,
+    val publisher: String? = null,
+    val solved: Int = 0,
+    val total: Int = 0,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val finished: Boolean = false,
+    /** The player's focus now. */
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val focus: Boolean = false,
+    /** Finished while it was the focus. */
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val campaignCompleted: Boolean = false,
 )
 
 /**

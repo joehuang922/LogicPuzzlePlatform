@@ -28,4 +28,22 @@ describe("cosmeticsFor", () => {
     expect(views.find((v) => v.id === "mono")!.requirement).toBe("Nonogram mastery 8");
     expect(views.find((v) => v.id === "type-6-master")!.name).toBe("Nonogram Master");
   });
+
+  it("unlocks campaign cosmetics only from books finished in focus", () => {
+    const summary = summarizeXp([], []);
+    const one = cosmeticsFor(summary, [], labels, [{ publisherId: 3, giant: false }]);
+    expect(unlocked(one, "theme")).toEqual(["classic", "nikoli"]);
+    expect(unlocked(one, "line")).toEqual(["classic", "bookmark"]);
+    const five = cosmeticsFor(summary, [], labels, [
+      { publisherId: 1, giant: false },
+      { publisherId: 1, giant: false },
+      { publisherId: 3, giant: true },
+      { publisherId: null, giant: false },
+      { publisherId: 2, giant: false },
+    ]);
+    expect(unlocked(five, "theme")).toEqual(["classic", "nagaoka", "gakken", "nikoli", "library"]);
+    expect(unlocked(five, "line")).toEqual(["classic", "bookmark", "laurel", "giant"]);
+    expect(one.find((v) => v.id === "nikoli")!.requirement).toBe("Finish a ニコリ focus collection");
+    expect(one.find((v) => v.id === "library")!.requirement).toBe("Finish 3 focus collections");
+  });
 });

@@ -107,6 +107,25 @@ describe("solveGain", () => {
     expect(g).toMatchObject({ earned: 75, fromSolves: 25, fromMissions: 0, fromCampaigns: 50, total: 150 });
   });
 
+  it("reports campaign cosmetics the solve that finished a focus book unlocked", () => {
+    const book = {
+      total: 2, bookXp: 50, startSolved: 0, firstFinishes: [at("09:00:00"), at("10:00:00")],
+      publisherId: 3, giant: false, inFocus: true,
+    };
+    const g = solveGain(
+      [
+        { typeId: 6, difficulty: 3, size: null, firstFinishedAt: at("09:00:00") },
+        { typeId: 6, difficulty: 3, size: null, firstFinishedAt: at("10:00:00") },
+      ],
+      [],
+      at("10:00:00"),
+      6,
+      labels,
+      [book]
+    );
+    expect(g.unlocked.map((c) => `${c.kind}/${c.id}`)).toEqual(expect.arrayContaining(["theme/nikoli", "line/bookmark"]));
+  });
+
   it("earns nothing for a replay of a puzzle solved before", () => {
     const g = solveGain(
       [{ typeId: 2, difficulty: 3, size: null, firstFinishedAt: at("08:00:00") }],

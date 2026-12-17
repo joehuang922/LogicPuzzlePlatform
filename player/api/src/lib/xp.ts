@@ -12,7 +12,14 @@ import {
 import { SizeTag, sizeTag } from "./sizeTag";
 import { CosmeticView, cosmeticsFor } from "./cosmetics";
 import { SIZE_MULTIPLIER, SOLVE_XP, solveXp } from "./solveXp";
-import { CampaignBook, campaignRecordsAt, CampaignRecord, loadCampaignBooks, milestoneXp } from "./campaigns";
+import {
+  CampaignBook,
+  campaignRecordsAt,
+  CampaignRecord,
+  finishedCampaignsAt,
+  loadCampaignBooks,
+  milestoneXp,
+} from "./campaigns";
 
 /**
  * XP and levels. Nothing is stored: XP is counted from what the player has
@@ -203,11 +210,11 @@ export function solveGain(
   const typeLevel = levelFor(typeXp, MASTERY_SCALE);
 
   const was = new Set(
-    cosmeticsFor(before, beforeSolved, labels)
+    cosmeticsFor(before, beforeSolved, labels, finishedCampaignsAt(books, since))
       .filter((c) => c.unlocked)
       .map((c) => `${c.kind}/${c.id}`)
   );
-  const unlocked = cosmeticsFor(after, solves, labels).filter(
+  const unlocked = cosmeticsFor(after, solves, labels, finishedCampaignsAt(books, null)).filter(
     (c) => c.unlocked && !was.has(`${c.kind}/${c.id}`)
   );
 
@@ -355,7 +362,7 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
     ...summary,
     mastery: summary.mastery.map((m) => ({ ...m, label: labels.get(m.typeId) ?? `Type ${m.typeId}` })),
     rewards: { mission: MISSION_XP, setBonus: SET_BONUS_XP },
-    cosmetics: cosmeticsFor(summary, solves, labels),
+    cosmetics: cosmeticsFor(summary, solves, labels, finishedCampaignsAt(books, null)),
   };
 }
 

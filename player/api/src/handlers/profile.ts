@@ -4,7 +4,7 @@ import { profileAchievements } from "../lib/achievements";
 import { isValidTimeZone } from "../lib/history";
 import { getPlayerXp, SET_BONUS_XP } from "../lib/xp";
 import { getCurrentMissions, MissionRefreshError, refreshMission } from "../lib/missions";
-import { FocusError, getFocus, setFocus } from "../lib/campaigns";
+import { FocusError, getFocus, loadBookshelf, setFocus } from "../lib/campaigns";
 
 function toCamelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -98,9 +98,19 @@ async function getProfile(
 
   const collectionRows = collectionStatsResult.records.map(mapRecord);
 
-  const { achievements, achievementSeries } = await profileAchievements(Number(playerId));
+  const [{ achievements, achievementSeries }, bookshelf] = await Promise.all([
+    profileAchievements(Number(playerId)),
+    loadBookshelf(Number(playerId)),
+  ]);
 
-  return response(200, { player, questionStats, collectionStats: collectionRows, achievements, achievementSeries });
+  return response(200, {
+    player,
+    questionStats,
+    collectionStats: collectionRows,
+    achievements,
+    achievementSeries,
+    bookshelf,
+  });
 }
 
 /**

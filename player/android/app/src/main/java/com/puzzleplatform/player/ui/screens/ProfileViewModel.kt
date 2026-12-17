@@ -11,6 +11,7 @@ import com.puzzleplatform.player.data.model.ProfileAchievement
 import com.puzzleplatform.player.data.model.ProfileCollectionRow
 import com.puzzleplatform.player.data.model.ProfileQuestionStat
 import com.puzzleplatform.player.data.model.ProfileResponse
+import com.puzzleplatform.player.data.model.ShelfBook
 import com.puzzleplatform.player.data.sync.SyncManager
 import com.puzzleplatform.player.data.sync.SyncState
 import com.puzzleplatform.player.puzzle.PuzzleEngines
@@ -45,6 +46,7 @@ data class ProfileUiState(
     val collectionGroups: List<CollectionGroup> = emptyList(),
     val achievements: List<ProfileAchievement> = emptyList(),
     val achievementSections: List<AchievementFolding.Section> = emptyList(),
+    val bookshelf: List<ShelfBook> = emptyList(),
     /** null while loading; missions load on their own so a failure doesn't hide the profile. */
     val missions: List<Mission>? = null,
     val missionsError: String? = null,
@@ -144,6 +146,7 @@ class ProfileViewModel(
         collectionGroups = groupCollectionStats(profile.collectionStats),
         achievements = profile.achievements,
         achievementSections = AchievementFolding.fold(profile.achievements, profile.achievementSeries),
+        bookshelf = profile.bookshelf,
     )
 
     private suspend fun refreshProfile() {

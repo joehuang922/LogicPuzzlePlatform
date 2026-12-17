@@ -478,6 +478,23 @@ export interface ProfileResponse {
   collectionStats: ProfileCollectionRow[];
   achievements: ProfileAchievement[];
   achievementSeries: ProfileAchievementSeries[];
+  /** Every sealed collection, for the profile's bookshelf. */
+  bookshelf?: ShelfBook[];
+}
+
+/** A sealed collection on the bookshelf: in colour once finished (whenever). */
+export interface ShelfBook {
+  collectionId: number;
+  name: string;
+  coverSrc: string | null;
+  publisher: string | null;
+  solved: number;
+  total: number;
+  finished: boolean;
+  /** The player's focus now. */
+  focus: boolean;
+  /** Finished while it was the focus. */
+  campaignCompleted: boolean;
 }
 
 export function getProfile(player: number) {

@@ -74,6 +74,29 @@ export interface CampaignBook {
   startSolved: number;
   /** First finish of each solved live puzzle ("YYYY-MM-DD HH:MM:SS" UTC). */
   firstFinishes: string[];
+  /** For campaign cosmetics: the book's publisher, whether it's a giant book, and
+   *  whether the campaign is active or completed (a paused one earns no cosmetics). */
+  publisherId?: number | null;
+  giant?: boolean;
+  inFocus?: boolean;
+}
+
+/** A book finished while it was the focus: what campaign cosmetics count. */
+export interface FinishedCampaign {
+  publisherId: number | null;
+  giant: boolean;
+}
+
+/**
+ * The campaigns finished in focus before `cut` (null: now): every live puzzle
+ * solved, the last one before the cut, while the campaign wasn't paused. A book
+ * finished after the player moved their focus elsewhere doesn't count.
+ */
+export function finishedCampaignsAt(books: CampaignBook[], cut: string | null): FinishedCampaign[] {
+  return books
+    .filter((b) => b.inFocus && b.total > 0 && b.firstFinishes.length >= b.total)
+    .filter((b) => cut === null || b.firstFinishes.every((f) => f < cut))
+    .map((b) => ({ publisherId: b.publisherId ?? null, giant: b.giant ?? false }));
 }
 
 /** The campaigns as they stood before `cut` (null: now). */
@@ -312,6 +335,9 @@ export async function loadMissionFocus(playerId: number) {
  * month: missions already drawn stay as they are.
  */
 export async function setFocus(playerId: number, collectionId: number | null): Promise<FocusView | null> {
+  // Settle the current focus first: one finished but not yet marked completed
+  // must not be paused below, or it would lose its campaign cosmetics.
+  await getFocus(playerId);
   const current = await activeCampaign(playerId);
   if (collectionId !== null && current?.collectionId === collectionId) return getFocus(playerId);
 
@@ -347,11 +373,12 @@ export async function setFocus(playerId: number, collectionId: number | null): P
 /** Every campaign the player has started (any status), as XP counts them. */
 export async function loadCampaignBooks(playerId: number): Promise<CampaignBook[]> {
   const result = await executeStatement(
-    `SELECT c.collection, c.solved_at_start, pq.puzzle_type, pq.difficulty, pq.width, pq.height,
+    `SELECT c.collection, c.solved_at_start, c.status, pc.publisher_id, pq.puzzle_type, pq.difficulty, pq.width, pq.height,
             JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
             JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows,
             DATE_FORMAT(f.first_finished_at, ${DATETIME_FMT}) AS first_finished_at
      FROM player_campaign c
+     JOIN puzzle_collections pc ON pc.id = c.collection
      JOIN puzzle_questions pq ON pq.src_collection = c.collection AND pq.deleted_at IS NULL
      LEFT JOIN (
        SELECT question, MIN(finished_at) AS first_finished_at
@@ -363,9 +390,17 @@ export async function loadCampaignBooks(playerId: number): Promise<CampaignBook[
     [longParam("player", playerId)]
   );
   const books = new Map<number, CampaignBook>();
+  const sizes = new Map<number, (SizeTag | null)[]>();
   for (const r of result.records) {
     const id = r.collection as number;
-    const book = books.get(id) ?? { total: 0, bookXp: 0, startSolved: r.solved_at_start as number, firstFinishes: [] };
+    const book = books.get(id) ?? {
+      total: 0,
+      bookXp: 0,
+      startSolved: r.solved_at_start as number,
+      firstFinishes: [],
+      publisherId: (r.publisher_id as number | null) ?? null,
+      inFocus: r.status !== "paused",
+    };
     const size = sizeTag({
       puzzleType: r.puzzle_type as number,
       width: (r.width as number | null) ?? null,
@@ -378,6 +413,62 @@ export async function loadCampaignBooks(playerId: number): Promise<CampaignBook[
     const f = (r.first_finished_at as string | null) ?? null;
     if (f) book.firstFinishes.push(f);
     books.set(id, book);
+    sizes.set(id, [...(sizes.get(id) ?? []), size]);
   }
+  for (const [id, book] of books) book.giant = isGiantBook(sizes.get(id) ?? []);
   return [...books.values()];
+}
+
+/** A sealed collection on the profile's bookshelf. */
+export interface ShelfBook {
+  collectionId: number;
+  name: string;
+  coverSrc: string | null;
+  publisher: string | null;
+  solved: number;
+  total: number;
+  /** Every live puzzle solved, whenever (past completions count). */
+  finished: boolean;
+  /** The player's focus now. */
+  focus: boolean;
+  /** Finished while it was the focus. */
+  campaignCompleted: boolean;
+}
+
+/** Every sealed collection with live puzzles, by publisher and publish date. */
+export async function loadBookshelf(playerId: number): Promise<ShelfBook[]> {
+  const result = await executeStatement(
+    `SELECT pc.id, pc.name, pc.cover_src, pp.name AS publisher,
+            COUNT(pq.id) AS total, COUNT(f.question) AS solved, MAX(c.status) AS campaign_status
+     FROM puzzle_collections pc
+     LEFT JOIN puzzle_publishers pp ON pp.id = pc.publisher_id
+     JOIN puzzle_questions pq ON pq.src_collection = pc.id AND pq.deleted_at IS NULL
+     LEFT JOIN (
+       SELECT DISTINCT question FROM player_attempt
+       WHERE player = :player AND finished_at IS NOT NULL
+     ) f ON f.question = pq.id
+     LEFT JOIN player_campaign c ON c.player = :player AND c.collection = pc.id
+     WHERE pc.sealed
+     GROUP BY pc.id, pc.name, pc.cover_src, pp.name, pc.publish_at
+     ORDER BY pp.name IS NULL, pp.name, pc.publish_at IS NULL, pc.publish_at, pc.name`,
+    [longParam("player", playerId)]
+  );
+  return result.records.map((r) => {
+    const total = Number(r.total);
+    const solved = Number(r.solved);
+    const status = (r.campaign_status as string | null) ?? null;
+    const finished = total > 0 && solved >= total;
+    return {
+      collectionId: r.id as number,
+      name: r.name as string,
+      coverSrc: (r.cover_src as string | null) ?? null,
+      publisher: (r.publisher as string | null) ?? null,
+      solved,
+      total,
+      finished,
+      focus: status === "active" && !finished,
+      // A focus finished but not yet marked (getFocus marks it) counts as completed too.
+      campaignCompleted: status === "completed" || (status === "active" && finished),
+    };
+  });
 }

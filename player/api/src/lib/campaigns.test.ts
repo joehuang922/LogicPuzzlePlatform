@@ -63,3 +63,30 @@ describe("projectFinish", () => {
     expect(projectFinish(start + 100 * day, start, 2, 100)).toBeNull();
   });
 });
+
+import { finishedCampaignsAt } from "./campaigns";
+
+describe("finishedCampaignsAt", () => {
+  const book = (over: Partial<Parameters<typeof finishedCampaignsAt>[0][number]>) => ({
+    total: 2,
+    bookXp: 100,
+    startSolved: 0,
+    firstFinishes: ["2026-12-01 10:00:00", "2026-12-02 10:00:00"],
+    publisherId: 3,
+    giant: true,
+    inFocus: true,
+    ...over,
+  });
+
+  it("counts a book finished while in focus, once its last puzzle is in", () => {
+    expect(finishedCampaignsAt([book({})], null)).toEqual([{ publisherId: 3, giant: true }]);
+    expect(finishedCampaignsAt([book({})], "2026-12-02 10:00:00")).toEqual([]);
+    expect(finishedCampaignsAt([book({})], "2026-12-02 10:00:01")).toHaveLength(1);
+  });
+
+  it("skips paused and unfinished books", () => {
+    expect(finishedCampaignsAt([book({ inFocus: false })], null)).toEqual([]);
+    expect(finishedCampaignsAt([book({ total: 3 })], null)).toEqual([]);
+    expect(finishedCampaignsAt([book({ total: 0, firstFinishes: [] })], null)).toEqual([]);
+  });
+});

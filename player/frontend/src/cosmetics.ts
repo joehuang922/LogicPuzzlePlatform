@@ -12,8 +12,11 @@
  * The chosen theme, line style, frame and title are kept on this device.
  */
 
-export type ThemeId = "classic" | "graphite" | "midnight" | "sakura" | "blueprint" | "chalkboard" | "sumi" | "mono";
-export type LineId = "classic" | "pencil" | "marker" | "ink" | "neon" | "gold";
+export type ThemeId =
+  | "classic" | "graphite" | "midnight" | "sakura" | "blueprint" | "chalkboard" | "sumi" | "mono"
+  // Focus-collection (campaign) themes: one per publisher, and Library for 3 finished.
+  | "nagaoka" | "gakken" | "nikoli" | "cosmic" | "library";
+export type LineId = "classic" | "pencil" | "marker" | "ink" | "neon" | "gold" | "bookmark" | "laurel" | "giant";
 export type FrameId = "none" | "bronze" | "silver" | "gold" | "grid";
 
 /** The neutral roles a board's colors fall into. */
@@ -43,6 +46,11 @@ export const PALETTES: Record<ThemeId, BoardPalette> = {
   chalkboard: { paper: "#2e4a3b", ink: "#eef2e8", soft: "#cdd6c8", grid: "#4d6a5a", muted: "#8fa596", shade: "#6f8a7a", highlight: "#3e5d4c" },
   sumi: { paper: "#f6f0e2", ink: "#1c1a17", soft: "#3d3a34", grid: "#d8ccb4", muted: "#9c8f78", shade: "#7d93bd", highlight: "#f3dcd2" },
   mono: { paper: "#fafafa", ink: "#000000", soft: "#222222", grid: "#9a9a9a", muted: "#666666", shade: "#bdbdbd", highlight: "#e6e6e6" },
+  nagaoka: { paper: "#f2f7fb", ink: "#14324a", soft: "#355a78", grid: "#c3d6e6", muted: "#7d9ab3", shade: "#8fb1cf", highlight: "#fff1c9" },
+  gakken: { paper: "#f4f8ef", ink: "#233320", soft: "#44573f", grid: "#cddbc4", muted: "#8aa081", shade: "#a3bd96", highlight: "#fff2c7" },
+  nikoli: { paper: "#fbf7ec", ink: "#1a1a1a", soft: "#3b3833", grid: "#c9c0aa", muted: "#8a8170", shade: "#b0a690", highlight: "#fde3cf" },
+  cosmic: { paper: "#f5f2fa", ink: "#2b2140", soft: "#4d4266", grid: "#d6cfe6", muted: "#9188ab", shade: "#a99bc9", highlight: "#e3f4ec" },
+  library: { paper: "#2b211a", ink: "#f1e6d2", soft: "#d6c7ad", grid: "#4a3a2c", muted: "#8f7a60", shade: "#6e5a44", highlight: "#4a3826" },
 };
 
 /** The literal colors boards draw with, by role. Matched case-insensitively. */
@@ -75,6 +83,9 @@ export const LINE_STYLES: Record<LineId, LineStyle | null> = {
   ink: { color: "ink", width: 5 },
   neon: { color: "#5ef0ff", width: 3.5, filter: "drop-shadow(0 0 2px #22d3ee) drop-shadow(0 0 5px #22d3ee)" },
   gold: { color: "#d4a72c", width: 5, filter: "drop-shadow(0 0 1.5px rgba(120, 80, 0, 0.8))" },
+  bookmark: { color: "#b3261e", width: 4.5 },
+  laurel: { color: "#2e7d32", width: 5, filter: "drop-shadow(0 0 2px #a5d6a7)" },
+  giant: { color: "ink", width: 9 },
 };
 
 /** Error strokes boards put on a player line; a line style leaves those red. */
@@ -133,7 +144,7 @@ export interface CosmeticChoice {
 export const SAME_THEME = "same";
 
 /** The themes offered for dark mode: those drawn on a dark board. */
-export const DARK_THEMES: ThemeId[] = ["midnight", "blueprint", "chalkboard"];
+export const DARK_THEMES: ThemeId[] = ["midnight", "blueprint", "chalkboard", "library"];
 
 const DEFAULT_CHOICE: CosmeticChoice = { theme: "classic", line: "classic", frame: "none", title: "none", darkTheme: SAME_THEME };
 const STORAGE_KEY = "cosmetics";
