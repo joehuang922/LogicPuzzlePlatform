@@ -215,6 +215,10 @@ export class ApiStack extends cdk.Stack {
     missions.addResource("refresh").addMethod("POST", profileIntegration);
     // XP, level and per-type mastery, counted from solves and missions.
     profile.addResource("xp").addMethod("GET", profileIntegration);
+    // The player's focus collection (lib/campaigns.ts): read and pick.
+    const focus = profile.addResource("focus");
+    focus.addMethod("GET", profileIntegration);
+    focus.addMethod("PUT", profileIntegration);
 
     // Per-day activity by puzzle type over a date range (heat map, missions).
     const historyHandler = new lambda.Function(this, "HistoryHandler", {

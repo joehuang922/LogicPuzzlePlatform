@@ -128,3 +128,22 @@ CREATE TABLE IF NOT EXISTS player_mission (
   FOREIGN KEY (player) REFERENCES player_account(id),
   UNIQUE KEY uq_player_mission_slot (player, period, period_start, slot)
 );
+
+-- Focus collections (lib/campaigns.ts, docs/collection-campaigns.md): one row
+-- per collection a player has made their focus. status: active (the focus, at
+-- most one per player), paused (focus moved elsewhere), completed (every live
+-- puzzle solved while in focus). solved_at_start: live puzzles already solved
+-- when it started. Progress itself is counted from player_attempt.
+CREATE TABLE IF NOT EXISTS player_campaign (
+  id              INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  player          INT          NOT NULL,
+  collection      INT          NOT NULL,
+  status          VARCHAR(12)  NOT NULL,
+  started_at      DATETIME     NOT NULL,
+  completed_at    DATETIME     NULL,
+  solved_at_start INT          NOT NULL DEFAULT 0,
+  FOREIGN KEY (player) REFERENCES player_account(id),
+  FOREIGN KEY (collection) REFERENCES puzzle_collections(id),
+  UNIQUE KEY uq_player_campaign (player, collection),
+  INDEX idx_player_campaign_status (player, status)
+);

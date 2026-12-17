@@ -4,6 +4,7 @@ import { profileAchievements } from "../lib/achievements";
 import { isValidTimeZone } from "../lib/history";
 import { getPlayerXp, SET_BONUS_XP } from "../lib/xp";
 import { getCurrentMissions, MissionRefreshError, refreshMission } from "../lib/missions";
+import { FocusError, getFocus, setFocus } from "../lib/campaigns";
 
 function toCamelCase(str: string): string {
   return str.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -163,6 +164,44 @@ async function postRefreshMission(
   }
 }
 
+/** GET /profile/focus?player={id}: the player's focus collection, or null. */
+async function getFocusRoute(
+  event: APIGatewayProxyEvent
+): Promise<APIGatewayProxyResult> {
+  const playerId = Number(event.queryStringParameters?.player);
+  if (!Number.isInteger(playerId) || playerId <= 0) {
+    return response(400, { error: "player query param required" });
+  }
+  return response(200, { focus: await getFocus(playerId) });
+}
+
+/**
+ * PUT /profile/focus {player, collectionId}: make a sealed collection the
+ * focus (pausing the current one); collectionId null clears it. Answers with
+ * the new focus.
+ */
+async function putFocus(
+  event: APIGatewayProxyEvent
+): Promise<APIGatewayProxyResult> {
+  let body: { player?: unknown; collectionId?: unknown };
+  try {
+    body = JSON.parse(event.body ?? "{}");
+  } catch {
+    return response(400, { error: "Invalid JSON body" });
+  }
+  const playerId = Number(body.player);
+  const collectionId = body.collectionId === null ? null : Number(body.collectionId);
+  if (!Number.isInteger(playerId) || playerId <= 0 || (collectionId !== null && !(Number.isInteger(collectionId) && collectionId > 0))) {
+    return response(400, { error: "player and collectionId (or null) required" });
+  }
+  try {
+    return response(200, { focus: await setFocus(playerId, collectionId) });
+  } catch (err) {
+    if (err instanceof FocusError) return response(err.status, { error: err.message });
+    throw err;
+  }
+}
+
 export async function handler(
   event: APIGatewayProxyEvent
 ): Promise<APIGatewayProxyResult> {
@@ -171,6 +210,12 @@ export async function handler(
   }
   if (event.httpMethod === "POST" && event.resource === "/profile/missions/refresh") {
     return postRefreshMission(event);
+  }
+  if (event.httpMethod === "GET" && event.resource === "/profile/focus") {
+    return getFocusRoute(event);
+  }
+  if (event.httpMethod === "PUT" && event.resource === "/profile/focus") {
+    return putFocus(event);
   }
   if (event.httpMethod === "GET" && event.resource === "/profile/xp") {
     return getXp(event);

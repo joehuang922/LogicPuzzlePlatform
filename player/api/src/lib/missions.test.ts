@@ -205,3 +205,108 @@ describe("rerollMission", () => {
     expect(rerollMission({ kind: "solve_count", params: {} }, [], [P("a", 1)])).toBeNull();
   });
 });
+
+describe("focus collection", () => {
+  let n = 0;
+  const P = (typeId: number, difficulty: number, size: OpenPuzzle["size"], collection: number | null, started = false): OpenPuzzle =>
+    ({ id: `f${n++}`, typeId, difficulty, size, incubating: false, collection, started });
+  const repeat = (f: () => void) => { for (let i = 0; i < 50; i++) f(); };
+  const BOOK = 7;
+  const elsewhere = [
+    P(1, 2, null, null), P(2, 4, null, 3), P(3, 1, null, 3), P(4, 5, null, null),
+    P(20, 2, "BIG", null), P(21, 2, "BIG", null), P(22, 2, "BIG", null),
+    P(NONOGRAM, 3, "GIANT", null), P(30, 3, "GIANT", null),
+  ];
+  const byId = (ps: OpenPuzzle[]) => new Map(ps.map((p) => [p.id, p]));
+
+  describe("a normal book", () => {
+    const book = [P(10, 2, null, BOOK), P(11, 4, null, BOOK), P(12, 1, null, BOOK), P(10, 5, null, BOOK), P(13, 2, "BIG", BOOK)];
+    const open = [...elsewhere, ...book];
+    const focus = { collectionId: BOOK, giant: false };
+
+    it("day: types and Hard+ come from the book, tagged with it", () => repeat(() => {
+      const d = generateMissions("day", open, Math.random, focus);
+      expect(d.map((m) => m.kind)).toEqual(["solve_type", "solve_type", "solve_type", "solve_hard"]);
+      expect(d.every((m) => m.params.collectionId === BOOK)).toBe(true);
+      expect(d.slice(0, 3).every((m) => [10, 11, 12, 13].includes(m.params.typeId!))).toBe(true);
+    }));
+
+    it("day: a book with few types tops up from the normal draw", () => repeat(() => {
+      const small = [...elsewhere, P(10, 1, null, BOOK)];
+      const d = generateMissions("day", small, Math.random, focus);
+      const types = d.filter((m) => m.kind === "solve_type");
+      expect(types[0].params).toEqual({ typeId: 10, collectionId: BOOK });
+      expect(types.slice(1).every((m) => m.params.collectionId === undefined && m.params.typeId !== 10)).toBe(true);
+      // No Hard+ left in the book: the normal Hard+ mission.
+      expect(d[3].params).toEqual({ minDifficulty: 4 });
+    }));
+
+    it("week: Hard+ capped at the book's, its BIG puzzle first", () => repeat(() => {
+      const w = generateMissions("week", open, Math.random, focus);
+      expect(w[0].params).toEqual({});
+      expect(w[1].params).toEqual({ minDifficulty: 4, collectionId: BOOK });
+      expect(w[1].target).toBe(2);
+      const assigned = w.filter((m) => m.kind === "solve_assigned");
+      expect(assigned).toHaveLength(3);
+      expect(assigned[0].params.collectionId).toBe(BOOK);
+      expect(assigned.slice(1).every((m) => m.params.collectionId === undefined)).toBe(true);
+    }));
+  });
+
+  describe("a giant book", () => {
+    const book = [P(40, 3, "GIANT", BOOK), P(41, 3, "GIANT", BOOK), P(42, 3, "BIG", BOOK), P(43, 3, null, BOOK)];
+    const open = [...elsewhere, ...book];
+    const focus = { collectionId: BOOK, giant: true };
+    const bookIds = new Set(book.map((p) => p.id));
+
+    it("asks for one puzzle of the book a week and nothing else", () => repeat(() => {
+      const all = [...generateMissions("day", open, Math.random, focus), ...generateMissions("week", open, Math.random, focus), ...generateMissions("month", open, Math.random, focus)];
+      const fromBook = all.filter((m) => m.params.collectionId === BOOK);
+      expect(fromBook).toHaveLength(1);
+      expect(fromBook[0].kind).toBe("solve_assigned");
+      expect(bookIds.has(fromBook[0].params.questionId!)).toBe(true);
+      // No other slot hands out one of the book's puzzles or its types.
+      const others = all.filter((m) => m.params.collectionId === undefined);
+      expect(others.some((m) => bookIds.has(m.params.questionId ?? ""))).toBe(false);
+      expect(others.some((m) => [40, 41, 42, 43].includes(m.params.typeId ?? 0))).toBe(false);
+    }));
+
+    it("keeps the weekly BIG slots: the book's puzzle and two others", () => repeat(() => {
+      const assigned = generateMissions("week", open, Math.random, focus).filter((m) => m.kind === "solve_assigned");
+      expect(assigned).toHaveLength(3);
+      const ps = byId(open);
+      expect(new Set(assigned.map((m) => ps.get(m.params.questionId!)!.typeId)).size).toBe(3);
+    }));
+
+    it("carries over a puzzle already started", () => repeat(() => {
+      const started = [...elsewhere, P(40, 3, "GIANT", BOOK), P(41, 3, "GIANT", BOOK, true), P(42, 3, "BIG", BOOK)];
+      const w = generateMissions("week", started, Math.random, focus);
+      const mine = w.find((m) => m.params.collectionId === BOOK)!;
+      expect(byId(started).get(mine.params.questionId!)!.started).toBe(true);
+    }));
+  });
+
+  it("without a focus, draws as before", () => repeat(() => {
+    const d = generateMissions("week", elsewhere);
+    expect(d.every((m) => m.params.collectionId === undefined)).toBe(true);
+    expect(d.filter((m) => m.kind === "solve_assigned")).toHaveLength(3);
+  }));
+
+  it("counts only the book's solves for a focus mission", () => {
+    const solves: WindowSolve[] = [
+      { question: "a", typeId: 10, difficulty: 4, finishedAt: "2026-12-01 10:00:00", collection: BOOK },
+      { question: "b", typeId: 10, difficulty: 4, finishedAt: "2026-12-01 09:00:00", collection: 3 },
+    ];
+    expect(evaluateMission({ kind: "solve_type", params: { typeId: 10, collectionId: BOOK }, target: 2 }, solves)).toEqual({ progress: 1, completedAt: null });
+    expect(evaluateMission({ kind: "solve_type", params: { typeId: 10 }, target: 2 }, solves)).toEqual({ progress: 2, completedAt: "2026-12-01 10:00:00" });
+  });
+
+  it("refreshes a focus mission within the book", () => repeat(() => {
+    const open = [P(10, 1, null, BOOK), P(11, 1, null, BOOK), P(12, 1, null, 3), P(13, 1, "GIANT", BOOK)];
+    expect(rerollMission({ kind: "solve_type", params: { typeId: 10, collectionId: BOOK } }, [], open)).toMatchObject({ collectionId: BOOK, refreshed: true });
+    expect([11, 13]).toContain(rerollMission({ kind: "solve_type", params: { typeId: 10, collectionId: BOOK } }, [], open)!.typeId);
+    const p = rerollMission({ kind: "solve_assigned", params: { questionId: open[3].id, collectionId: BOOK } }, [], open)!;
+    expect([open[0].id, open[1].id]).toContain(p.questionId);
+    expect(p.collectionId).toBe(BOOK);
+  }));
+});

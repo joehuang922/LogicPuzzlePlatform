@@ -1,6 +1,7 @@
 import { executeStatement } from "./db";
 import { NONOGRAM, SizeTag, sizeTag } from "./sizeTag";
 import { MISSION_XP } from "./xp";
+import { loadMissionFocus } from "./campaigns";
 
 /**
  * Periodic missions. Each player gets a fixed set per day, week (Monday start)
@@ -24,6 +25,14 @@ import { MISSION_XP } from "./xp";
  * place and marked `refreshed` in its params, which uses up the period's
  * refresh (POST /profile/missions/refresh).
  *
+ * Focus collection (docs/collection-campaigns.md, lib/campaigns.ts): when the
+ * player has one, new periods draw from it first and fall back to the normal
+ * draw where it can't fill a slot. Missions drawn from it carry `collectionId`,
+ * and then only solves from that collection count. A giant book (mostly
+ * BIG/GIANT puzzles) asks for one assigned puzzle a week and nothing else; an
+ * assigned focus puzzle already started is picked again first, so a long
+ * solve carries over to the next week.
+ *
  * Progress is never stored: it is counted from player_attempt.finished_at
  * inside the mission's window, frozen in UTC at generation. completed_at is
  * stamped once, at the finish time of the solve that reached the target.
@@ -40,6 +49,8 @@ export interface MissionParams {
   /** solve_assigned: the puzzle to solve and its size pill. */
   questionId?: string;
   size?: SizeTag;
+  /** Drawn from the player's focus collection: only its solves count. */
+  collectionId?: number;
   /** Set on the mission the player refreshed; one per period. */
   refreshed?: boolean;
 }
@@ -57,6 +68,7 @@ export interface WindowSolve {
   typeId: number;
   difficulty: number;
   finishedAt: string; // "YYYY-MM-DD HH:MM:SS" UTC
+  collection?: number | null;
 }
 
 /** A live puzzle the player has never solved. */
@@ -66,6 +78,16 @@ export interface OpenPuzzle {
   incubating: boolean;
   difficulty: number;
   size: SizeTag | null;
+  collection?: number | null;
+  /** The player has an unfinished attempt on it. */
+  started?: boolean;
+}
+
+/** The player's focus collection, as mission generation sees it. */
+export interface MissionFocus {
+  collectionId: number;
+  /** Mostly BIG/GIANT puzzles: one assigned puzzle a week, nothing else. */
+  giant: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -215,44 +237,119 @@ function sampleDistinctTypes<T extends { typeId: number }>(
   return out;
 }
 
-/** The period's missions, in slot order; empty when nothing is left to solve. */
-export function generateMissions(
-  period: Period,
-  open: OpenPuzzle[],
-  rng: () => number = Math.random
-): MissionDraft[] {
-  const out: Omit<MissionDraft, "slot">[] = [];
-  const hardOpen = open.filter((p) => p.difficulty >= HARD).length;
-  const assign = (p: OpenPuzzle) =>
-    out.push({ kind: "solve_assigned", params: { questionId: p.id, size: p.size! }, target: 1 });
+/**
+ * Up to k puzzles of pool of distinct types (none in `exclude`), puzzles the
+ * player already started first: an unfinished focus puzzle is assigned again.
+ */
+function sampleStartedFirst(
+  rng: () => number,
+  pool: OpenPuzzle[],
+  k: number,
+  exclude: Iterable<number> = []
+): OpenPuzzle[] {
+  const picks = sampleDistinctTypes(rng, pool.filter((p) => p.started), k, exclude);
+  const more = sampleDistinctTypes(
+    rng,
+    pool.filter((p) => !p.started),
+    k - picks.length,
+    [...exclude, ...picks.map((p) => p.typeId)]
+  );
+  return [...picks, ...more];
+}
 
-  if (period === "day") {
-    for (const typeId of sampleTypesByOpenCount(rng, open, DAILY_TYPES)) {
-      out.push({ kind: "solve_type", params: { typeId }, target: 1 });
-    }
-    if (hardOpen > 0) out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: 1 });
-  } else if (period === "week") {
-    if (open.length > 0) {
-      out.push({ kind: "solve_count", params: {}, target: Math.min(WEEKLY_COUNT, open.length) });
-    }
-    if (hardOpen > 0) {
-      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: Math.min(WEEKLY_HARD, hardOpen) });
-    }
-    sampleDistinctTypes(rng, open.filter((p) => p.size === "BIG"), WEEKLY_BIG).forEach(assign);
-  } else {
-    const giants = open.filter((p) => p.size === "GIANT");
+/**
+ * The month's two GIANT puzzles: a nonogram and another type. `taken` are
+ * picks already made (from the focus collection); the rest come from `open`.
+ */
+function monthPicks(rng: () => number, open: OpenPuzzle[], taken: OpenPuzzle[]): OpenPuzzle[] {
+  const giants = open.filter((p) => p.size === "GIANT");
+  const picks = [...taken];
+  const hasNonogram = () => picks.some((p) => p.typeId === NONOGRAM);
+  if (!hasNonogram() && picks.length < 2) {
     // The nonogram slot takes the biggest nonogram left: GIANT, else BIG.
     const giantNonograms = giants.filter((p) => p.typeId === NONOGRAM);
     const nonograms = giantNonograms.length > 0
       ? giantNonograms
       : open.filter((p) => p.typeId === NONOGRAM && p.size === "BIG");
-    const others = giants.filter((p) => p.typeId !== NONOGRAM);
-    const picks = [...sample(rng, nonograms, 1), ...sample(rng, others, 1)];
-    // Short of one kind, another GIANT of a different type fills the slot.
-    if (picks.length < 2) {
-      picks.push(...sampleDistinctTypes(rng, giants, 2 - picks.length, picks.map((p) => p.typeId)));
+    picks.push(...sample(rng, nonograms, 1));
+  }
+  if (picks.length < 2 && !picks.some((p) => p.typeId !== NONOGRAM)) {
+    picks.push(...sample(rng, giants.filter((p) => p.typeId !== NONOGRAM), 1));
+  }
+  // Short of one kind, another GIANT of a different type fills the slot.
+  if (picks.length < 2) {
+    picks.push(...sampleDistinctTypes(rng, giants, 2 - picks.length, picks.map((p) => p.typeId)));
+  }
+  return picks.slice(taken.length);
+}
+
+/**
+ * The period's missions, in slot order; empty when nothing is left to solve.
+ * With a focus collection, slots draw from it first (see the header).
+ */
+export function generateMissions(
+  period: Period,
+  open: OpenPuzzle[],
+  rng: () => number = Math.random,
+  focus: MissionFocus | null = null
+): MissionDraft[] {
+  const out: Omit<MissionDraft, "slot">[] = [];
+  const cid = focus?.collectionId;
+  const inFocus = focus ? open.filter((p) => p.collection === cid) : [];
+  // A giant book stays out of every slot but its weekly one.
+  const rest = focus?.giant ? open.filter((p) => p.collection !== cid) : open;
+  const hardOf = (ps: OpenPuzzle[]) => ps.filter((p) => p.difficulty >= HARD).length;
+  const assign = (p: OpenPuzzle, collectionId?: number) =>
+    out.push({
+      kind: "solve_assigned",
+      params: { questionId: p.id, size: p.size ?? undefined, ...(collectionId ? { collectionId } : {}) },
+      target: 1,
+    });
+  // A normal focus book scopes these slots when it has puzzles for them.
+  const scoped = focus && !focus.giant ? inFocus : [];
+  const scopedHard = hardOf(scoped);
+
+  if (period === "day") {
+    const focusTypes = sampleTypesByOpenCount(rng, scoped, DAILY_TYPES);
+    for (const typeId of focusTypes) {
+      out.push({ kind: "solve_type", params: { typeId, collectionId: cid }, target: 1 });
     }
-    picks.forEach(assign);
+    for (const typeId of sampleTypesByOpenCount(rng, rest, DAILY_TYPES - focusTypes.length, focusTypes)) {
+      out.push({ kind: "solve_type", params: { typeId }, target: 1 });
+    }
+    if (scopedHard > 0) {
+      out.push({ kind: "solve_hard", params: { minDifficulty: HARD, collectionId: cid }, target: 1 });
+    } else if (hardOf(rest) > 0) {
+      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: 1 });
+    }
+  } else if (period === "week") {
+    if (open.length > 0) {
+      out.push({ kind: "solve_count", params: {}, target: Math.min(WEEKLY_COUNT, open.length) });
+    }
+    if (scopedHard > 0) {
+      out.push({
+        kind: "solve_hard",
+        params: { minDifficulty: HARD, collectionId: cid },
+        target: Math.min(WEEKLY_HARD, scopedHard),
+      });
+    } else if (hardOf(rest) > 0) {
+      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: Math.min(WEEKLY_HARD, hardOf(rest)) });
+    }
+    // Giant book: one puzzle of any size; else its BIG puzzles first.
+    const focusPicks = focus?.giant
+      ? sampleStartedFirst(rng, inFocus, 1)
+      : sampleStartedFirst(rng, scoped.filter((p) => p.size === "BIG"), WEEKLY_BIG);
+    focusPicks.forEach((p) => assign(p, cid));
+    sampleDistinctTypes(
+      rng,
+      rest.filter((p) => p.size === "BIG" && (cid == null || p.collection !== cid)),
+      WEEKLY_BIG - focusPicks.length,
+      focusPicks.map((p) => p.typeId)
+    ).forEach((p) => assign(p));
+  } else {
+    const focusPicks = sampleStartedFirst(rng, scoped.filter((p) => p.size === "GIANT"), 1);
+    focusPicks.forEach((p) => assign(p, cid));
+    monthPicks(rng, rest.filter((p) => cid == null || p.collection !== cid), focusPicks).forEach((p) => assign(p));
   }
   return out.map((m, slot) => ({ slot, ...m }));
 }
@@ -276,12 +373,24 @@ export function rerollMission(
   opts: { currentTypeId?: number; solvedTypeIds?: Set<number>; siblingTypeIds?: Set<number> } = {},
   rng: () => number = Math.random
 ): MissionParams | null {
+  const cid = mission.params.collectionId;
   if (mission.kind === "solve_type") {
     const taken = new Set(siblings.filter((m) => m.kind === "solve_type").map((m) => m.params.typeId));
     taken.add(mission.params.typeId);
     const exclude = [...taken, ...(opts.solvedTypeIds ?? [])].filter((t): t is number => t !== undefined);
-    const [typeId] = sampleTypesByOpenCount(rng, open, 1, exclude);
-    return typeId === undefined ? null : { typeId, refreshed: true };
+    // A focus mission swaps within its collection.
+    const pool = cid ? open.filter((p) => p.collection === cid) : open;
+    const [typeId] = sampleTypesByOpenCount(rng, pool, 1, exclude);
+    if (typeId === undefined) return null;
+    return cid ? { typeId, collectionId: cid, refreshed: true } : { typeId, refreshed: true };
+  }
+  if (mission.kind === "solve_assigned" && cid) {
+    // A focus puzzle swaps for another open one of the collection, any size.
+    const taken = new Set(siblings.map((m) => m.params.questionId));
+    taken.add(mission.params.questionId);
+    const pool = open.filter((p) => p.collection === cid && !taken.has(p.id));
+    const [pick] = sample(rng, pool, 1);
+    return pick ? { questionId: pick.id, size: pick.size ?? undefined, collectionId: cid, refreshed: true } : null;
   }
   if (mission.kind === "solve_assigned") {
     const taken = new Set(siblings.map((m) => m.params.questionId));
@@ -313,7 +422,9 @@ export function evaluateMission(
   let progress = 0;
   let completedAt: string | null = null;
 
+  const cid = mission.params.collectionId;
   for (const s of sorted) {
+    if (cid != null && s.collection !== cid) continue;
     let counts = false;
     switch (mission.kind) {
       case "solve_count":
@@ -336,6 +447,18 @@ export function evaluateMission(
 }
 
 export function describeMission(
+  kind: MissionKind,
+  params: MissionParams,
+  target: number,
+  typeLabels: Map<number, string>,
+  assignedTypeId?: number,
+  collectionName?: string
+): string {
+  const text = describeKind(kind, params, target, typeLabels, assignedTypeId);
+  return params.collectionId != null && collectionName ? `${text} from ${collectionName}` : text;
+}
+
+function describeKind(
   kind: MissionKind,
   params: MissionParams,
   target: number,
@@ -398,6 +521,9 @@ export interface MissionView {
   puzzleProgress: number | null;
   completed: boolean;
   completedAt: string | null; // ISO UTC
+  /** Drawn from the player's focus collection: only its solves count. */
+  collectionId: number | null;
+  collectionName: string | null;
   /** This mission was refreshed (the period's one refresh). */
   refreshed: boolean;
   /** The player may refresh this mission now (changeable, open, refresh unused). */
@@ -421,7 +547,10 @@ const FLAGGED_SQL = FLAGGED_STATUSES.map((s) => `'${s}'`).join(", ");
 async function loadOpenPuzzles(playerId: number): Promise<OpenPuzzle[]> {
   const result = await executeStatement(
     `SELECT pq.id, pq.puzzle_type AS type_id, pt.incubating, pq.difficulty,
-            pq.width, pq.height,
+            pq.width, pq.height, pq.src_collection,
+            EXISTS (
+              SELECT 1 FROM player_attempt pa2 WHERE pa2.question = pq.id AND pa2.player = :player
+            ) AS started,
             JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
             JSON_LENGTH(pq.canon_repr, '$.hints') AS hint_rows
      FROM puzzle_questions pq
@@ -441,6 +570,9 @@ async function loadOpenPuzzles(playerId: number): Promise<OpenPuzzle[]> {
       typeId,
       incubating: Boolean(Number(r.incubating)),
       difficulty: r.difficulty as number,
+      collection: (r.src_collection as number | null) ?? null,
+      // Unsolved puzzles only, so any attempt is an unfinished one.
+      started: Boolean(Number(r.started)),
       size: sizeTag({
         puzzleType: typeId,
         width: (r.width as number | null) ?? null,
@@ -455,12 +587,12 @@ async function loadOpenPuzzles(playerId: number): Promise<OpenPuzzle[]> {
 /** First finish of each question the player solved in [from, to) (SQL UTC datetimes). */
 async function loadWindowSolves(playerId: number, from: string, to: string): Promise<WindowSolve[]> {
   const result = await executeStatement(
-    `SELECT pa.question, pq.puzzle_type AS type_id, pq.difficulty,
+    `SELECT pa.question, pq.puzzle_type AS type_id, pq.difficulty, pq.src_collection,
             DATE_FORMAT(MIN(pa.finished_at), ${DATETIME_FMT}) AS finished_at
      FROM player_attempt pa
      JOIN puzzle_questions pq ON pq.id = pa.question
      WHERE pa.player = :player AND pa.finished_at >= :from AND pa.finished_at < :to
-     GROUP BY pa.question, pq.puzzle_type, pq.difficulty`,
+     GROUP BY pa.question, pq.puzzle_type, pq.difficulty, pq.src_collection`,
     [longParam("player", playerId), strParam("from", from), strParam("to", to)]
   );
   return result.records.map((r) => ({
@@ -468,6 +600,7 @@ async function loadWindowSolves(playerId: number, from: string, to: string): Pro
     typeId: r.type_id as number,
     difficulty: r.difficulty as number,
     finishedAt: r.finished_at as string,
+    collection: (r.src_collection as number | null) ?? null,
   }));
 }
 
@@ -514,10 +647,10 @@ export async function getCurrentMissions(
 
   const missing = windows.filter((w) => !rows.some((r) => r.period === w.period));
   if (missing.length > 0) {
-    const open = await loadOpenPuzzles(playerId);
+    const [open, focus] = await Promise.all([loadOpenPuzzles(playerId), loadMissionFocus(playerId)]);
     let inserted = false;
     for (const w of missing) {
-      for (const draft of generateMissions(w.period, open)) {
+      for (const draft of generateMissions(w.period, open, Math.random, focus)) {
         // INSERT IGNORE: a concurrent request may have generated it already.
         await executeStatement(
           `INSERT IGNORE INTO player_mission
@@ -546,7 +679,8 @@ export async function getCurrentMissions(
   const ends = rows.map((r) => r.windowEnd).sort();
   const to = ends[ends.length - 1];
   const assignedIds = [...new Set(rows.map((r) => r.params.questionId).filter((id): id is string => !!id))];
-  const [allSolves, typesResult, assignedResult, snapshotResult] = await Promise.all([
+  const collectionIds = [...new Set(rows.map((r) => r.params.collectionId).filter((id): id is number => id != null))];
+  const [allSolves, typesResult, assignedResult, snapshotResult, collectionsResult] = await Promise.all([
     loadWindowSolves(playerId, from, to),
     executeStatement(`SELECT id, jp_label FROM puzzle_types`),
     assignedIds.length === 0
@@ -569,7 +703,14 @@ export async function getCurrentMissions(
            WHERE rn = 1`,
           [longParam("player", playerId), ...assignedIds.map((id, i) => strParam(`q${i}`, id))]
         ),
+    collectionIds.length === 0
+      ? Promise.resolve({ records: [] as Record<string, unknown>[] })
+      : executeStatement(
+          `SELECT id, name FROM puzzle_collections WHERE id IN (${collectionIds.map((_, i) => `:c${i}`).join(", ")})`,
+          collectionIds.map((id, i) => longParam(`c${i}`, id))
+        ),
   ]);
+  const collectionNames = new Map(collectionsResult.records.map((r) => [r.id as number, r.name as string]));
   const typeLabels = new Map(typesResult.records.map((r) => [r.id as number, r.jp_label as string]));
   const assigned = new Map(
     assignedResult.records.map((r) => [
@@ -605,7 +746,14 @@ export async function getCurrentMissions(
       endsAt: sqlDateTimeToIso(r.windowEnd),
       kind: r.kind,
       typeId: r.params.typeId ?? q?.typeId ?? null,
-      description: describeMission(r.kind, r.params, r.target, typeLabels, q?.typeId),
+      description: describeMission(
+        r.kind,
+        r.params,
+        r.target,
+        typeLabels,
+        q?.typeId,
+        r.params.collectionId != null ? collectionNames.get(r.params.collectionId) : undefined
+      ),
       questionId: r.params.questionId ?? null,
       questionTitle: q?.title ?? null,
       size: r.params.size ?? null,
@@ -614,6 +762,8 @@ export async function getCurrentMissions(
       puzzleProgress: assignedPuzzleProgress(r.kind, r.params.questionId, completedAt !== null, latestProgress),
       completed: completedAt !== null,
       completedAt: completedAt ? sqlDateTimeToIso(completedAt) : null,
+      collectionId: r.params.collectionId ?? null,
+      collectionName: r.params.collectionId != null ? collectionNames.get(r.params.collectionId) ?? null : null,
       refreshed: r.params.refreshed === true,
       refreshable: REFRESHABLE_KINDS.includes(r.kind) && completedAt === null && !refreshUsed.has(r.period),
       xp: MISSION_XP[r.period],

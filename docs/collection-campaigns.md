@@ -134,10 +134,13 @@ through `player/api/db.sh` before the push, with the user's OK.
 
 ### Build order
 
-1. Seal guard (`validation_status` none/multiple), completion definition,
-   aligned achievement query.
+1. ✅ Seal guard (`validation_status` none/multiple/unknown), completion
+   definition, aligned achievement query.
 2. `player_campaign`, focus picker (web + Android), mission steering with the
-   giant-book rules and carry-over.
+   giant-book rules and carry-over. ✅ API (`lib/campaigns.ts`, `GET/PUT
+   /profile/focus`, focus-aware `lib/missions.ts`) and web (Home focus bar,
+   Profile focus line). Android picker still to do. A new focus steers
+   missions from the next day / week / month; missions already drawn stay.
 3. Focus header, quarter milestones and XP, "N to go".
 4. Bookshelf, publisher themes, campaign-count unlocks.
 

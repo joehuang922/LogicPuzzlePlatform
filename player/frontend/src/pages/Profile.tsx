@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   createAttempt,
   getAttemptSnapshot,
+  getFocus,
   getMissions,
   getXp,
+  Focus,
   LevelProgress,
   MissionPeriod,
   MissionsResponse,
@@ -76,6 +78,7 @@ export default function Profile() {
   const [missions, setMissions] = useState<Mission[] | null>(null);
   const [missionsError, setMissionsError] = useState<string | null>(null);
   const [setBonusXp, setSetBonusXp] = useState<Record<MissionPeriod, number> | null>(null);
+  const [focus, setFocus] = useState<Focus | null | undefined>(undefined);
   const [xp, setXp] = useState<PlayerXp | null>(null);
   const [xpError, setXpError] = useState<string | null>(null);
   const cosmetics = useCosmetics();
@@ -89,6 +92,8 @@ export default function Profile() {
   };
 
   useEffect(() => {
+    // The focus line is extra: missions show without it.
+    getFocus(HARDCODED_PLAYER_ID).then((res) => setFocus(res.focus)).catch(() => setFocus(null));
     // Missions first: loading them settles completions that XP then counts.
     getMissions(HARDCODED_PLAYER_ID)
       .then(onMissions)
@@ -158,7 +163,10 @@ export default function Profile() {
       </div>
 
       {tab === "missions" && (
-        <MissionsSection missions={missions} error={missionsError} onMissions={onMissions} setBonusXp={setBonusXp} />
+        <>
+          <FocusLine focus={focus} />
+          <MissionsSection missions={missions} error={missionsError} onMissions={onMissions} setBonusXp={setBonusXp} />
+        </>
       )}
 
       {tab === "player" && (<>
@@ -345,6 +353,34 @@ function MasterySection({ xp }: { xp: PlayerXp | null }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** The focus collection above the missions: progress, or how to pick one. */
+function FocusLine({ focus }: { focus: Focus | null | undefined }) {
+  const box: React.CSSProperties = {
+    margin: "0 0 1rem", padding: "0.6rem 0.8rem", borderRadius: 6, fontSize: "0.9rem",
+    background: "#fffaf0", border: "1px solid #f0d48a",
+  };
+  if (focus === undefined) return null;
+  if (focus === null || focus.status !== "active") {
+    return (
+      <div style={box}>
+        {focus?.status === "completed" && <strong>🎉 You finished {focus.name}! </strong>}
+        {focus?.status === "completed" ? "Pick" : "No focus collection yet. Pick"} a sealed collection on{" "}
+        <Link to="/">Home</Link> (★ Make this my focus) and your missions will draw from it.
+      </div>
+    );
+  }
+  const pct = focus.total > 0 ? Math.round((focus.solved / focus.total) * 100) : 0;
+  return (
+    <div style={box}>
+      <strong>★ Focus: {focus.name}</strong>
+      <span style={{ marginLeft: "0.75rem", color: "#555" }}>
+        {focus.solved} / {focus.total} solved ({pct}%) · since {new Date(focus.startedAt).toLocaleDateString()}
+        {focus.giant && " · one puzzle a week"}
+      </span>
+    </div>
   );
 }
 

@@ -518,6 +518,9 @@ export interface Mission {
   target: number;
   /** Assigned-puzzle missions only: progress on the puzzle (0..1) from its latest snapshot. */
   puzzleProgress?: number | null;
+  /** Drawn from the player's focus collection: only its solves count. */
+  collectionId?: number | null;
+  collectionName?: string | null;
   completed: boolean;
   completedAt: string | null;
   /** This mission was refreshed (the period's one refresh). */
@@ -548,6 +551,37 @@ export function refreshMission(player: number, missionId: number) {
   return request<MissionsResponse>("/profile/missions/refresh", {
     method: "POST",
     body: JSON.stringify({ player, missionId, tz }),
+  });
+}
+
+/**
+ * The player's focus collection (a sealed one): new missions draw from it
+ * first. "completed" is reported once, when its last puzzle is solved.
+ */
+export interface Focus {
+  collectionId: number;
+  name: string;
+  coverSrc: string | null;
+  publisher: string | null;
+  status: "active" | "paused" | "completed";
+  startedAt: string;
+  completedAt: string | null;
+  solved: number;
+  total: number;
+  solvedAtStart: number;
+  /** Mostly BIG/GIANT puzzles: missions ask for one of them a week. */
+  giant: boolean;
+}
+
+export function getFocus(player: number) {
+  return request<{ focus: Focus | null }>(`/profile/focus?player=${player}`);
+}
+
+/** Make a sealed collection the focus (pausing the current one); null clears it. */
+export function setFocus(player: number, collectionId: number | null) {
+  return request<{ focus: Focus | null }>("/profile/focus", {
+    method: "PUT",
+    body: JSON.stringify({ player, collectionId }),
   });
 }
 

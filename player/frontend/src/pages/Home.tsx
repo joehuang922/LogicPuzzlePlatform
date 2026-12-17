@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAttempts, getSolvedQuestions, getCollectionProgress, createAttempt, sortCollections, getAttemptSnapshot, Collection, CollectionProgress, Attempt, PuzzleType, Puzzle } from "../api/client";
+import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAttempts, getSolvedQuestions, getCollectionProgress, createAttempt, sortCollections, getAttemptSnapshot, getFocus, setFocus, Collection, CollectionProgress, Attempt, Focus, PuzzleType, Puzzle } from "../api/client";
 import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
 import { extractAnswer } from "../extractors";
@@ -290,6 +290,63 @@ function withDefaultCollection(collections: Collection[], uncollectedCount: numb
   return sorted;
 }
 
+/** "Focus" pill on the player's focus collection. */
+function FocusTag() {
+  return (
+    <span
+      title="Your focus collection: missions draw from it first"
+      style={{ marginLeft: "0.5rem", padding: "0 0.4rem", borderRadius: "0.6rem", fontSize: "0.75rem", background: "#fff4d6", color: "#8a5a00", border: "1px solid #f0d48a" }}
+    >
+      ★ Focus
+    </span>
+  );
+}
+
+/**
+ * Inside an open sealed collection: make it the focus, or stop focusing it.
+ * Missions already drawn stay; new ones draw from the focus.
+ */
+function FocusBar({ collection, focus, solved, total, onFocus }: {
+  collection: Collection;
+  focus: Focus | null;
+  solved: number;
+  total: number;
+  onFocus: (focus: Focus | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isFocus = focus?.collectionId === collection.id && focus.status === "active";
+  if (!isFocus && total > 0 && solved >= total) return null;
+
+  const change = (collectionId: number | null) => {
+    if (collectionId !== null && focus?.status === "active" &&
+        !window.confirm(`Switch your focus from "${focus.name}" to "${collection.name}"? Your progress on it is kept.`)) return;
+    setBusy(true);
+    setError(null);
+    setFocus(HARDCODED_PLAYER_ID, collectionId)
+      .then((res) => onFocus(res.focus))
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginBottom: "0.75rem", fontSize: "0.85rem" }}>
+      {isFocus ? (
+        <>
+          <span style={{ color: "#8a5a00" }}>★ Your focus: new missions draw from this collection first.</span>
+          <button disabled={busy} onClick={(e) => { e.stopPropagation(); change(null); }}>Stop focusing</button>
+        </>
+      ) : (
+        <>
+          <button disabled={busy} onClick={(e) => { e.stopPropagation(); change(collection.id); }}>★ Make this my focus</button>
+          <span style={{ color: "#666" }}>Missions will draw from it, starting with the next day, week and month.</span>
+        </>
+      )}
+      {error && <span style={{ color: "red" }}>{error}</span>}
+    </div>
+  );
+}
+
 function CollectionPuzzleList({
   puzzles,
   puzzleTypes,
@@ -348,6 +405,7 @@ export default function Home() {
   const [solvedPuzzleIds, setSolvedPuzzleIds] = useState<Set<string>>(new Set());
   const [attemptedPuzzleIds, setAttemptedPuzzleIds] = useState<Set<string>>(new Set());
   const [collectionProgressMap, setCollectionProgressMap] = useState<Map<number, CollectionProgress>>(new Map());
+  const [focus, setFocusState] = useState<Focus | null>(null);
 
   const [browseMode, setBrowseModeState] = useState<BrowseMode>(readBrowseMode);
   const [expandedTypeId, setExpandedTypeId] = useState<number | null>(null);
@@ -404,6 +462,8 @@ export default function Home() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+    // The focus pill is extra: the page works without it.
+    getFocus(HARDCODED_PLAYER_ID).then((res) => setFocusState(res.focus)).catch(() => {});
   }, []);
 
   async function handlePuzzleClick(puzzle: PuzzleDefinition) {
@@ -654,7 +714,10 @@ export default function Home() {
                     onClick={() => handleExpandCollection(c.id)}
                     style={{ cursor: "pointer", borderBottom: "1px solid #eee", background: expandedCollectionId === c.id ? "#f0f7ff" : undefined }}
                   >
-                    <td style={{ padding: "0.5rem" }}>{c.name}{c.sealed && <SealedTag />}</td>
+                    <td style={{ padding: "0.5rem" }}>
+                      {c.name}{c.sealed && <SealedTag />}
+                      {focus?.collectionId === c.id && focus.status === "active" && <FocusTag />}
+                    </td>
                     <td style={{ padding: "0.5rem" }}>{c.publisher ?? "—"}</td>
                     <td style={{ padding: "0.5rem" }}>{c.publishAt ?? "—"}</td>
                     <td style={{ textAlign: "right", padding: "0.5rem" }}>{c.puzzleCount}</td>
@@ -672,13 +735,24 @@ export default function Home() {
                         ) : collectionPuzzles.length === 0 ? (
                           <p style={{ margin: 0, fontSize: "0.85rem", color: "#666" }}>No questions in this collection.</p>
                         ) : (
-                          <CollectionPuzzleList
-                            puzzles={collectionPuzzles}
-                            puzzleTypes={puzzleTypes}
-                            solvedIds={solvedPuzzleIds}
-                            attemptedIds={attemptedPuzzleIds}
-                            onPuzzleClick={handleCollectionPuzzleClick}
-                          />
+                          <>
+                            {c.sealed && (
+                              <FocusBar
+                                collection={c}
+                                focus={focus}
+                                solved={collectionPuzzles.filter((p) => solvedPuzzleIds.has(p.id)).length}
+                                total={collectionPuzzles.length}
+                                onFocus={setFocusState}
+                              />
+                            )}
+                            <CollectionPuzzleList
+                              puzzles={collectionPuzzles}
+                              puzzleTypes={puzzleTypes}
+                              solvedIds={solvedPuzzleIds}
+                              attemptedIds={attemptedPuzzleIds}
+                              onPuzzleClick={handleCollectionPuzzleClick}
+                            />
+                          </>
                         )}
                       </td>
                     </tr>
