@@ -55,8 +55,11 @@ collection manifest and solved set, `solveXp`, and stateless cosmetics.
   collection shouldn't hold no-solution or multi-solution puzzles, so the
   admin **seal action refuses while any puzzle has `validation_status`
   `none` or `multiple`**. (NULL — no autosolver for the type — is fine.) The
-  existing `completedCollections` query in `lib/achievements.ts` is aligned
-  to skip deleted puzzles too.
+  existing `completedCollections` query in `lib/achievements.ts` is aligned:
+  it skips deleted puzzles and **counts only sealed collections**. Unlocked
+  achievements are stored in `player_achievement` (insert-only), so players
+  keep any `collection_complete_*` they already have; only future unlocks use
+  the stricter rule.
 - **No chapters in v1.** Splitting needs judgment in most collections. Quarter
   milestones and the "N to go" list do the near-goal job everywhere. Chapters
   may come back later, only for homogeneous collections (one type, one book,
@@ -437,9 +440,8 @@ Web and Android together, as with every player feature:
 - **Source order**: there's no order column on `puzzle_questions`. Is the
   number in `title` reliable enough for "book order", or should we add a
   `src_index`?
-- ~~Completion definition~~: decided in v1 (live puzzles; seal guard).
-  Still open: should the `collection_complete_*` achievements require sealed
-  collections? Aligning them may grant or revoke them for existing players.
+- ~~Completion definition~~: decided in v1 (live puzzles, sealed only, seal
+  guard; achievements aligned, existing unlocks kept).
 - ~~Concurrent campaigns~~: one focus at a time in v1.
 - **Rescue tokens**: acceptable for puzzle purists, or certificate-visible
   ("completed with 1 rescue")?
