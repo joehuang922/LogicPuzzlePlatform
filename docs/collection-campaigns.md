@@ -1,6 +1,9 @@
 # Collection campaigns — design
 
-Status: **draft, not started** (2026-12-16). Nothing here is built yet.
+Status: **v1 scoped, not started** (2026-12-17). Nothing here is built yet.
+The [near-term plan (v1)](#near-term-plan-v1-focus-collection) is what we
+build first; everything after it is the later, effort-in-minutes design (v2),
+kept for reference.
 
 ## Problem
 
@@ -38,6 +41,108 @@ The design has to handle three real shapes without per-collection special cases:
 
 Player pace also varies widely: 2–3 to 10–15 puzzles a day, depending on
 lifestyle and difficulty. So pace can't be a fixed puzzle count.
+
+## Near-term plan (v1): focus collection
+
+Decided 2026-12-17. v1 avoids the effort-in-minutes model, which waits on
+measuring solve-time data, and builds on what already exists: missions, the
+collection manifest and solved set, `solveXp`, and stateless cosmetics.
+
+### Decisions
+
+- **Only sealed collections** can be a focus (campaign) target.
+- **Completion** = every live puzzle (`deleted_at IS NULL`) solved. A sealed
+  collection shouldn't hold no-solution or multi-solution puzzles, so the
+  admin **seal action refuses while any puzzle has `validation_status`
+  `none` or `multiple`**. (NULL — no autosolver for the type — is fine.) The
+  existing `completedCollections` query in `lib/achievements.ts` is aligned
+  to skip deleted puzzles too.
+- **No chapters in v1.** Splitting needs judgment in most collections. Quarter
+  milestones and the "N to go" list do the near-goal job everywhere. Chapters
+  may come back later, only for homogeneous collections (one type, one book,
+  numbered), as plain consecutive blocks.
+- **No per-collection frames or titles.** They were judged dull.
+
+### 1. Focus collection steers the existing missions
+
+- The player picks **one** sealed collection as their focus. Switching
+  pauses the previous one (its row stays) and resumes it later where it was.
+- Mission draws (`lib/missions.ts`) take from the focus collection's unsolved
+  live puzzles first and fall back to the normal draw when the collection
+  can't fill a slot:
+  - `solve_assigned` is drawn from the collection;
+  - `solve_type` / `solve_hard` get an optional `collectionId` param: the
+    type is drawn from the collection's types, and only solves from the
+    collection count;
+  - `solve_count` is unchanged;
+  - missions carrying `collectionId` are labelled "From <collection>" in the
+    UI.
+- **Giant books** (≥ half of the live puzzles carry a BIG/GIANT size tag):
+  - **one weekly slot** from the book (an assigned puzzle), nothing more;
+  - daily missions use the normal draw (nothing in the book is small enough);
+  - the monthly GIANT mission keeps its normal draw, minus the book's puzzles,
+    so the book isn't asked for twice;
+  - **carry-over**: an assigned focus puzzle with an unfinished attempt is
+    kept in next week's slot instead of redrawn. This is the key rule: a
+    3-hour puzzle over two weekends isn't a failure.
+  - One a week takes a 25–30 puzzle book about 6–7 months: "finish before next
+    year's issue".
+- Missions are a floor, not a ceiling: any solve from the book counts toward
+  its progress.
+
+### 2. Book progress, milestones and the last mile
+
+- Focus header (collection page + missions panel): "12 / 28 · started Sep 3"
+  and a simple projected finish from the solve rate since the focus started
+  ("at this pace: June").
+- **Quarter milestones** 25 / 50 / 75 / 100%, with XP scaled to the book: a
+  share of the sum of `solveXp(difficulty, size)` over the collection's live
+  puzzles. That sum already weights difficulty and BIG ×3 / GIANT ×6, so a
+  giant book pays fairly without the minutes model. Computed in `summarizeXp`
+  from the campaign row and solves; nothing extra stored.
+- **"N to go"**: at ≥ 90% (or ≤ 10 left) the collection page lists the
+  remaining puzzles, each flagged "attempted before" with its best progress.
+
+### 3. Campaign cosmetics
+
+- **Bookshelf** on the profile: the cover of every sealed collection, grey until
+  completed, the focus book shown in progress. **Past completions count**: a
+  sealed collection finished before v1 shows in colour.
+- **Publisher themes**: a board theme for finishing a focus campaign from that
+  publisher's collections (e.g. a Nikoli paper and ink look). Hand-tuned, one
+  per publisher, following the role-based theme rules (Board rendering in
+  CLAUDE.md).
+- **Campaign-count unlocks**: exclusive themes or line styles for 1 / 3 / 5
+  completed focus campaigns, and a "Giant" line style for finishing a giant
+  book.
+- Publisher themes and campaign-count unlocks need the book **finished while
+  in focus** (focus-only; no credit for past completions). New
+  `lib/cosmetics.ts` requirement kinds, e.g. `{ campaignsCompleted: n }`,
+  `{ publisherCampaign: publisherId }`, `{ giantCampaign: true }`, worked out
+  from `player_campaign` rows.
+
+### Data (v1)
+
+A minimal `player_campaign` (subset of the v2 table below): `player`,
+`collection`, `status` (active | paused | completed | abandoned),
+`started_at`, `completed_at`, `solved_at_start`; unique `(player,
+collection)`. The focus is the player's `active` row. Schema change goes
+through `player/api/db.sh` before the push, with the user's OK.
+
+### Build order
+
+1. Seal guard (`validation_status` none/multiple), completion definition,
+   aligned achievement query.
+2. `player_campaign`, focus picker (web + Android), mission steering with the
+   giant-book rules and carry-over.
+3. Focus header, quarter milestones and XP, "N to go".
+4. Bookshelf, publisher themes, campaign-count unlocks.
+
+## Later (v2): effort-in-minutes campaign
+
+Everything below is the fuller design: pace picker, effort estimates,
+daily-minutes missions, streak, messages, rescue tokens. Where it conflicts
+with v1's decisions (chapters, per-collection badges/titles), v1 wins.
 
 ## Core idea: measure effort in minutes, not puzzles
 
@@ -235,15 +340,9 @@ sudoku book:
   completion. Tune against `MISSION_XP` / `SOLVE_XP` so finishing a big book is
   worth roughly a month of missions.
 - **Chapter XP**: small, `≈ 5 × chapter baseline hours`.
-- **Per-collection cosmetic**: completing a campaign unlocks a collection-tied
-  cosmetic. Options, cheapest first:
-  - a **profile badge** showing the cover (new cosmetic kind `badge`, one per
-    collection, generated rather than hand-made);
-  - a **title** ("ペンパ Completionist");
-  - a curated **board theme** for flagship collections only (themes are hand-tuned
-    per role; see Board rendering in CLAUDE.md).
-  New requirement kind for `lib/cosmetics.ts`: `{ collectionComplete: id }`.
-  It stays stateless, worked out from solves like the others.
+- **Campaign cosmetics**: see v1 (bookshelf, publisher themes,
+  campaign-count unlocks). Per-collection badges, frames and titles were
+  dropped as dull.
 - **Completion certificate**: a shareable card with days taken, total time,
   puzzles, fastest solve, hardest solve and longest streak.
 - **Achievements**: keep `collection_complete_*`, add effort-tier ones
@@ -338,12 +437,10 @@ Web and Android together, as with every player feature:
 - **Source order**: there's no order column on `puzzle_questions`. Is the
   number in `title` reliable enough for "book order", or should we add a
   `src_index`?
-- **Completion definition**: should the existing `collection_complete_*`
-  achievements also skip deleted and editorial-concern puzzles, and should
-  they require sealed collections? Changing that may grant or revoke them for
-  existing players.
-- **Concurrent campaigns**: is one enough, or does a giant-book campaign (weekly
-  cadence) need to run alongside a daily one?
+- ~~Completion definition~~: decided in v1 (live puzzles; seal guard).
+  Still open: should the `collection_complete_*` achievements require sealed
+  collections? Aligning them may grant or revoke them for existing players.
+- ~~Concurrent campaigns~~: one focus at a time in v1.
 - **Rescue tokens**: acceptable for puzzle purists, or certificate-visible
   ("completed with 1 rescue")?
 - **Baseline bias**: solve times come mostly from the most active players.
