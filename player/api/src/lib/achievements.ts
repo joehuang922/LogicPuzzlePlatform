@@ -103,8 +103,8 @@ const STATIC_SERIES: AchievementSeries[] = [
     category: "collection",
     measure: (s) => s.completedCollections,
     levels: [
-      { id: "collection_complete_1", threshold: 1, name: "Completionist", description: "Complete a collection (10+ puzzles)", icon: "📚" },
-      { id: "collection_complete_3", threshold: 3, name: "Collector", description: "Complete 3 collections (10+ puzzles)", icon: "🏅" },
+      { id: "collection_complete_1", threshold: 1, name: "Completionist", description: "Complete a sealed collection (10+ puzzles)", icon: "📚" },
+      { id: "collection_complete_3", threshold: 3, name: "Collector", description: "Complete 3 sealed collections (10+ puzzles)", icon: "🏅" },
     ],
   },
 ];
@@ -185,12 +185,16 @@ export async function computePlayerStats(playerId: number): Promise<PlayerStats>
     solvedByDifficulty[diff] = (solvedByDifficulty[diff] ?? 0) + count;
   }
 
+  // A completed collection: a sealed one with every live puzzle solved
+  // (docs/collection-campaigns.md). Unsealed ones can still grow, and deleted
+  // puzzles don't count. Unlocks already stored are kept.
   const collResult = await executeStatement(
     `SELECT pc.id
      FROM puzzle_collections pc
-     JOIN puzzle_questions pq ON pq.src_collection = pc.id
+     JOIN puzzle_questions pq ON pq.src_collection = pc.id AND pq.deleted_at IS NULL
      LEFT JOIN player_attempt pa
        ON pa.question = pq.id AND pa.player = :player AND pa.finished_at IS NOT NULL
+     WHERE pc.sealed
      GROUP BY pc.id
      HAVING COUNT(pq.id) >= 10
        AND COUNT(DISTINCT pq.id) = COUNT(DISTINCT pa.question)`,

@@ -3,6 +3,7 @@ import { Field } from "@aws-sdk/client-rds-data";
 import { executeStatement } from "../lib/db";
 import { parseDifficultyScale } from "../lib/difficultyScale";
 import { CoverError, ingestCover, s3CoverStore } from "../lib/coverImage";
+import { SEAL_BLOCKING_STATUSES, SealBlocker, sealBlockedMessage } from "../lib/sealGuard";
 
 const coverStore = s3CoverStore(process.env.ASSETS_BUCKET!, process.env.ASSETS_CDN_URL!);
 
@@ -174,7 +175,10 @@ async function createCollection(
  * publisher is `publisherId` (or a legacy `publisher` name, see
  * publisherFromBody); `difficultyScale` null inherits the publisher's. `sealed`
  * is set only here (new collections start unsealed): a sealed collection takes no
- * new puzzles (see sealedTargetError in puzzles.ts). Returns the updated row.
+ * new puzzles (see sealedTargetError in puzzles.ts). Sealing is refused while a
+ * live puzzle in it is flagged by the autosolver (see lib/sealGuard.ts); only the
+ * unsealed -> sealed change is checked, since clients send `sealed` back on every
+ * edit. Returns the updated row.
  */
 async function updateCollection(
   event: APIGatewayProxyEvent
@@ -188,11 +192,12 @@ async function updateCollection(
   const params: Param[] = [{ name: "id", value: { longValue: id } }];
 
   const existing = await executeStatement(
-    "SELECT id, cover_src FROM puzzle_collections WHERE id = :id",
+    "SELECT id, cover_src, sealed FROM puzzle_collections WHERE id = :id",
     [{ name: "id", value: { longValue: id } }]
   );
   if (existing.records.length === 0) return response(404, { error: "Collection not found" });
   const currentCover = (existing.records[0].cover_src as string | null) ?? "";
+  const currentlySealed = !!existing.records[0].sealed;
 
   if (body.name !== undefined) {
     if (typeof body.name !== "string" || !body.name.trim()) {
@@ -229,6 +234,10 @@ async function updateCollection(
     params.push({ name: "coverSrc", value: cover.value ? { stringValue: cover.value } : { isNull: true } });
   }
   if (body.sealed !== undefined) {
+    if (body.sealed && !currentlySealed) {
+      const blocked = sealBlockedMessage(await sealBlockers(id));
+      if (blocked) return response(400, { error: blocked, code: "seal_blocked" });
+    }
     sets.push("sealed = :sealed");
     params.push({ name: "sealed", value: { booleanValue: !!body.sealed } });
   }
@@ -243,6 +252,23 @@ async function updateCollection(
     { name: "id", value: { longValue: id } },
   ]);
   return response(200, { collection: mapRecord(updated.records[0]) });
+}
+
+/** Live puzzles in the collection that block sealing it, in title order. */
+async function sealBlockers(id: number): Promise<SealBlocker[]> {
+  const statuses = SEAL_BLOCKING_STATUSES.map((st) => `'${st}'`).join(", ");
+  const result = await executeStatement(
+    `SELECT id, title, validation_status FROM puzzle_questions
+      WHERE src_collection = :id AND deleted_at IS NULL
+        AND validation_status IN (${statuses})
+      ORDER BY title, id`,
+    [{ name: "id", value: { longValue: id } }]
+  );
+  return result.records.map((r) => ({
+    id: r.id as string,
+    title: (r.title as string | null) ?? null,
+    validationStatus: r.validation_status as string,
+  }));
 }
 
 export async function handler(
