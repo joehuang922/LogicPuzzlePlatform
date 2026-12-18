@@ -2,7 +2,8 @@
 
 The layout tests run on every sample in ``docs/combo-sudoku`` (cross,
 staircase, pinwheel, samurai, irregular overlaps, a 14-board two-page spread
-with a page fold) at full and Android upload size, plus tilted and keystoned
+with a page fold, samurai pages whose header badge sits a cell's height from
+its band, board_9 and board_10) at full and Android upload size, plus tilted and keystoned
 copies. They need no OCR; clue reads are checked against the answer keys by
 hand with ``python -m puzzle_parsers.combo_sudoku <image> --debug <dir>``.
 """
@@ -38,6 +39,8 @@ LAYOUTS = {
     "board_7.jpg": [(3, 0), (5, 1), (1, 2), (0, 4), (2, 5)],
     "board_8.jpg": [(4, 0), (12, 0), (2, 1), (10, 1), (0, 3), (8, 3), (13, 4), (2, 5),
                     (6, 5), (10, 5), (4, 6), (12, 6), (0, 7), (8, 7)],
+    "board_9.jpg": [(0, 0), (4, 0), (2, 2), (0, 4), (4, 4)],
+    "board_10.jpg": [(0, 0), (4, 0), (2, 2), (0, 4), (4, 4)],
 }
 
 

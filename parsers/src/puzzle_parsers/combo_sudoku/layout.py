@@ -193,9 +193,16 @@ def _index_lattice(pts: NDArray, pitch: float) -> dict[tuple[int, int], NDArray]
     """Integer (row, col) for the largest connected set of junctions."""
     tree = cKDTree(pts)
     tol = pitch * _STEP_TOL
+    # Seed inside a board first: a junction with a neighbour one pitch away on
+    # all four sides. A walk seeded on a header box (a question badge whose
+    # band is about a cell tall) learns a wrong step and, since a walk claims
+    # every junction it reaches, would mis-index the boards for good.
+    offsets = pitch * np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], np.float32)
+    dists, _ = tree.query(pts[:, None, :] + offsets[None])
+    order = np.argsort(~(dists <= tol).all(axis=1), kind="stable")
     best: dict[int, tuple[int, int]] = {}
     seen = np.zeros(len(pts), bool)
-    for seed in range(len(pts)):
+    for seed in order:
         if seen[seed]:
             continue
         idx = {seed: (0, 0)}
