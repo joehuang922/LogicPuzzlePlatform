@@ -33,7 +33,7 @@ class BlockKakuroTest {
         id = "bk",
         puzzleType = 62,
         puzzleTypeName = "block-kakuro",
-        puzzleTypeJpLabel = "ブロック足し算クロス",
+        puzzleTypeJpLabel = "ブロックカックロ",
         difficulty = 3,
         canonRepr = canon,
     )

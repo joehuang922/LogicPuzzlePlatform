@@ -1,4 +1,4 @@
-# Block Kakuro (ブロック足し算クロス)
+# Block Kakuro (ブロックカックロ; printed as ブロック足し算クロス)
 
 **Puzzle Type ID:** 62
 

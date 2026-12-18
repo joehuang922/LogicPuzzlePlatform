@@ -1,4 +1,4 @@
-"""Block Kakuro (ブロック足し算クロス, type 62): kakuro plus blocks.
+"""Block Kakuro (ブロックカックロ, type 62): kakuro plus blocks.
 
 The grid, the clue cells and their numbers are read exactly as kakuro (triangle
 style, see ``kakuro/parser.py``). A block is a rectangle of empty cells outlined

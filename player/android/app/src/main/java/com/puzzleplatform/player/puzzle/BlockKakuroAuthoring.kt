@@ -28,7 +28,7 @@ object BlockKakuroAuthoring {
         id = "admin-block-kakuro-draft-${draft.rows}x${draft.cols}",
         puzzleType = PUZZLE_TYPE,
         puzzleTypeName = "block-kakuro",
-        puzzleTypeJpLabel = "ブロック足し算クロス",
+        puzzleTypeJpLabel = "ブロックカックロ",
         canonRepr = canonFromDraft(draft),
     )
 
