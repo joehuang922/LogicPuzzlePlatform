@@ -39,6 +39,7 @@ import { normalizeTitles, patternError, suggestPattern, TitleChange } from "../u
 import { runLimited, withRetry } from "../utils/runLimited";
 import { cardStyle, fieldStyle, inputStyle, errorStyle } from "../styles/admin";
 import { DIFFICULTY_OPTIONS, DIFFICULTY_LABELS } from "../constants";
+import { sizeLabel, sizeSortValue } from "../utils/puzzleBrowse";
 
 /** Puzzle type id of Nonogram, whose parse gets the clue self-check. */
 const NONOGRAM_TYPE = 6;
@@ -1248,7 +1249,7 @@ function comparePuzzles(a: Puzzle, b: Puzzle, key: SortKey, dir: SortDir): numbe
       cmp = (a.author || "").localeCompare(b.author || "");
       break;
     case "size":
-      cmp = ((a.width ?? 0) * (a.height ?? 0)) - ((b.width ?? 0) * (b.height ?? 0));
+      cmp = sizeSortValue(a) - sizeSortValue(b);
       break;
   }
   return dir === "asc" ? cmp : -cmp;
@@ -1752,7 +1753,7 @@ function CollectionBrowser({
                                   <td style={{ padding: "0.3rem" }}>{p.title || "(none)"}<ValidationBadge status={p.validationStatus} /></td>
                                   <td style={{ padding: "0.3rem" }}>{DIFFICULTY_LABELS[p.difficulty] || String(p.difficulty)}</td>
                                   <td style={{ padding: "0.3rem" }}>{p.author || "N/A"}</td>
-                                  <td style={{ padding: "0.3rem" }}>{p.width && p.height ? `${p.width} x ${p.height}` : "—"}</td>
+                                  <td style={{ padding: "0.3rem" }}>{sizeLabel(p)}</td>
                                   <td style={{ padding: "0.3rem", textAlign: "center" }}>
                                     <button
                                       onClick={() => setEditingId(editingId === p.id ? null : p.id)}
@@ -1841,7 +1842,7 @@ function CollectionBrowser({
                                       <td style={{ padding: "0.3rem" }}>{p.title || "(none)"}<ValidationBadge status={p.validationStatus} /></td>
                                       <td style={{ padding: "0.3rem" }}>{DIFFICULTY_LABELS[p.difficulty] || String(p.difficulty)}</td>
                                       <td style={{ padding: "0.3rem" }}>{p.author || "N/A"}</td>
-                                      <td style={{ padding: "0.3rem" }}>{p.width && p.height ? `${p.width} x ${p.height}` : "—"}</td>
+                                      <td style={{ padding: "0.3rem" }}>{sizeLabel(p)}</td>
                                       <td style={{ padding: "0.3rem", textAlign: "center" }}>
                                         <button
                                           onClick={() => setEditingId(editingId === p.id ? null : p.id)}

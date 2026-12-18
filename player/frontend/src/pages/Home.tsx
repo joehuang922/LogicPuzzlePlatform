@@ -4,7 +4,7 @@ import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAtt
 import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
 import { extractAnswer } from "../extractors";
-import { groupByCollection, groupByType, sizeTag, SizeTag } from "../utils/puzzleBrowse";
+import { groupByCollection, groupByType, sizeLabel, sizeSortValue, sizeTag, SizeTag } from "../utils/puzzleBrowse";
 import SealedTag from "../components/SealedTag";
 
 const HARDCODED_PLAYER_ID = 1;
@@ -32,7 +32,7 @@ function comparePuzzles(a: Puzzle, b: Puzzle, key: SortKey, dir: SortDir): numbe
       cmp = (a.author || "").localeCompare(b.author || "");
       break;
     case "size":
-      cmp = ((a.width ?? 0) * (a.height ?? 0)) - ((b.width ?? 0) * (b.height ?? 0));
+      cmp = sizeSortValue(a) - sizeSortValue(b);
       break;
   }
   return dir === "asc" ? cmp : -cmp;
@@ -154,7 +154,7 @@ function PuzzleTable({
             <td style={{ padding: "0.3rem" }}>{p.title || "(none)"}<SizePill puzzle={p} /></td>
             <td style={{ padding: "0.3rem" }}>{DIFFICULTY_LABELS[p.difficulty] || String(p.difficulty)}</td>
             <td style={{ padding: "0.3rem" }}>{p.author || "N/A"}</td>
-            <td style={{ padding: "0.3rem" }}>{p.width && p.height ? `${p.width} x ${p.height}` : "—"}</td>
+            <td style={{ padding: "0.3rem" }}>{sizeLabel(p)}</td>
             <td style={{ padding: "0.3rem", textAlign: "center" }}>
               {solvedIds.has(p.id) ? <span style={{ color: "green" }}>✓</span> : attemptedIds.has(p.id) ? <span style={{ color: "#f59e0b" }}>◐</span> : null}
             </td>

@@ -57,6 +57,28 @@ export function sizeTag(p: Sized): SizeTag | null {
   }
 }
 
+/**
+ * The Size column. Combo sudoku shows how many 9x9 boards it combines
+ * ("5 × 9x9"): its bounding box says little about how big it is. Every other
+ * type shows its width x height.
+ */
+export function sizeLabel(p: Sized): string {
+  if (p.puzzleType === COMBO_SUDOKU) {
+    const boards = arrayLength(p.canonRepr?.subboards);
+    if (boards) return `${boards} × 9x9`;
+  }
+  return p.width && p.height ? `${p.width} x ${p.height}` : "—";
+}
+
+/** What the Size column sorts by: cells, counting combo sudoku by its boards. */
+export function sizeSortValue(p: Sized): number {
+  if (p.puzzleType === COMBO_SUDOKU) {
+    const boards = arrayLength(p.canonRepr?.subboards);
+    if (boards) return boards * 81;
+  }
+  return (p.width ?? 0) * (p.height ?? 0);
+}
+
 export interface TypeCollectionGroup<P> {
   collectionName: string;
   puzzles: P[];
