@@ -41,6 +41,7 @@ data class BatchItem(
     val title: String = "",
     val author: String = "",
     val difficulty: Int? = null,
+    val special: Boolean = false,
     val createdId: String? = null,
     val error: String? = null,
     // The create was rejected only because the solver timed out; the review screen
@@ -326,6 +327,7 @@ class AdminQuestionViewModel(
     fun setItemTitle(id: String, v: String) = updateItem(id) { it.copy(title = v) }
     fun setItemAuthor(id: String, v: String) = updateItem(id) { it.copy(author = v) }
     fun setItemDifficulty(id: String, v: Int?) = updateItem(id) { it.copy(difficulty = v) }
+    fun setItemSpecial(id: String, v: Boolean) = updateItem(id) { it.copy(special = v) }
 
     /** Drop a tile from the batch entirely. Closes the review if it was the open one. */
     fun removeItem(id: String) {
@@ -419,6 +421,7 @@ class AdminQuestionViewModel(
                     width = width,
                     height = height,
                     srcCollection = s.srcCollectionId,
+                    special = if (item.special) true else null,
                     allowUnverified = if (allowUnverified) true else null,
                 )
             )

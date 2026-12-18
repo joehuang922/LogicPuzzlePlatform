@@ -6,6 +6,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -103,6 +105,7 @@ fun AdminQuestionScreen(
             onTitle = { vm.setItemTitle(reviewItem.id, it) },
             onAuthor = { vm.setItemAuthor(reviewItem.id, it) },
             onDifficulty = { vm.setItemDifficulty(reviewItem.id, it) },
+            onSpecial = { vm.setItemSpecial(reviewItem.id, it) },
             onRemove = { vm.removeItem(reviewItem.id) },
             onEditBoard = { vm.editBoard(reviewItem.id, it) },
             onOverrideGate = { vm.overrideGate(reviewItem.id) },
@@ -657,6 +660,7 @@ private fun ReviewScreen(
     onTitle: (String) -> Unit,
     onAuthor: (String) -> Unit,
     onDifficulty: (Int?) -> Unit,
+    onSpecial: (Boolean) -> Unit,
     onRemove: () -> Unit,
     onEditBoard: ((BoardDraft) -> BoardDraft) -> Unit,
     onOverrideGate: () -> Unit,
@@ -1027,6 +1031,11 @@ private fun ReviewScreen(
                         label = { Text(DIFFICULTY_LABELS[level] ?: "$level") },
                     )
                 }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Special", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Switch(checked = item.special, onCheckedChange = onSpecial)
             }
 
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
