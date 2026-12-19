@@ -255,17 +255,23 @@ class AdminRepository(
     }
 
     /**
-     * Downscale + base64-encode [uri] off the main thread, POST it to the parser
+     * Downscale + base64-encode [uri] off the main thread (kept at its original
+     * size when [originalSize], for giant boards), POST it to the parser
      * as [puzzleType], and return the parsed canon JSON (sudoku: `{ hints }`) plus
      * the best-effort title/author read from around the board.
      *
      * @throws IllegalStateException if no parser URL is configured.
      */
     /** [difficultyScale]: the target collection's effectiveDifficultyScale, if any. */
-    suspend fun parseImage(uri: Uri, puzzleType: Int, difficultyScale: Int? = null): ParseImageResponse {
+    suspend fun parseImage(
+        uri: Uri,
+        puzzleType: Int,
+        difficultyScale: Int? = null,
+        originalSize: Boolean = false,
+    ): ParseImageResponse {
         check(parserConfigured) { "No parser URL configured" }
         val base64 = withContext(Dispatchers.IO) {
-            ImageInput.toBase64Jpeg(context, uri)
+            ImageInput.toBase64Jpeg(context, uri, originalSize)
         }
         return parserApi.parse(
             url = BuildConfig.PARSER_URL,

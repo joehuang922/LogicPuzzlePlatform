@@ -68,6 +68,9 @@ data class AdminQuestionUiState(
     val parserConfigured: Boolean = true,
     // True while any tile is parsing (drives the "Parse all" spinner).
     val parsing: Boolean = false,
+    // Upload the photos at their original size instead of shrinking them to 2000px:
+    // the admin's call for a giant board whose cells would get too few pixels.
+    val originalSize: Boolean = false,
     val creating: Boolean = false,
     // Shared across the batch.
     val defaultDifficulty: Int = 3,
@@ -183,7 +186,7 @@ class AdminQuestionViewModel(
                 coroutineScope {
                     for (item in targets) {
                         launch {
-                            gate.withPermit { parseOne(item.id, item.uri, s.type, scale) }
+                            gate.withPermit { parseOne(item.id, item.uri, s.type, scale, s.originalSize) }
                         }
                     }
                 }
@@ -193,10 +196,16 @@ class AdminQuestionViewModel(
         }
     }
 
-    private suspend fun parseOne(id: String, uri: Uri, type: AuthoringType, difficultyScale: Int?) {
+    private suspend fun parseOne(
+        id: String,
+        uri: Uri,
+        type: AuthoringType,
+        difficultyScale: Int?,
+        originalSize: Boolean,
+    ) {
         updateItem(id) { it.copy(status = ItemStatus.PARSING, error = null) }
         try {
-            val res = repo.parseImage(uri, type.puzzleType, difficultyScale)
+            val res = repo.parseImage(uri, type.puzzleType, difficultyScale, originalSize)
             val canon = res.canon
             updateItem(id) {
                 it.copy(
@@ -345,6 +354,7 @@ class AdminQuestionViewModel(
 
     fun setDefaultDifficulty(v: Int) = _state.update { it.copy(defaultDifficulty = v) }
     fun setSrcCollection(id: Int?) = _state.update { it.copy(srcCollectionId = id) }
+    fun setOriginalSize(v: Boolean) = _state.update { it.copy(originalSize = v) }
 
     /**
      * Create every eligible tile (parsed, not already created, not red). Each is

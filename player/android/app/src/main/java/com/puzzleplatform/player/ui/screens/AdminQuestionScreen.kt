@@ -210,6 +210,22 @@ fun AdminQuestionScreen(
                             }
                         }
 
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Original size", fontWeight = FontWeight.Medium)
+                                Text(
+                                    "For giant boards: send the photos unshrunk so small cells stay sharp.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = state.originalSize,
+                                onCheckedChange = vm::setOriginalSize,
+                                enabled = !state.parsing,
+                            )
+                        }
+
                         Button(
                             onClick = vm::parse,
                             enabled = state.parserConfigured && !state.parsing && toParse > 0,
