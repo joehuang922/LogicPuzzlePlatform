@@ -7,8 +7,8 @@ layout is found without assuming any shape:
 2. Give each junction integer (row, col) indices by walking from neighbour to
    neighbour with locally measured steps, so tilt, perspective and a page fold
    only matter between neighbours. A faint line (the fold of a two-page
-   spread) is bridged, and its hidden junctions filled in where the crossing
-   line runs between both neighbours.
+   spread) is bridged, and its hidden junctions (up to two in a row) filled
+   in where a line runs between the found ones either side.
 3. A room exists when its 4x4 junctions are (nearly) all there: printed gaps
    between boards, and holes enclosed by boards, have no inner lines.
 4. Sub-boards are the fewest 3x3-room blocks that cover exactly the rooms
@@ -240,20 +240,34 @@ def _ink_along(mask: NDArray, p: NDArray, q: NDArray, frac: float = 0.8) -> bool
 
 
 def _fill_hidden(grid: dict, h: NDArray, v: NDArray) -> None:
-    """Add junctions a faint line hides: both opposite neighbours exist and
-    the crossing line runs between them (gaps between boards have no line)."""
+    """Add junctions a faint line hides: a line runs between two found
+    junctions with one or two missing ones on it (gaps between boards, and
+    holes, have no line). Repeated until nothing changes, so a junction filled
+    along one line can anchor the next: on a dashed, curling page the thin
+    lines one way can vanish and leave only the other way's to go by."""
     rows = max(r for r, _ in grid) + 1
     cols = max(c for _, c in grid) + 1
-    add = {}
-    for r in range(rows):
-        for c in range(cols):
-            if (r, c) in grid:
-                continue
-            for a, b, mask in (((r, c - 1), (r, c + 1), h), ((r - 1, c), (r + 1, c), v)):
+    while True:
+        add = {}
+        for r in range(rows):
+            for c in range(cols):
+                if (r, c) not in grid:
+                    p = _hidden_at(grid, h, v, r, c)
+                    if p is not None:
+                        add[(r, c)] = p
+        if not add:
+            return
+        grid.update(add)
+
+
+def _hidden_at(grid: dict, h: NDArray, v: NDArray, r: int, c: int) -> NDArray | None:
+    for span in (2, 3):
+        for k in range(1, span):
+            for a, b, mask in (((r, c - k), (r, c - k + span), h),
+                               ((r - k, c), (r - k + span, c), v)):
                 if a in grid and b in grid and _ink_along(mask, grid[a], grid[b]):
-                    add[(r, c)] = (grid[a] + grid[b]) / 2
-                    break
-    grid.update(add)
+                    return grid[a] + (grid[b] - grid[a]) * k / span
+    return None
 
 
 # --- rooms and boards -------------------------------------------------------
