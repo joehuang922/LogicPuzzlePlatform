@@ -35,6 +35,7 @@ import ZigzagSudokuEditor from "./ZigzagSudokuEditor";
 import FramedSudokuEditor from "./FramedSudokuEditor";
 import DiagonalSudokuEditor from "./DiagonalSudokuEditor";
 import JointSudokuEditor from "./JointSudokuEditor";
+import DiffOneSudokuEditor from "./DiffOneSudokuEditor";
 import ChainSudokuEditor from "./ChainSudokuEditor";
 import CornerChainEditor from "./CornerChainEditor";
 import SinkaminoEditor from "./SinkaminoEditor";
@@ -77,7 +78,7 @@ export const EDITOR_TYPE_NAMES = [
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
-  "diagonal-sudoku", "joint-sudoku", "framed-sudoku",
+  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "diff-1-sudoku",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -153,6 +154,7 @@ function CanonEditor({
     case "zigzag-sudoku": return <ZigzagSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "diagonal-sudoku": return <DiagonalSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "joint-sudoku": return <JointSudokuEditor initialJson={canonRepr} onChange={onChange} />;
+    case "diff-1-sudoku": return <DiffOneSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "framed-sudoku": return <FramedSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "chain-sudoku": return <ChainSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "nikuzuke": return <NikuzukeEditor initialJson={canonRepr} onChange={onChange} />;

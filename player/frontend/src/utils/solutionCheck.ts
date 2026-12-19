@@ -101,6 +101,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.hints, 9, 9);
     return sol && digits(sol);
   },
+  // Diff-1 sudoku: { hints: 9x9 }, as sudoku.
+  67: (_canon, s) => {
+    const sol = grid(s.hints, 9, 9);
+    return sol && digits(sol);
+  },
   // Framed sudoku: { hints: 9x9 }, as sudoku.
   65: (_canon, s) => {
     const sol = grid(s.hints, 9, 9);

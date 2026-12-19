@@ -12,8 +12,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
+import com.puzzleplatform.player.puzzle.DiffOneSudokuEngine
 import com.puzzleplatform.player.puzzle.FramedSudokuEngine
 import com.puzzleplatform.player.puzzle.SudokuEngine
+import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
 import com.puzzleplatform.player.ui.theme.themed
 
@@ -57,6 +59,11 @@ private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
  * entries already break (wrong total when full, overshot when not) puts its filled cells
  * in conflict and reddens its sum; selecting a cell also highlights its cage. Notes in a
  * cell carrying a sum sit below the sum.
+ *
+ * Diff-1 sudoku (type 67) passes [lines]: double lines on the standard 9x9's edges, each
+ * a white rounded bar outlined in ink over the grid line ([drawDoubleLines]). A pair the
+ * entries break (a line between non-consecutive digits, consecutive digits without one)
+ * puts both cells in conflict; the line is outlined red, a missing one shows a red dash.
  */
 @Composable
 fun SudokuBoard(
@@ -72,6 +79,7 @@ fun SudokuBoard(
     onTapEdge: ((col: Float, row: Float) -> Unit)? = null,
     diagonals: Boolean = false,
     frames: FramedSudokuEngine.Frames? = null,
+    lines: UnequalSudokuEngine.Signs? = null,
 ) {
     val hints = remember(puzzle.id, puzzle.canonRepr) { SudokuEngine.parseHints(puzzle) }
     val dims = remember(puzzle.id) { SudokuEngine.dims(puzzle) }
@@ -82,7 +90,14 @@ fun SudokuBoard(
         rooms != null -> ZigzagSudokuEngine.conflicts(ZigzagSudokuEngine.grid(hints, userValues), rooms)
         diagonals -> DiagonalSudokuEngine.conflicts(DiagonalSudokuEngine.grid(hints, userValues))
         frames != null -> FramedSudokuEngine.conflicts(FramedSudokuEngine.grid(hints, userValues), frames.cages)
+        lines != null -> SudokuEngine.findConflicts(puzzle, userValues) +
+            UnequalSudokuEngine.cellsOf(DiffOneSudokuEngine.brokenLines(DiffOneSudokuEngine.grid(hints, userValues), lines))
         else -> SudokuEngine.findConflicts(puzzle, userValues)
+    }
+    val brokenLines = if (lines != null && liveValidate) {
+        DiffOneSudokuEngine.brokenLines(DiffOneSudokuEngine.grid(hints, userValues), lines)
+    } else {
+        emptySet()
     }
     val brokenHeads = if (frames != null && liveValidate) {
         FramedSudokuEngine.brokenCages(frames.cages, FramedSudokuEngine.grid(hints, userValues)).second
@@ -169,6 +184,7 @@ fun SudokuBoard(
         }
 
         if (frames != null) drawFramedCages(cell, frames.cageId, frames.sums, brokenHeads, frames.walls)
+        if (lines != null) drawDoubleLines(cell, lines, brokenLines)
 
         // Values.
         val textSize = cell * 0.55f

@@ -19,19 +19,21 @@ export function jointHolds(joint: number, a: number, b: number): boolean {
 }
 
 /**
- * Conflicts on a (partly) filled N x N grid: cells repeating a digit in a row or column,
+ * Conflicts on a (partly) filled N x N grid: cells repeating a digit in a row or column
+ * (or a box, when `dims` has boxes: diff-1 sudoku),
  * or on either side of a broken pair; and the broken pairs themselves, keyed
  * "r:row,col" (right gap) / "d:row,col" (down gap): a joint whose digits aren't
  * consecutive, or an unjoined pair whose digits are.
  */
 export function jointSudokuConflicts(
   grid: number[][],
-  canon: JointSudokuCanon
+  canon: JointSudokuCanon,
+  dims: SudokuDims = jointDims(canon)
 ): { cells: Set<string>; gaps: Set<string> } {
   const cells = new Set<string>();
   const gaps = new Set<string>();
   const n = canon.hints.length;
-  for (const unit of sudokuGeometry(jointDims(canon)).units) {
+  for (const unit of sudokuGeometry(dims).units) {
     const seen = new Map<number, [number, number][]>();
     for (const id of unit) {
       const [r, c] = [Math.floor(id / n), id % n];

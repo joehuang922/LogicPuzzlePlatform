@@ -31,6 +31,7 @@ import pictoLinkSchema from "../../../../schemas/canon/picto-link.json";
 import kuralinSchema from "../../../../schemas/canon/kuralin.json";
 import unequalSudokuSchema from "../../../../schemas/canon/unequal-sudoku.json";
 import jointSudokuSchema from "../../../../schemas/canon/joint-sudoku.json";
+import diffOneSudokuSchema from "../../../../schemas/canon/diff-1-sudoku.json";
 import cornerChainSchema from "../../../../schemas/canon/corner-chain.json";
 import sinkaminoSchema from "../../../../schemas/canon/sinkamino.json";
 import balanceLinkSchema from "../../../../schemas/canon/balance-link.json";
@@ -134,6 +135,7 @@ const validators: Record<number, ValidateFunction> = {
   63: ajv.compile(diagonalSudokuSchema),
   64: ajv.compile(jointSudokuSchema),
   65: ajv.compile(framedSudokuSchema),
+  67: ajv.compile(diffOneSudokuSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {

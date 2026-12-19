@@ -15,8 +15,11 @@ export interface JointSudokuCanon {
   down: number[][];
 }
 
-/** The boxless N x N geometry with every neighbour pair: joined, or apart. */
-export function jointGeometry(canon: JointSudokuCanon): Geometry {
+/**
+ * `geo` (an N x N sudoku geometry) with every neighbour pair of the joint grids: joined
+ * (`right` / `down` 1), or apart. Diff-1 sudoku (type 67) uses it on the boxed 9x9.
+ */
+export function withJointGrids(geo: Geometry, canon: JointSudokuCanon): Geometry {
   const N = canon.hints.length;
   const joints: [number, number][] = [];
   const apart: [number, number][] = [];
@@ -27,12 +30,16 @@ export function jointGeometry(canon: JointSudokuCanon): Geometry {
       if (r < N - 1) (canon.down[r]?.[c] === 1 ? joints : apart).push([id, id + N]);
     }
   }
-  return withJoints(sudokuGeometry(boxlessDims(N)), joints, apart);
+  return withJoints(geo, joints, apart);
+}
+
+/** The boxless N x N geometry with every neighbour pair: joined, or apart. */
+export function jointGeometry(canon: JointSudokuCanon): Geometry {
+  return withJointGrids(sudokuGeometry(boxlessDims(canon.hints.length)), canon);
 }
 
 /** Givens win; otherwise the player's entry keyed "col,row". Pencil marks are ignored. */
-export function buildJointBoard(canon: JointSudokuCanon, entered: CellValues): UnitBoard {
-  const geo = jointGeometry(canon);
+export function buildJointBoard(canon: JointSudokuCanon, entered: CellValues, geo = jointGeometry(canon)): UnitBoard {
   const N = geo.digits;
   const values = Array.from({ length: geo.size }, (_, id) => {
     const r = Math.floor(id / N);

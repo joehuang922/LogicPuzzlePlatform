@@ -34,6 +34,7 @@ import { zigzagSudokuPlugin } from "./plugins/zigzag-sudoku";
 import { diagonalSudokuPlugin } from "./plugins/diagonal-sudoku";
 import { jointSudokuPlugin } from "./plugins/joint-sudoku";
 import { framedSudokuPlugin } from "./plugins/framed-sudoku";
+import { diffOneSudokuPlugin } from "./plugins/diff-one-sudoku";
 import { doubleChocoPlugin } from "./plugins/double-choco";
 import { chainSudokuPlugin } from "./plugins/chain-sudoku";
 
@@ -86,6 +87,7 @@ register(zigzagSudokuPlugin);
 register(diagonalSudokuPlugin);
 register(jointSudokuPlugin);
 register(framedSudokuPlugin);
+register(diffOneSudokuPlugin);
 register(doubleChocoPlugin);
 register(chainSudokuPlugin);
 

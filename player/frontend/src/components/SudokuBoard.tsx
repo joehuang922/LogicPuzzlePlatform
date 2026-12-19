@@ -8,6 +8,8 @@ import { conflictCells as findConflicts, peerMap as buildPeerMap } from "./sudok
 import { useTypedNumber } from "../hooks/useTypedNumber";
 import { brokenCages, framedCageList } from "./framedSudokuRules";
 import FramedCageLayer, { sumFont } from "./FramedCageLayer";
+import { diffOneSudokuConflicts } from "./diffOneSudokuRules";
+import DoubleLineLayer from "./DoubleLineLayer";
 
 interface SudokuBoardProps {
   hints: number[][];
@@ -25,6 +27,10 @@ interface SudokuBoardProps {
   // inset in their cells, each sum on its cage's first cell. edges are the cage walls
   // (same layout as zigzag's room walls); sums[r][c] > 0 is a cage sum.
   cages?: { sums: number[][]; edges: { h: number[][]; v: number[][] } };
+  // Diff-1 sudoku (type 67): double lines on the standard 9x9's edges. right: 9x8, the
+  // edge right of each cell; down: 8x9, the edge below it (1 = double line). Cells across
+  // a line differ by 1, every other neighbouring pair by 2 or more.
+  joints?: { right: number[][]; down: number[][] };
   initialUserValues?: Record<string, number>;
   // Pencil-mark candidates keyed by "col,row"; each an ascending digit list.
   initialNotes?: Record<string, number[]>;
@@ -60,7 +66,7 @@ function notesFromInitial(initial: Record<string, number[]> | undefined, max: nu
   return map;
 }
 
-export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, cages, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
+export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, cages, joints, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
   const isMobile = useIsMobile();
   const n = roomWidth * roomHeight;
   const rooms = useMemo(() => (edges ? zigzagRooms(edges) : undefined), [edges]);
@@ -110,7 +116,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     return map;
   }, [cageList]);
 
-  const conflictCells = useMemo(() => {
+  // Diff-1 sudoku: the edges whose pair the board already breaks ("r:row,col" /
+  // "d:row,col"), filled in with the conflicts below.
+  const { conflictCells, brokenJoints } = useMemo(() => {
     const fullGrid: number[][] = Array.from({ length: n }, (_, row) =>
       Array.from({ length: n }, (_, col) => {
         const hint = hints[row]?.[col] ?? 0;
@@ -120,8 +128,14 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     );
     const found = findConflicts(dims, fullGrid);
     if (cageList) for (const key of brokenCages(cageList, fullGrid).cells) found.add(key);
-    return found;
-  }, [dims, n, hints, userValues, cageList]);
+    let broken = new Set<string>();
+    if (joints) {
+      const pairs = diffOneSudokuConflicts(fullGrid, { hints, right: joints.right, down: joints.down });
+      for (const key of pairs.cells) found.add(key);
+      broken = pairs.gaps;
+    }
+    return { conflictCells: found, brokenJoints: broken };
+  }, [dims, n, hints, userValues, cageList, joints]);
 
   // Framed sudoku: the cages whose sum the board already breaks, by their head cell.
   const brokenHeads = useMemo(() => {
@@ -163,7 +177,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
       setHint({ kind: "message", text: "Fix the conflicting cells first — hints assume your entries are correct." });
       return;
     }
-    const step = cages
+    const step = joints
+      ? nextPlacement(67, { hints, right: joints.right, down: joints.down }, userValues)
+      : cages
       ? nextPlacement(65, { hints, sums: cages.sums, edges: cages.edges }, userValues)
       : edges
       ? nextPlacement(52, { hints, edges }, userValues)
@@ -176,7 +192,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     }
     const complete = hints.every((row, r) => row.every((v, c) => v > 0 || (userValues[`${c},${r}`] ?? 0) > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflictCells, hints, cages, edges, diagonals, roomWidth, roomHeight, userValues]);
+  }, [conflictCells, hints, joints, cages, edges, diagonals, roomWidth, roomHeight, userValues]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -467,6 +483,16 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
 
           {/* Grid lines */}
           {gridLines}
+
+          {/* Diff-1 sudoku: double lines over the grid lines */}
+          {joints && (
+            <DoubleLineLayer
+              cell={CELL_SIZE}
+              right={joints.right}
+              down={joints.down}
+              broken={liveValidate ? brokenJoints : undefined}
+            />
+          )}
 
           {/* Framed sudoku: dashed cage outlines and their sums */}
           {cages && <FramedCageLayer cell={CELL_SIZE} sums={cages.sums} cageOf={cageOf} brokenHeads={liveValidate ? brokenHeads : undefined} />}

@@ -1069,3 +1069,22 @@ export interface JointSudokuAnswer {
   // N x N pencil-mark candidates, as in SudokuAnswer
   notes?: number[][][];
 }
+
+// Diff-1 sudoku (type 67, 一差ナンプレ): a standard 9x9 sudoku with 3x3 boxes and double
+// lines on edges between neighbours: cells across a double line differ by exactly 1,
+// every other neighbouring pair by 2 or more (joint sudoku's rule with boxes).
+export interface DiffOneSudokuCanon {
+  // 9 x 9, 0 = empty, 1-9 = given
+  hints: number[][];
+  // 9 x 8: 1 = double line between (row, col) and (row, col + 1)
+  right: number[][];
+  // 8 x 9: 1 = double line between (row, col) and (row + 1, col)
+  down: number[][];
+}
+
+export interface DiffOneSudokuAnswer {
+  // 9 x 9 committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // 9 x 9 pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}

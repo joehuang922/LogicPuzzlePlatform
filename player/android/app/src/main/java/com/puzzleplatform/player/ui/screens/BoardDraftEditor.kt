@@ -79,6 +79,7 @@ import com.puzzleplatform.player.ui.board.UnequalSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.FramedSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuMiniBoard
+import com.puzzleplatform.player.ui.board.DiffOneSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.JointSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuMiniBoard
 import com.puzzleplatform.player.ui.board.TentaishowMiniBoard
@@ -546,6 +547,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(diagonalSudoku = t(it.diagonalSudoku)) } },
         )
+        AuthoringType.DIFF_ONE_SUDOKU -> DiffOneSudokuEditor(
+            draft = board.diffOneSudoku,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(diffOneSudoku = t(it.diffOneSudoku)) } },
+        )
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuEditor(
             draft = board.chainSudoku,
             selectedCell = selectedCell,
@@ -681,6 +688,8 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
             FramedSudokuMiniBoard(draft = board.framedSudoku, hasProblems = hasProblems, size = size)
         AuthoringType.DIAGONAL_SUDOKU ->
             DiagonalSudokuMiniBoard(draft = board.diagonalSudoku, hasProblems = hasProblems, size = size)
+        AuthoringType.DIFF_ONE_SUDOKU ->
+            DiffOneSudokuMiniBoard(draft = board.diffOneSudoku, hasProblems = hasProblems, size = size)
         AuthoringType.CHAIN_SUDOKU ->
             ChainSudokuMiniBoard(draft = board.chainSudoku, hasProblems = hasProblems, size = size)
     }

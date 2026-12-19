@@ -399,3 +399,23 @@ describe("framed sudoku canon (type 65)", () => {
     expect(() => validateCanon(65, split)).toThrow(/cage at R2C7 has no sum/);
   });
 });
+
+describe("diff-1 sudoku canon (type 67)", () => {
+  const diffSample = (i: number) =>
+    JSON.parse(
+      readFileSync(join(__dirname, `../../../../docs/diff-1-sudoku/diff-1-sudoku-board-${i}.canon.json`), "utf8")
+    );
+
+  it("accepts the four samples and an empty 9x9", () => {
+    for (const i of [1, 2, 3, 4]) expect(() => validateCanon(67, diffSample(i))).not.toThrow();
+    expect(() => validateCanon(67, board(9))).not.toThrow();
+  });
+
+  it("rejects other sizes, box fields and double lines other than 0/1", () => {
+    expect(() => validateCanon(67, board(6))).toThrow();
+    expect(() => validateCanon(67, board(9, { room_width: 3, room_height: 3 }))).toThrow();
+    const b = board(9);
+    b.down[2][4] = 2;
+    expect(() => validateCanon(67, b)).toThrow();
+  });
+});

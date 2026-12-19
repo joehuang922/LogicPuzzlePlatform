@@ -97,6 +97,7 @@ object PuzzleEngines {
         FramedSudokuEngine,
         DiagonalSudokuEngine,
         JointSudokuEngine,
+        DiffOneSudokuEngine,
         ChainSudokuEngine,
         ZebraRopeEngine,
         WhimsicalKnightEngine,

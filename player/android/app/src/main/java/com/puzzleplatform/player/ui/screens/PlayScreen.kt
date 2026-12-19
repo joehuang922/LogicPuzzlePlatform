@@ -108,6 +108,7 @@ import com.puzzleplatform.player.ui.board.UnequalSudokuBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuBoard
 import com.puzzleplatform.player.ui.board.FramedSudokuBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuBoard
+import com.puzzleplatform.player.ui.board.DiffOneSudokuBoard
 import com.puzzleplatform.player.ui.board.JointSudokuBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
@@ -213,10 +214,10 @@ fun PlayScreen(
                         onDismiss = { vm.selectCell(null) },
                     )
                 } else {
-                    // Only the sudokus (types 1, 2, 29, 52, 53, 64, 65) offer pencil-mark notes; a cell
+                    // Only the sudokus (types 1, 2, 29, 52, 53, 64, 65, 67) offer pencil-mark notes; a cell
                     // that already holds a committed answer can't take notes, so disable
                     // the toggle.
-                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53 || type == 64 || type == 65
+                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53 || type == 64 || type == 65 || type == 67
                     val cellHasAnswer = (state.userValues[selected] ?: 0) > 0
                     // A sudoku takes digits up to N (an unequal sudoku mini 1-6, a big
                     // sudoku up to 30); above 9 the bar becomes a
@@ -458,6 +459,18 @@ fun PlayScreen(
                                 63 -> {
                                     val h = state.hint
                                     DiagonalSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                67 -> {
+                                    val h = state.hint
+                                    DiffOneSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,
