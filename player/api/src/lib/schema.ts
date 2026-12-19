@@ -56,6 +56,7 @@ import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
+import calcSudokuSchema from "../../../../schemas/canon/calc-sudoku.json";
 import diagonalSudokuSchema from "../../../../schemas/canon/diagonal-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
 import nikuzukeSchema from "../../../../schemas/canon/nikuzuke.json";
@@ -135,6 +136,7 @@ const validators: Record<number, ValidateFunction> = {
   63: ajv.compile(diagonalSudokuSchema),
   64: ajv.compile(jointSudokuSchema),
   65: ajv.compile(framedSudokuSchema),
+  66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
 };
 
@@ -150,40 +152,87 @@ export function validateCanon(puzzleType: number, data: unknown): void {
   semanticChecks[puzzleType]?.(data);
 }
 
-export function checkUnequalSudoku(data: {
+export function checkUnequalSudoku(
+  data: {
+    room_width?: number;
+    room_height?: number;
+    boxes?: boolean;
+    hints: number[][];
+    right: number[][];
+    down: number[][];
+  },
+  name = "unequal sudoku"
+): void {
+  const n = data.hints.length;
+  if (data.boxes === false) {
+    if (data.room_width !== undefined || data.room_height !== undefined) {
+      throw new Error(`Invalid ${name}: a board without boxes takes no room_width / room_height`);
+    }
+  } else {
+    const rw = data.room_width ?? 3;
+    const rh = data.room_height ?? 3;
+    if (rw * rh !== n) {
+      throw new Error(`Invalid ${name}: ${rw}x${rh} boxes need a ${rw * rh}x${rw * rh} board, not ${n}x${n}`);
+    }
+  }
+  if (data.hints.some((row) => row.length !== n)) {
+    throw new Error(`Invalid ${name}: hints must be ${n}x${n}`);
+  }
+  if (data.right.length !== n || data.right.some((row) => row.length !== n - 1)) {
+    throw new Error(`Invalid ${name}: right signs must be ${n}x${n - 1} on a ${n}x${n} board`);
+  }
+  if (data.down.length !== n - 1 || data.down.some((row) => row.length !== n)) {
+    throw new Error(`Invalid ${name}: down signs must be ${n - 1}x${n} on a ${n}x${n} board`);
+  }
+  data.hints.forEach((row, r) =>
+    row.forEach((v, c) => {
+      if (v > n) throw new Error(`Invalid ${name}: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
+    })
+  );
+}
+
+/**
+ * Calc sudoku (type 66): unequal sudoku's board and signs, plus sums and differences
+ * (right_num / down_num, the sign grids' shapes): 0 = none, 3..2N-1 = sum, -1..-(N-1) =
+ * difference. A gap holds a sign or a number, never both. Mirrors calcSudokuFormatProblems
+ * in frontend/src/components/calcSudokuRules.ts.
+ */
+export function checkCalcSudoku(data: {
   room_width?: number;
   room_height?: number;
   boxes?: boolean;
   hints: number[][];
   right: number[][];
   down: number[][];
+  right_num?: number[][];
+  down_num?: number[][];
 }): void {
+  checkUnequalSudoku(data, "calc sudoku");
   const n = data.hints.length;
-  if (data.boxes === false) {
-    if (data.room_width !== undefined || data.room_height !== undefined) {
-      throw new Error("Invalid unequal sudoku: a board without boxes takes no room_width / room_height");
+  const grids: [string, number[][] | undefined, number[][], number, number][] = [
+    ["right", data.right_num, data.right, n, n - 1],
+    ["down", data.down_num, data.down, n - 1, n],
+  ];
+  for (const [dir, nums, signs, rows, cols] of grids) {
+    if (!nums) continue;
+    if (nums.length !== rows || nums.some((row) => row.length !== cols)) {
+      throw new Error(`Invalid calc sudoku: ${dir} numbers must be ${rows}x${cols} on a ${n}x${n} board`);
     }
-  } else {
-    const rw = data.room_width ?? 3;
-    const rh = data.room_height ?? 3;
-    if (rw * rh !== n) {
-      throw new Error(`Invalid unequal sudoku: ${rw}x${rh} boxes need a ${rw * rh}x${rw * rh} board, not ${n}x${n}`);
-    }
+    nums.forEach((row, r) =>
+      row.forEach((v, c) => {
+        const at = dir === "right" ? `R${r + 1}C${c + 1}-C${c + 2}` : `R${r + 1}-R${r + 2}C${c + 1}`;
+        if (v > 0 && (v < 3 || v > 2 * n - 1)) {
+          throw new Error(`Invalid calc sudoku: the sum ${v} at ${at} can't be two different digits 1-${n}`);
+        }
+        if (v < 0 && -v > n - 1) {
+          throw new Error(`Invalid calc sudoku: the difference ${v} at ${at} is too big for digits 1-${n}`);
+        }
+        if (v !== 0 && signs[r][c] !== 0) {
+          throw new Error(`Invalid calc sudoku: the gap at ${at} holds both a sign and a number`);
+        }
+      })
+    );
   }
-  if (data.hints.some((row) => row.length !== n)) {
-    throw new Error(`Invalid unequal sudoku: hints must be ${n}x${n}`);
-  }
-  if (data.right.length !== n || data.right.some((row) => row.length !== n - 1)) {
-    throw new Error(`Invalid unequal sudoku: right signs must be ${n}x${n - 1} on a ${n}x${n} board`);
-  }
-  if (data.down.length !== n - 1 || data.down.some((row) => row.length !== n)) {
-    throw new Error(`Invalid unequal sudoku: down signs must be ${n - 1}x${n} on a ${n}x${n} board`);
-  }
-  data.hints.forEach((row, r) =>
-    row.forEach((v, c) => {
-      if (v > n) throw new Error(`Invalid unequal sudoku: R${r + 1}C${c + 1} is ${v}, but digits run 1-${n}`);
-    })
-  );
 }
 
 /**
@@ -554,6 +603,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
     checkUnequalSudoku(data),
   // Joint sudoku: an N x N board (4..9), joint grids N x N-1 and N-1 x N, digits 1..N.
   64: (data: { hints: number[][]; right: number[][]; down: number[][] }) => checkJointSudoku(data),
+  // Calc sudoku: unequal sudoku's shapes, plus number grids of the sign grids' shapes,
+  // sums 3..2N-1, differences -1..-(N-1), and never a sign and a number in one gap.
+  66: (data: Parameters<typeof checkCalcSudoku>[0]) => checkCalcSudoku(data),
   // Framed sudoku: cage walls close cages, and every cage holds exactly one sum, on its
   // first cell in reading order. Mirrors framedSudokuFormatProblems in
   // frontend/src/components/framedSudokuRules.ts.

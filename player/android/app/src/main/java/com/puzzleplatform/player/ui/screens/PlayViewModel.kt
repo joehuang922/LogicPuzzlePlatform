@@ -32,6 +32,8 @@ import com.puzzleplatform.player.puzzle.DiffOneSudokuEngine
 import com.puzzleplatform.player.puzzle.DiffOneSudokuHinter
 import com.puzzleplatform.player.puzzle.JointSudokuEngine
 import com.puzzleplatform.player.puzzle.JointSudokuHinter
+import com.puzzleplatform.player.puzzle.CalcSudokuEngine
+import com.puzzleplatform.player.puzzle.CalcSudokuHinter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -229,6 +231,7 @@ class PlayViewModel(
             DiagonalSudokuEngine.puzzleType -> DiagonalSudokuEngine
             JointSudokuEngine.puzzleType -> JointSudokuEngine
             DiffOneSudokuEngine.puzzleType -> DiffOneSudokuEngine
+            CalcSudokuEngine.puzzleType -> CalcSudokuEngine
             ChainSudokuEngine.puzzleType -> ChainSudokuEngine
             else -> return
         }
@@ -244,6 +247,7 @@ class PlayViewModel(
             DiagonalSudokuEngine -> DiagonalSudokuEngine.findConflicts(puzzle, values)
             JointSudokuEngine -> JointSudokuEngine.findConflicts(puzzle, values)
             DiffOneSudokuEngine -> DiffOneSudokuEngine.findConflicts(puzzle, values)
+            CalcSudokuEngine -> CalcSudokuEngine.findConflicts(puzzle, values)
             ChainSudokuEngine -> ChainSudokuEngine.findConflicts(puzzle, values)
             else -> UnequalSudokuEngine.findConflicts(puzzle, values)
         }
@@ -272,6 +276,11 @@ class PlayViewModel(
             JointSudokuEngine -> {
                 val n = JointSudokuEngine.size(puzzle)
                 JointSudokuHinter.nextPlacement(puzzle, values)?.placement
+                    ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
+            }
+            CalcSudokuEngine -> {
+                val n = CalcSudokuEngine.size(puzzle)
+                CalcSudokuHinter.nextPlacement(puzzle, values)?.placement
                     ?.let { SudokuHinter.cellKey(it.cell, n) to SudokuHinter.cellLabel(it.cell, n) }
             }
             ChainSudokuEngine -> {

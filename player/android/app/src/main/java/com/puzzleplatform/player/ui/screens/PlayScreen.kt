@@ -110,6 +110,7 @@ import com.puzzleplatform.player.ui.board.FramedSudokuBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuBoard
 import com.puzzleplatform.player.ui.board.DiffOneSudokuBoard
 import com.puzzleplatform.player.ui.board.JointSudokuBoard
+import com.puzzleplatform.player.ui.board.CalcSudokuBoard
 import com.puzzleplatform.player.ui.board.ChainSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
@@ -137,6 +138,7 @@ import com.puzzleplatform.player.ui.board.MinusRoomBoard
 import com.puzzleplatform.player.puzzle.MinusRoomEngine
 import com.puzzleplatform.player.puzzle.ChainSudokuEngine
 import com.puzzleplatform.player.puzzle.JointSudokuEngine
+import com.puzzleplatform.player.puzzle.CalcSudokuEngine
 import com.puzzleplatform.player.puzzle.NonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramHinter
 import com.puzzleplatform.player.puzzle.PuzzleEngines
@@ -228,6 +230,7 @@ fun PlayScreen(
                         39 -> state.puzzle?.let { MinusRoomEngine.parseBoard(it).max } ?: 9
                         53 -> state.puzzle?.let { ChainSudokuEngine.size(it) } ?: 6
                         64 -> state.puzzle?.let { JointSudokuEngine.size(it) } ?: 7
+                        66 -> state.puzzle?.let { CalcSudokuEngine.size(it) } ?: 9
                         else -> 9
                     }
                     val noteMode = state.noteMode && !cellHasAnswer
@@ -483,6 +486,18 @@ fun PlayScreen(
                                 64 -> {
                                     val h = state.hint
                                     JointSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                66 -> {
+                                    val h = state.hint
+                                    CalcSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,

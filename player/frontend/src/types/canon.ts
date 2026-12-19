@@ -446,6 +446,18 @@ export interface UnequalSudokuAnswer {
   notes?: number[][][];
 }
 
+// Calc sudoku (type 66): unequal sudoku's board and sign grids, plus a number grid of the
+// same shape per direction: 0 = none, > 0 = sum of the two cells, < 0 = their difference
+// in either order (stored as printed, e.g. -3). A gap holds a sign or a number, not both.
+export interface CalcSudokuCanon extends UnequalSudokuCanon {
+  // N x (N-1): number between (row, col) and (row, col + 1)
+  right_num?: number[][];
+  // (N-1) x N: number between (row, col) and (row + 1, col)
+  down_num?: number[][];
+}
+
+export type CalcSudokuAnswer = UnequalSudokuAnswer;
+
 // Zigzag sudoku (type 52): a 9x9 sudoku whose boxes are nine irregular 9-cell rooms.
 export interface ZigzagSudokuCanon {
   // 9x9, 0 = empty, 1-9 = given

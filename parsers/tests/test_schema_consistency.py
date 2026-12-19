@@ -44,6 +44,7 @@ from puzzle_parsers.heyamaru.models import HeyamaruBoard
 from puzzle_parsers.ore_dango.models import OreDangoBoard
 from puzzle_parsers.zigzag_sudoku.models import ZigzagSudokuBoard
 from puzzle_parsers.framed_sudoku.models import FramedSudokuBoard
+from puzzle_parsers.calc_sudoku.models import CalcSudokuBoard
 from puzzle_parsers.diagonal_sudoku.models import DiagonalSudokuBoard
 from puzzle_parsers.diff_one_sudoku.models import DiffOneSudokuBoard
 from puzzle_parsers.perfect_l_ring.models import PerfectLRingBoard
@@ -98,6 +99,7 @@ MODELS = {
     "ore-dango": OreDangoBoard,
     "zigzag-sudoku": ZigzagSudokuBoard,
     "framed-sudoku": FramedSudokuBoard,
+    "calc-sudoku": CalcSudokuBoard,
     "diagonal-sudoku": DiagonalSudokuBoard,
     "diff-1-sudoku": DiffOneSudokuBoard,
     "perfect-l-ring": PerfectLRingBoard,

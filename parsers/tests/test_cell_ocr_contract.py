@@ -33,8 +33,9 @@ _SINGLE_DIGIT_PACKAGES = {
     "diff_one_sudoku",
 }
 # Single-digit givens beside multi-digit clues: framed sudoku's givens are 1-9
-# and its cage sums run to 45 (see below).
-_MIXED_PACKAGES = {"framed_sudoku"}
+# and its cage sums run to 45; calc sudoku's givens are 1-N and its gap sums to
+# 2N-1 (see below).
+_MIXED_PACKAGES = {"framed_sudoku", "calc_sudoku"}
 
 _DIRECT_OCR = re.compile(r"\.recognize_cells\(|\.readtext\(|\._reader\b|import easyocr")
 _SHARED_READ = re.compile(r"\b(read_cells|read_grid_clues)\(")
@@ -138,3 +139,9 @@ def test_framed_sudoku_reads_single_digit_givens_and_multi_digit_sums():
     src = (PKG / "framed_sudoku" / "parser.py").read_text()
     assert "given_rois, allow_multi_digits=False, max_value=SIZE" in src
     assert "sum_rois, allow_multi_digits=True" in src
+
+
+def test_calc_sudoku_reads_single_digit_givens_and_multi_digit_gap_numbers():
+    src = (PKG / "calc_sudoku" / "parser.py").read_text()
+    assert "rois, allow_multi_digits=False, max_value=n" in src
+    assert "allow_multi_digits=True" in src

@@ -42,6 +42,7 @@ data class BoardDraft(
     val tentaishow: TentaishowDraft = TentaishowDraft(),
     val unequalSudoku: UnequalSudokuDraft = UnequalSudokuDraft(),
     val jointSudoku: JointSudokuDraft = JointSudokuDraft(),
+    val calcSudoku: CalcSudokuDraft = CalcSudokuDraft(),
     val zigzagSudoku: ZigzagSudokuDraft = ZigzagSudokuDraft(),
     val framedSudoku: FramedSudokuDraft = FramedSudokuDraft(),
     val diagonalSudoku: DiagonalSudokuDraft = DiagonalSudokuDraft(),
@@ -118,6 +119,7 @@ data class BoardDraft(
         AuthoringType.TENTAISHOW -> TentaishowAuthoring.problems(tentaishow)
         AuthoringType.UNEQUAL_SUDOKU -> UnequalSudokuAuthoring.problems(unequalSudoku)
         AuthoringType.JOINT_SUDOKU -> JointSudokuAuthoring.problems(jointSudoku)
+        AuthoringType.CALC_SUDOKU -> CalcSudokuAuthoring.problems(calcSudoku)
         AuthoringType.ZIGZAG_SUDOKU -> ZigzagSudokuAuthoring.problems(zigzagSudoku)
         AuthoringType.FRAMED_SUDOKU -> FramedSudokuAuthoring.problems(framedSudoku)
         AuthoringType.DIAGONAL_SUDOKU -> DiagonalSudokuAuthoring.problems(diagonalSudoku)
@@ -206,6 +208,7 @@ data class BoardDraft(
         AuthoringType.DIAGONAL_SUDOKU -> DiagonalSudokuAuthoring.formatProblems(diagonalSudoku)
         AuthoringType.DIFF_ONE_SUDOKU -> DiffOneSudokuAuthoring.formatProblems(diffOneSudoku)
         AuthoringType.JOINT_SUDOKU -> JointSudokuAuthoring.formatProblems(jointSudoku)
+        AuthoringType.CALC_SUDOKU -> CalcSudokuAuthoring.formatProblems(calcSudoku)
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.formatProblems(irregularNonogram)
@@ -279,6 +282,8 @@ data class BoardDraft(
         )
         AuthoringType.JOINT_SUDOKU ->
             CanonBoard(JointSudokuAuthoring.canonFromDraft(jointSudoku), jointSudoku.size, jointSudoku.size)
+        AuthoringType.CALC_SUDOKU ->
+            CanonBoard(CalcSudokuAuthoring.canonFromDraft(calcSudoku), calcSudoku.size, calcSudoku.size)
         AuthoringType.ZIGZAG_SUDOKU -> CanonBoard(
             ZigzagSudokuAuthoring.canonFromDraft(zigzagSudoku),
             ZigzagSudokuEngine.SIZE,
@@ -413,6 +418,7 @@ data class BoardDraft(
             AuthoringType.TENTAISHOW -> BoardDraft(tentaishow = TentaishowAuthoring.draftFromCanon(canon))
             AuthoringType.UNEQUAL_SUDOKU -> BoardDraft(unequalSudoku = UnequalSudokuAuthoring.draftFromCanon(canon))
             AuthoringType.JOINT_SUDOKU -> BoardDraft(jointSudoku = JointSudokuAuthoring.draftFromCanon(canon))
+            AuthoringType.CALC_SUDOKU -> BoardDraft(calcSudoku = CalcSudokuAuthoring.draftFromCanon(canon))
             AuthoringType.ZIGZAG_SUDOKU -> BoardDraft(zigzagSudoku = ZigzagSudokuAuthoring.draftFromCanon(canon))
             AuthoringType.FRAMED_SUDOKU -> BoardDraft(framedSudoku = FramedSudokuAuthoring.draftFromCanon(canon))
             AuthoringType.DIAGONAL_SUDOKU -> BoardDraft(diagonalSudoku = DiagonalSudokuAuthoring.draftFromCanon(canon))

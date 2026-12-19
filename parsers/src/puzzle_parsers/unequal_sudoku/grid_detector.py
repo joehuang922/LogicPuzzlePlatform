@@ -17,7 +17,11 @@ the standard 9x9, or a 6x6 mini):
    board's side N is its component's shorter extent (capped at 9), and the
    parser keeps the fully populated N x N window of the largest component.
    The window must span the component's full height or width, so a board with
-   a square missing fails rather than reading as a smaller board. Neighbouring
+   a square missing reads as a board with a hole, not as a smaller board. A
+   few holes (an outline too faint to close against the gap shading, as calc
+   sudoku's board 2) are filled from their row and column: each missing
+   square's x is fitted along its lattice row, its y along its column. More
+   holes than that fail. Neighbouring
    boards on the same page are separate components (or, if they ever join, one
    wider component whose shorter side is still the board's).
 
@@ -39,6 +43,8 @@ MAX_SIZE = 9
 _SIZE_TOL = 0.15
 # Lattice neighbours sit one pitch apart, within this fraction of the pitch.
 _NEIGHBOUR_TOL = 0.25
+# At most this fraction of a board's squares may be missing (filled in).
+_MAX_HOLES = 0.06
 
 
 @dataclass(frozen=True)
@@ -195,15 +201,39 @@ def detect_lattice(gray: NDArray) -> SquareLattice:
         if window is not None and len(by_pos) > best_count:
             best_side, best_count = side, len(by_pos)
             best = {
-                (r, c): by_pos[(window[0] + r, window[1] + c)]
+                (r, c): by_pos.get((window[0] + r, window[1] + c), -1)
                 for r in range(side)
                 for c in range(side)
             }
 
     if not best:
         raise ValueError("unequal_sudoku: no complete square lattice of cell squares found")
-    grid = [[cells[best[(r, c)]] for c in range(best_side)] for r in range(best_side)]
-    return SquareLattice(cells=grid, cell_size=size, pitch=pitch)
+    grid: list[list[Square | None]] = [
+        [cells[best[(r, c)]] if best[(r, c)] >= 0 else None for c in range(best_side)]
+        for r in range(best_side)
+    ]
+    return SquareLattice(cells=_fill_holes(grid), cell_size=size, pitch=pitch)
+
+
+def _fill_holes(grid: list[list[Square | None]]) -> list[list[Square]]:
+    """Each missing square, fitted from its lattice row (x) and column (y)."""
+    n = len(grid)
+    out: list[list[Square]] = []
+    for r in range(n):
+        row: list[Square] = []
+        for c in range(n):
+            s = grid[r][c]
+            if s is None:
+                across = [(j, q) for j, q in enumerate(grid[r]) if q is not None]
+                down = [(i, grid[i][c]) for i in range(n) if grid[i][c] is not None]
+                fx = np.polyfit([j for j, _ in across], [q.x for _, q in across], 1)
+                fy = np.polyfit([i for i, _ in down], [q.y for _, q in down], 1)
+                w = int(np.median([q.w for _, q in across]))
+                h = int(np.median([q.h for _, q in down]))
+                s = Square(int(round(np.polyval(fx, c))), int(round(np.polyval(fy, r))), w, h)
+            row.append(s)
+        out.append(row)
+    return out
 
 
 def _board_side(by_pos: dict[tuple[int, int], int]) -> int:
@@ -214,8 +244,11 @@ def _board_side(by_pos: dict[tuple[int, int], int]) -> int:
 
 
 def _full_window(by_pos: dict[tuple[int, int], int], side: int) -> tuple[int, int] | None:
-    """Top-left of the side x side window holding the most squares, if one is complete."""
-    if len(by_pos) < side * side:
+    """Top-left of the side x side window holding the most squares, if it is complete
+    but for a few holes (at most _MAX_HOLES of its squares, each with squares on both
+    its row and its column to fit it from)."""
+    holes = int(_MAX_HOLES * side * side)
+    if len(by_pos) < side * side - holes:
         return None
     rows = [p[0] for p in by_pos]
     cols = [p[1] for p in by_pos]
@@ -227,4 +260,13 @@ def _full_window(by_pos: dict[tuple[int, int], int], side: int) -> tuple[int, in
             )
             if count > best_count:
                 best, best_count = (r0, c0), count
-    return best if best_count == side * side else None
+    if best is None or best_count < side * side - holes:
+        return None
+    r0, c0 = best
+    for r in range(side):
+        if sum((r0 + r, c0 + c) in by_pos for c in range(side)) < 2:
+            return None
+    for c in range(side):
+        if sum((r0 + r, c0 + c) in by_pos for r in range(side)) < 2:
+            return None
+    return best

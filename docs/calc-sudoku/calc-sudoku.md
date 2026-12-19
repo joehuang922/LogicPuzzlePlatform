@@ -185,7 +185,8 @@ with its minus sign, as printed), sized to fit the gap.
 sudoku-family ladder's pair relations (`plugins/sudoku/units.ts`, already smaller /
 larger / adjacent / apart) gain **sum k** and **difference k**: candidates keep a digit
 only if the other cell has a partner digit (`d + e = k`, `|d - e| = k`), in candidate
-filtering and propagation, plus a pair rung for two empty cells. `solution_repr` is
+filtering and propagation (`relationKeep`), plus a depth-1 `arithmetic` rung after
+`joint` that drops a digit with no partner left in the other cell's candidates. `solution_repr` is
 `{ hints }`. Both samples should prove unique and play to solved by hints.
 
 ## Puzzle Editor
@@ -194,8 +195,8 @@ filtering and propagation, plus a pair rung for two empty cells. `solution_repr`
 
 - Unequal sudoku's editor: size (4x4-9x9) and box selectors, print layout.
 - Click a cell, type 1-N to set a given, Backspace/0 to clear.
-- Click a gap to select it: clicking again cycles its sign none → `<` → `>` → none
-  (`∧` / `∨` vertically). With a gap selected, typing digits (and `-` first for a
+- Click a gap to select it and cycle its sign none → `<` → `>` → none (`∧` / `∨`
+  vertically). With a gap selected, typing digits (up to two; `-` first for a
   difference) sets its number; Backspace clears it. Setting a number clears the gap's
   sign and vice versa, so a gap never holds both.
 - Givens that repeat a digit or break a clue are marked red (a likely misread,
@@ -211,21 +212,26 @@ filtering and propagation, plus a pair rung for two empty cells. `solution_repr`
 
 ## Puzzle Parser
 
+`parsers/src/puzzle_parsers/calc_sudoku/` (type 66, in `_OCR_TYPES`).
+
 - Reuses unequal sudoku's square-lattice detector (`unequal_sudoku/grid_detector.py`):
   no grid lines; find the N x N lattice of separate squares among the page's other
   squares (previous board, answer strip, 1-9 number bar). Boxes as unequal sudoku (3x3
-  on a 9x9).
+  on a 9x9). The detector tolerates a few missing squares (up to 6%, every row and
+  column still holding two): on sample 2 the gap shading eats three squares' outlines,
+  and each missing square is fitted from its row and column.
 - Givens: each square through `cell_ocr.crop_cell` + `read_cells`
   (`allow_multi_digits=False`, max N).
-- Gaps: each gap is either empty, a chevron or a number. A number's ink is digit-shaped
-  and centred in the gap; a chevron is one stroke pair spanning the gap. The gap's crop
-  (widened slightly, numbers like `16` overhang the gap into the squares' margins) goes
-  to EasyOCR through `read_cells` with `allow_multi_digits=True` and a leading `-`
-  recognised as a difference; what doesn't read as a number gets unequal sudoku's
-  geometric chevron direction test. Range checks (sum 3..2N-1, difference 1..N-1)
+- Gaps: each gap's ink (the space between two squares, widened slightly into their
+  margins) is classified geometrically. One blob with a chevron's aspect that fits a V
+  drawn in its box (IoU ≥ 0.5) is a sign, read with unequal sudoku's direction test.
+  Anything else is a number: a flat, short blob left of the digits is a minus sign.
+  The digits are cropped tight and framed at 60% of the crop's height (EasyOCR reads a
+  tall, narrow gap crop as 0), then go through one `read_cells` call
+  (`allow_multi_digits=True`, max 2N-1). Range checks (sum 3..2N-1, difference 1..N-1)
   reject misreads.
-- Both samples must parse exactly, pinned in `tests/test_calc_sudoku_parser.py` at full
-  and Android size.
+- Both samples parse exactly, pinned in `tests/test_calc_sudoku_parser.py` at full
+  and Android size (2000px), the numbers with live EasyOCR.
 
 # Misc
 

@@ -152,6 +152,50 @@ const joint: Technique<UnitBoard> = {
   },
 };
 
+/**
+ * Depth 1 (after the joint rung): calc sudoku's sums and differences between two empty
+ * cells. Each cell keeps only digits with a partner among the candidates across: for a
+ * sum k, k minus the digit (never the digit itself: neighbours share a row or column);
+ * for a difference k, the digit plus or minus k. Only on boards with numbers; a pair
+ * beside a filled cell is already in the candidates.
+ */
+const arithmetic: Technique<UnitBoard> = {
+  name: "arithmetic",
+  depth: 1,
+  apply(board) {
+    const { geo } = board;
+    const pairs: [number, number, number, boolean][] = [
+      ...(geo.sums ?? []).map(([a, b, k]): [number, number, number, boolean] => [a, b, k, true]),
+      ...(geo.diffs ?? []).map(([a, b, k]): [number, number, number, boolean] => [a, b, k, false]),
+    ];
+    for (const [a, b, k, isSum] of pairs) {
+      if (!board.isEmpty(a) || !board.isEmpty(b)) continue;
+      for (const [x, y] of [
+        [a, b],
+        [b, a],
+      ]) {
+        const cy = board.candidates[y];
+        if (cy.length === 0) continue;
+        const drop = board.candidates[x].filter((d) =>
+          isSum ? !cy.some((w) => w !== d && d + w === k) : !cy.some((w) => Math.abs(d - w) === k)
+        );
+        if (drop.length === 0) continue;
+        const across = `${geo.cellLabel(y)}, which can only be ${cy.join(", ")}`;
+        return {
+          technique: "arithmetic",
+          focusCells: [x, y],
+          eliminations: [{ cell: x, digits: drop }],
+          explanation: isSum
+            ? `${geo.cellLabel(x)} adds up to ${k} with ${across}, so it can't be ${drop.join(", ")}.`
+            : `${geo.cellLabel(x)} differs by ${k} from ${across}, so it can't be ${drop.join(", ")}.`,
+          depth: 1,
+        };
+      }
+    }
+    return null;
+  },
+};
+
 /** Units of `kind` containing every cell of `cells`, in unit order. */
 function unitsContaining(board: UnitBoard, cells: number[], kind: (k: string) => boolean): number[] {
   const { geo } = board;
@@ -274,7 +318,7 @@ const isSingle = (mask: number) => mask !== 0 && (mask & (mask - 1)) === 0;
  * Fill in forced digits on bitmask domains until nothing changes: a solved cell's digit
  * leaves its peers (naked single), a digit with one place left in a unit goes there
  * (hidden single), across a pair relation (an inequality sign, a joint, an unjoined
- * joint-sudoku pair) each cell's candidates bound the other's, and a sum cage (framed
+ * joint-sudoku pair, a calc-sudoku sum or difference) each cell's candidates bound the other's, and a sum cage (framed
  * sudoku) keeps only digits some completion of its sum uses.
  * Worklist-driven from `changed`, so a trial on an already-closed board costs what it
  * changes (a 14-board combo has ~950 cells). Mutates `dom`; false on a contradiction (a
@@ -307,8 +351,8 @@ export function propagateSingles(geo: Geometry, dom: number[], changed: number[]
     while (queue.length > 0) {
       const id = queue.pop()!;
       const m = dom[id];
-      for (const { other, kind } of geo.relations?.[id] ?? []) {
-        const keep = relationKeep(m, kind);
+      for (const { other, kind, k } of geo.relations?.[id] ?? []) {
+        const keep = relationKeep(m, kind, k);
         if (dom[other] & ~keep) {
           dom[other] &= keep;
           if (dom[other] === 0) return false;
@@ -404,6 +448,7 @@ export const SUDOKU_TECHNIQUES: Technique<UnitBoard>[] = [
   hiddenSingle,
   inequality,
   joint,
+  arithmetic,
   lockedCandidates,
   nakedPair,
   contradiction,

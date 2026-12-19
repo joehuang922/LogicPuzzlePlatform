@@ -1,7 +1,7 @@
 package com.puzzleplatform.player.puzzle
 
 /**
- * Offline hint ladder for the sudoku family (plain, combo, unequal, joint sudoku, ...):
+ * Offline hint ladder for the sudoku family (plain, combo, unequal, joint, calc sudoku, ...):
  * the Kotlin port of player/solver/src/plugins/sudoku (units.ts + techniques.ts) and
  * hint.ts. It reads cells, units, peers and any inequality signs from a [Geometry], so
  * [SudokuHinter] (one N x N, 9x9 to 30x30), [ComboSudokuHinter] (overlapping 9x9 boards)
@@ -17,26 +17,30 @@ object UnitHinter {
      * How a cell's digit must relate to the digit across a pair, as the TS RelationKind:
      * across an inequality sign this cell is the SMALLER / LARGER one; across a joint
      * (joint sudoku) the two are ADJACENT (differ by 1); across an unjoined joint-sudoku
-     * pair they are APART (don't).
+     * pair they are APART (don't); across a calc-sudoku number they add up to (SUM) or
+     * differ by (DIFF) the relation's `k`.
      */
-    enum class RelationKind { SMALLER, LARGER, ADJACENT, APART }
+    enum class RelationKind { SMALLER, LARGER, ADJACENT, APART, SUM, DIFF }
 
-    /** One side of a pair relation: the cell across it and how this cell's digit relates. */
-    data class Relation(val other: Int, val kind: RelationKind)
+    /** One side of a pair relation: the cell across it, how this cell's digit relates, and
+     * the number of a SUM / DIFF relation. */
+    data class Relation(val other: Int, val kind: RelationKind, val k: Int = 0)
 
-    /** Does digit [v] fit digit [w] across a relation of [kind]? */
-    fun relationFits(v: Int, w: Int, kind: RelationKind): Boolean = when (kind) {
+    /** Does digit [v] fit digit [w] across a relation of [kind] (with its [k])? */
+    fun relationFits(v: Int, w: Int, kind: RelationKind, k: Int = 0): Boolean = when (kind) {
         RelationKind.SMALLER -> v < w
         RelationKind.LARGER -> v > w
         RelationKind.ADJACENT -> kotlin.math.abs(v - w) == 1
         RelationKind.APART -> kotlin.math.abs(v - w) != 1
+        RelationKind.SUM -> v + w == k
+        RelationKind.DIFF -> kotlin.math.abs(v - w) == k
     }
 
     /**
      * The digits (bit v = digit v) the cell across a relation may still hold when this
      * cell's candidates are [m]: those fitting at least one of them (TS relationKeep).
      */
-    fun relationKeep(m: Int, kind: RelationKind): Int = when (kind) {
+    fun relationKeep(m: Int, kind: RelationKind, k: Int = 0): Int = when (kind) {
         RelationKind.SMALLER -> ((m and -m) * 2 - 1).inv() // other > min(this)
         RelationKind.LARGER -> Integer.highestOneBit(m) - 1 // other < max(this)
         RelationKind.ADJACENT -> (m shl 1) or (m ushr 1)
@@ -51,6 +55,17 @@ object UnitHinter {
             }
             if (m == 0) -1 else near.inv()
         }
+        RelationKind.SUM -> {
+            var keep = 0
+            var rest = m
+            while (rest != 0) {
+                val v = Integer.numberOfTrailingZeros(rest)
+                if (k - v in 1..30) keep = keep or (1 shl (k - v))
+                rest = rest and (rest - 1)
+            }
+            keep
+        }
+        RelationKind.DIFF -> ((m shl k) or (m ushr k)) and 1.inv()
     }
 
     /**
@@ -59,6 +74,7 @@ object UnitHinter {
      * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only);
      * [joints] neighbour pairs holding consecutive digits and [apart] pairs that don't
      * (joint sudoku only). [cages] are framed sudoku's sum cages (see [withCages]).
+     * [sums] / [diffs] are calc sudoku's (a, b, k) pairs: the two add up to / differ by k.
      */
     class Geometry(
         val size: Int,
@@ -71,6 +87,8 @@ object UnitHinter {
         val joints: List<Pair<Int, Int>> = emptyList(),
         val apart: List<Pair<Int, Int>> = emptyList(),
         val cages: List<Cage> = emptyList(),
+        val sums: List<Triple<Int, Int, Int>> = emptyList(),
+        val diffs: List<Triple<Int, Int, Int>> = emptyList(),
     ) {
         /** Digits run 1..digits: 9 on a standard board, room width x height in general. */
         val digits: Int = units.firstOrNull()?.size ?: 9
@@ -81,7 +99,7 @@ object UnitHinter {
         /** Per cell, every other cell sharing a unit with it. */
         val peers: Array<IntArray>
 
-        /** Per cell, its pair relations: signs, then joints, then apart pairs (as TS). */
+        /** Per cell, its pair relations: signs, then joints, apart pairs, sums and differences (as TS). */
         val relations: Array<List<Relation>> = run {
             val rel = Array(size) { mutableListOf<Relation>() }
             fun add(pairs: List<Pair<Int, Int>>, ka: RelationKind, kb: RelationKind) {
@@ -93,16 +111,26 @@ object UnitHinter {
             add(less, RelationKind.SMALLER, RelationKind.LARGER)
             add(joints, RelationKind.ADJACENT, RelationKind.ADJACENT)
             add(apart, RelationKind.APART, RelationKind.APART)
+            for ((list, kind) in listOf(sums to RelationKind.SUM, diffs to RelationKind.DIFF)) {
+                for ((a, b, k) in list) {
+                    rel[a].add(Relation(b, kind, k))
+                    rel[b].add(Relation(a, kind, k))
+                }
+            }
             Array<List<Relation>>(size) { rel[it] }
         }
 
         /** A copy of this geometry with inequality signs [less]. */
         fun withSigns(less: List<Pair<Int, Int>>): Geometry =
-            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages)
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages, sums, diffs)
 
         /** A copy of this geometry with joint sudoku's [joints] and [apart] pairs. */
         fun withJoints(joints: List<Pair<Int, Int>>, apart: List<Pair<Int, Int>>): Geometry =
-            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages)
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages, sums, diffs)
+
+        /** A copy of this geometry with calc sudoku's [sums] and [diffs] (TS withArithmetic). */
+        fun withArithmetic(sums: List<Triple<Int, Int, Int>>, diffs: List<Triple<Int, Int, Int>>): Geometry =
+            Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, cages, sums, diffs)
 
         /**
          * A copy of this geometry with sum cages: each (cells, sum) says the cells' digits
@@ -115,7 +143,7 @@ object UnitHinter {
                 val sorted = cells.sorted().toIntArray()
                 Cage(sorted, sum, Array(sorted.size) { i -> BooleanArray(sorted.size) { j -> i != j && sorted[j] in peerSets[sorted[i]] } })
             }
-            return Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, full)
+            return Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, full, sums, diffs)
         }
 
         /** Per cell, the index of its cage in [cages], or -1. */
@@ -228,9 +256,9 @@ object UnitHinter {
                     val taken = BooleanArray(geo.digits + 1)
                     for (peer in geo.peers[id]) if (values[peer] in 1..geo.digits) taken[values[peer]] = true
                     (1..geo.digits).filter { d ->
-                        !taken[d] && geo.relations[id].all { (other, kind) ->
+                        !taken[d] && geo.relations[id].all { (other, kind, k) ->
                             val w = values[other]
-                            w == 0 || relationFits(d, w, kind)
+                            w == 0 || relationFits(d, w, kind, k)
                         }
                     }.toIntArray()
                 }
@@ -364,6 +392,44 @@ object UnitHinter {
                         "${geo.cellLabel(x)} is joined to $across, so it can't be ${drop.joinToString(", ")}."
                     } else {
                         "${geo.cellLabel(x)} has no joint to $across, so it can't be ${drop.joinToString(", ")}."
+                    },
+                    depth = 1,
+                )
+            }
+        }
+        return null
+    }
+
+    /**
+     * Depth 1 (after the joint rung): calc sudoku's sums and differences between two
+     * empty cells. Each cell keeps only digits with a partner among the candidates across
+     * (for a sum, never the digit itself: neighbours share a row or column). Sums first,
+     * then differences, each pair tried both ways, as the TS rung.
+     */
+    private fun arithmetic(board: Board): Step? {
+        val geo = board.geo
+        val pairs = geo.sums.map { (a, b, k) -> Pair(Triple(a, b, k), true) } +
+            geo.diffs.map { (a, b, k) -> Pair(Triple(a, b, k), false) }
+        for ((pair, isSum) in pairs) {
+            val (a, b, k) = pair
+            if (!board.isEmpty(a) || !board.isEmpty(b)) continue
+            for ((x, y) in listOf(a to b, b to a)) {
+                val cy = board.candidates[y]
+                if (cy.isEmpty()) continue
+                val drop = board.candidates[x].filter { d ->
+                    if (isSum) cy.none { w -> w != d && d + w == k }
+                    else cy.none { w -> kotlin.math.abs(d - w) == k }
+                }
+                if (drop.isEmpty()) continue
+                val across = "${geo.cellLabel(y)}, which can only be ${cy.joinToString(", ")}"
+                return Step(
+                    technique = "arithmetic",
+                    focusCells = listOf(x, y),
+                    eliminations = listOf(Elimination(x, drop)),
+                    explanation = if (isSum) {
+                        "${geo.cellLabel(x)} adds up to $k with $across, so it can't be ${drop.joinToString(", ")}."
+                    } else {
+                        "${geo.cellLabel(x)} differs by $k from $across, so it can't be ${drop.joinToString(", ")}."
                     },
                     depth = 1,
                 )
@@ -506,8 +572,8 @@ object UnitHinter {
             while (queue.isNotEmpty()) {
                 val id = queue.removeLast()
                 val m = dom[id]
-                for ((other, kind) in geo.relations[id]) {
-                    val keep = relationKeep(m, kind)
+                for ((other, kind, k) in geo.relations[id]) {
+                    val keep = relationKeep(m, kind, k)
                     if (dom[other] and keep.inv() != 0) {
                         dom[other] = dom[other] and keep
                         if (dom[other] == 0) return false
@@ -595,7 +661,7 @@ object UnitHinter {
     }
 
     private val LADDER: List<(Board) -> Step?> =
-        listOf(::nakedSingle, ::hiddenSingle, ::inequality, ::joint, ::lockedCandidates, ::nakedPair, ::contradiction)
+        listOf(::nakedSingle, ::hiddenSingle, ::inequality, ::joint, ::arithmetic, ::lockedCandidates, ::nakedPair, ::contradiction)
 
     /** The shallowest rung that fires on [board], or null. */
     fun nextHint(board: Board): Step? = LADDER.firstNotNullOfOrNull { it(board) }

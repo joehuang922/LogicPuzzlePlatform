@@ -419,3 +419,35 @@ describe("diff-1 sudoku canon (type 67)", () => {
     expect(() => validateCanon(67, b)).toThrow();
   });
 });
+
+describe("calc sudoku canon (type 66)", () => {
+  const calcSample = (i: number) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/calc-sudoku/calc-sudoku-board-${i}.canon.json`), "utf8"));
+
+  it("accepts the samples and a board without number grids", () => {
+    for (const i of [1, 2]) expect(() => validateCanon(66, calcSample(i))).not.toThrow();
+    expect(() => validateCanon(66, board(6, { boxes: false }))).not.toThrow();
+  });
+
+  it("rejects a gap with both a sign and a number", () => {
+    const b = calcSample(1);
+    b.right[0][7] = 1;
+    expect(() => validateCanon(66, b)).toThrow(/R1C8-C9 holds both a sign and a number/);
+  });
+
+  it("rejects sums and differences out of range", () => {
+    const b = calcSample(1);
+    b.down_num[0][0] = 2;
+    expect(() => validateCanon(66, b)).toThrow(/sum 2 at R1-R2C1/);
+    const c = board(6, { boxes: false, right_num: zeros(6, 5), down_num: zeros(5, 6) }) as unknown as { right_num: number[][] };
+    c.right_num[0][0] = -6;
+    expect(() => validateCanon(66, c)).toThrow(/difference -6/);
+    c.right_num[0][0] = 12;
+    expect(() => validateCanon(66, c)).toThrow(/sum 12/);
+  });
+
+  it("rejects number grids of the wrong shape", () => {
+    const b = board(6, { boxes: false, right_num: zeros(6, 4) });
+    expect(() => validateCanon(66, b)).toThrow(/right numbers must be 6x5/);
+  });
+});

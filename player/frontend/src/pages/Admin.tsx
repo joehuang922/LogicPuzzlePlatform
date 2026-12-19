@@ -711,7 +711,7 @@ function QuestionForm({
       const typeId = Number(puzzleType);
       let w: number | undefined;
       let h: number | undefined;
-      if (typeId === 1 || typeId === 29 || typeId === 52 || typeId === 53 || typeId === 63 || typeId === 64 || typeId === 65 || typeId === 67) {
+      if (typeId === 1 || typeId === 29 || typeId === 52 || typeId === 53 || typeId === 63 || typeId === 64 || typeId === 65 || typeId === 66 || typeId === 67) {
         // Sudoku family: N x N, N = the hints' side (9 by default).
         w = Array.isArray(canon.hints) ? canon.hints.length : 9;
         h = w;

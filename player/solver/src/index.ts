@@ -55,6 +55,8 @@ export { diagonalSudokuPlugin, DiagonalSudokuModel, diagonalGeometry } from "./p
 export type { DiagonalSudokuCanon } from "./plugins/diagonal-sudoku";
 export { jointSudokuPlugin, JointSudokuModel, jointGeometry } from "./plugins/joint-sudoku";
 export type { JointSudokuCanon } from "./plugins/joint-sudoku";
+export { calcSudokuPlugin, CalcSudokuModel, calcGeometry } from "./plugins/calc-sudoku";
+export type { CalcSudokuCanon } from "./plugins/calc-sudoku";
 export { diffOneSudokuPlugin, DiffOneSudokuModel, diffOneGeometry } from "./plugins/diff-one-sudoku";
 export type { DiffOneSudokuCanon } from "./plugins/diff-one-sudoku";
 export { framedSudokuPlugin, FramedSudokuModel, framedGeometry, framedCages, framedCageList } from "./plugins/framed-sudoku";

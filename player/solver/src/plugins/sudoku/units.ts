@@ -38,6 +38,12 @@ export interface Geometry {
   joints?: [number, number][];
   /** Neighbour pairs that may not hold consecutive digits (joint sudoku's unjoined pairs). */
   apart?: [number, number][];
+  /**
+   * Sums and differences between neighbours (calc sudoku), as [a, b, k]: the two digits
+   * add up to k, or differ by k in either order. Set with {@link withArithmetic}.
+   */
+  sums?: [number, number, number][];
+  diffs?: [number, number, number][];
   /** Per cell, its pair relations (signs, joints, apart pairs) with the cell across. */
   relations?: Relation[][];
   /**
@@ -62,21 +68,24 @@ export interface Cage {
 /**
  * How a cell's digit must relate to the digit across a pair: "smaller" / "larger" across
  * an inequality sign (this cell is the smaller / larger), "adjacent" across a joint
- * (they differ by 1), "apart" across an unjoined joint-sudoku pair (they don't).
+ * (they differ by 1), "apart" across an unjoined joint-sudoku pair (they don't), "sum"
+ * / "diff" across a calc-sudoku number (the two add up to `k` / differ by `k`).
  */
-export type RelationKind = "smaller" | "larger" | "adjacent" | "apart";
+export type RelationKind = "smaller" | "larger" | "adjacent" | "apart" | "sum" | "diff";
 
 /** One side of a pair relation: the cell across it and how this cell's digit relates. */
 export interface Relation {
   other: number;
   kind: RelationKind;
+  /** The sum or difference ("sum" / "diff"); unused otherwise. */
+  k?: number;
 }
 
-function addRelations(geo: Geometry, extra: [number, number, RelationKind, RelationKind][]): Relation[][] {
+function addRelations(geo: Geometry, extra: [number, number, RelationKind, RelationKind, number?][]): Relation[][] {
   const relations: Relation[][] = Array.from({ length: geo.size }, (_, id) => (geo.relations?.[id] ?? []).slice());
-  for (const [a, b, ka, kb] of extra) {
-    relations[a].push({ other: b, kind: ka });
-    relations[b].push({ other: a, kind: kb });
+  for (const [a, b, ka, kb, k] of extra) {
+    relations[a].push(k === undefined ? { other: b, kind: ka } : { other: b, kind: ka, k });
+    relations[b].push(k === undefined ? { other: a, kind: kb } : { other: a, kind: kb, k });
   }
   return relations;
 }
@@ -100,6 +109,18 @@ export function withJoints(geo: Geometry, joints: [number, number][], apart: [nu
     ...apart.map(([a, b]): [number, number, RelationKind, RelationKind] => [a, b, "apart", "apart"]),
   ]);
   return { ...geo, joints, apart, relations };
+}
+
+/**
+ * `geo` with calc sudoku's numbers: each `sums` [a, b, k] says the two cells add up to k,
+ * each `diffs` [a, b, k] that they differ by k (either order).
+ */
+export function withArithmetic(geo: Geometry, sums: [number, number, number][], diffs: [number, number, number][]): Geometry {
+  const relations = addRelations(geo, [
+    ...sums.map(([a, b, k]): [number, number, RelationKind, RelationKind, number] => [a, b, "sum", "sum", k]),
+    ...diffs.map(([a, b, k]): [number, number, RelationKind, RelationKind, number] => [a, b, "diff", "diff", k]),
+  ]);
+  return { ...geo, sums, diffs, relations };
 }
 
 /** `geo` with sum cages: each `[cells, sum]` says the cells' digits add up to `sum`. */
@@ -154,8 +175,8 @@ export function cageSupport(cage: Cage, dom: number[]): number[] | null {
   return support;
 }
 
-/** Does digit `v` in a cell fit digit `w` across a relation of `kind`? */
-export function relationFits(v: number, w: number, kind: RelationKind): boolean {
+/** Does digit `v` in a cell fit digit `w` across a relation of `kind` (with its `k`)? */
+export function relationFits(v: number, w: number, kind: RelationKind, k = 0): boolean {
   switch (kind) {
     case "smaller":
       return v < w;
@@ -165,14 +186,19 @@ export function relationFits(v: number, w: number, kind: RelationKind): boolean 
       return Math.abs(v - w) === 1;
     case "apart":
       return Math.abs(v - w) !== 1;
+    case "sum":
+      return v + w === k;
+    case "diff":
+      return Math.abs(v - w) === k;
   }
 }
 
 /**
  * The digits (bit mask, bit v = digit v) the cell across a relation may still hold when
  * this cell's candidates are `m` (bits 1..digits): those that fit at least one of them.
+ * `k` is a "sum" / "diff" relation's number.
  */
-export function relationKeep(m: number, kind: RelationKind): number {
+export function relationKeep(m: number, kind: RelationKind, k = 0): number {
   switch (kind) {
     case "smaller": // other > min(this)
       return ~((m & -m) * 2 - 1);
@@ -189,6 +215,16 @@ export function relationKeep(m: number, kind: RelationKind): number {
       }
       return m === 0 ? ~0 : ~near;
     }
+    case "sum": {
+      let keep = 0;
+      for (let rest = m; rest !== 0; rest &= rest - 1) {
+        const v = 31 - Math.clz32(rest & -rest);
+        if (k - v >= 1 && k - v <= 30) keep |= 1 << (k - v);
+      }
+      return keep;
+    }
+    case "diff":
+      return ((m << k) | (m >>> k)) & ~1;
   }
 }
 
@@ -237,7 +273,7 @@ export class UnitBoard {
       for (let d = 1; d <= geo.digits; d++) {
         if (taken.has(d)) continue;
         const rel = geo.relations?.[id] ?? [];
-        if (rel.every(({ other, kind }) => values[other] === 0 || relationFits(d, values[other], kind))) legal.push(d);
+        if (rel.every(({ other, kind, k }) => values[other] === 0 || relationFits(d, values[other], kind, k))) legal.push(d);
       }
       return legal;
     });
