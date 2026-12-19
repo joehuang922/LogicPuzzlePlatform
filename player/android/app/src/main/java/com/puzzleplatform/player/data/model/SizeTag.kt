@@ -31,6 +31,22 @@ fun Puzzle.sizeTag(): SizeTag? = when (puzzleType) {
     else -> tagFor(cellCount(), big = 1000, giant = 2000)
 }
 
+/**
+ * The size shown beside a puzzle in lists. Combo sudoku shows how many 9x9
+ * boards it combines ("5x"): its bounding box says little about how big it is.
+ * Every other type shows its width x height; null when the size is unknown.
+ * Mirrors the web's sizeLabel in puzzleBrowse.ts.
+ */
+fun Puzzle.sizeLabel(): String? {
+    if (puzzleType == COMBO_SUDOKU) {
+        val boards = (canonRepr["subboards"] as? JsonArray)?.size ?: 0
+        if (boards > 0) return "${boards}x"
+    }
+    val w = width ?: return null
+    val h = height ?: return null
+    return "$w x $h"
+}
+
 private fun tagFor(value: Int, big: Int, giant: Int): SizeTag? = when {
     value >= giant -> SizeTag.GIANT
     value >= big -> SizeTag.BIG

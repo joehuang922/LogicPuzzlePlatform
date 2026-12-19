@@ -2,6 +2,7 @@ package com.puzzleplatform.player.data
 
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.SizeTag
+import com.puzzleplatform.player.data.model.sizeLabel
 import com.puzzleplatform.player.data.model.sizeTag
 import com.puzzleplatform.player.ui.screens.groupTypePuzzlesByCollection
 import kotlinx.serialization.json.JsonArray
@@ -102,5 +103,13 @@ class SizeTagTest {
         assertEquals(listOf("alpha", "Vol 2", "Uncategorized"), groups.map { it.collectionName })
         assertEquals(listOf("a1", "B2"), groups[0].puzzles.map { it.title })
         assertEquals(listOf("a", "b"), groups[1].puzzles.map { it.title })
+    }
+
+    @Test
+    fun sizeLabelCountsComboBoards() {
+        assertEquals("5x", p(2, 21, 21, subboards(5)).sizeLabel())
+        assertEquals("21 x 21", p(2, 21, 21).sizeLabel())
+        assertEquals("9 x 9", p(1, 9, 9).sizeLabel())
+        assertNull(p(5).sizeLabel())
     }
 }

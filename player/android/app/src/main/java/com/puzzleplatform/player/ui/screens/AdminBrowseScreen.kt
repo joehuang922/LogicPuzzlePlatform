@@ -57,6 +57,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.data.model.sizeLabel
 import com.puzzleplatform.player.ui.DIFFICULTY_LABELS
 
 /**
@@ -370,7 +371,7 @@ private fun BrowsePuzzleRow(
                 }
             }
             val diff = DIFFICULTY_LABELS[puzzle.difficulty] ?: puzzle.difficulty
-            val size = puzzle.width?.let { w -> puzzle.height?.let { h -> " · $w x $h" } } ?: ""
+            val size = puzzle.sizeLabel()?.let { " · $it" } ?: ""
             val author = puzzle.author?.let { " · $it" } ?: ""
             Text(
                 "${puzzle.puzzleTypeJpLabel} · $diff$size$author",

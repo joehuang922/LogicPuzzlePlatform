@@ -69,7 +69,7 @@ describe("groupByType", () => {
 describe("sizeLabel", () => {
   it("combo sudoku counts its 9x9 boards", () => {
     const samurai = p(2, 21, 21, { subboards: new Array(5).fill({}) });
-    expect(sizeLabel(samurai)).toBe("5 × 9x9");
+    expect(sizeLabel(samurai)).toBe("5x");
     expect(sizeSortValue(samurai)).toBe(5 * 81);
   });
   it("combo sudoku without subboards falls back to width x height", () => {

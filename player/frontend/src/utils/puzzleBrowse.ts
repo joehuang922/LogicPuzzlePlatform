@@ -59,13 +59,13 @@ export function sizeTag(p: Sized): SizeTag | null {
 
 /**
  * The Size column. Combo sudoku shows how many 9x9 boards it combines
- * ("5 × 9x9"): its bounding box says little about how big it is. Every other
- * type shows its width x height.
+ * ("5x"): its bounding box says little about how big it is. Every other
+ * type shows its width x height. Mirrored by the Android app's sizeLabel.
  */
 export function sizeLabel(p: Sized): string {
   if (p.puzzleType === COMBO_SUDOKU) {
     const boards = arrayLength(p.canonRepr?.subboards);
-    if (boards) return `${boards} × 9x9`;
+    if (boards) return `${boards}x`;
   }
   return p.width && p.height ? `${p.width} x ${p.height}` : "—";
 }

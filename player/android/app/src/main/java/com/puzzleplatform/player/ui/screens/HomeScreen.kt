@@ -62,6 +62,7 @@ import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleType
 import com.puzzleplatform.player.data.model.SizeTag
+import com.puzzleplatform.player.data.model.sizeLabel
 import com.puzzleplatform.player.data.model.sizeTag
 import com.puzzleplatform.player.puzzle.PuzzleThumbnail
 import com.puzzleplatform.player.ui.DIFFICULTY_LABELS
@@ -610,7 +611,7 @@ private fun CollectionPuzzleRow(
         Column(Modifier.weight(1f)) {
             TitleWithSizeTag(puzzle.title ?: "(none)", puzzle.sizeTag(), style = MaterialTheme.typography.bodyMedium)
             val diff = DIFFICULTY_LABELS[puzzle.difficulty] ?: puzzle.difficulty
-            val size = puzzle.width?.let { w -> puzzle.height?.let { h -> " · $w x $h" } } ?: ""
+            val size = puzzle.sizeLabel()?.let { " · $it" } ?: ""
             val type = if (showType) "${puzzle.puzzleTypeJpLabel} · " else ""
             Text(
                 "$type$diff$size",
