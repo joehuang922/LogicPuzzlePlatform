@@ -188,6 +188,7 @@ export default function CanonPreview({
   }
   if (puzzleType === 67 && parsed.hints && parsed.right && parsed.down) {
     return <DiffOneSudokuBoard canon={parsed as unknown as DiffOneSudokuCanon} readonly />;
+  }
   if (puzzleType === 66 && parsed.hints && parsed.right && parsed.down) {
     return <CalcSudokuBoard canon={parsed as unknown as CalcSudokuCanon} readonly />;
   }
