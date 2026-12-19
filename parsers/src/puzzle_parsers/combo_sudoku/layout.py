@@ -27,8 +27,13 @@ from scipy.spatial import cKDTree
 
 from puzzle_parsers.grid_utils import _projection_pitch, estimate_cell_pitch
 
-# Geometry runs at Android upload size; readers get native pixels.
+# Geometry runs at Android upload size. A giant board sent at its original
+# size can have cells too small to trace there, so when no layout is found the
+# search retries on bigger copies, up to native. Readers get native pixels.
 WORK_MAX_SIDE = 2000
+_WORK_GROWTH = 1.5
+# The smallest cell (px) the line masks can trace.
+_MIN_PITCH = 12
 # A room counts as present with at most two junctions missing, none of them
 # more than one of its four inner ones.
 _ROOM_MIN_JUNCTIONS = 14
@@ -67,6 +72,16 @@ class ComboLayout:
 def find_layout(image: NDArray) -> ComboLayout:
     gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     scale = min(1.0, WORK_MAX_SIDE / max(gray.shape[:2]))
+    while True:
+        try:
+            return _layout_at(gray, scale)
+        except LayoutError:
+            if scale >= 1.0:
+                raise
+            scale = min(1.0, scale * _WORK_GROWTH)
+
+
+def _layout_at(gray: NDArray, scale: float) -> ComboLayout:
     work = gray if scale == 1.0 else cv2.resize(
         gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     angle = _skew_angle(work)
@@ -76,16 +91,21 @@ def find_layout(image: NDArray) -> ComboLayout:
                               flags=cv2.INTER_LINEAR, borderValue=255)
     binary = _binary(work)
 
-    best = None
-    for pitch in _pitch_candidates(work, binary):
-        found = _lattice_at(binary, pitch)
-        if found and (best is None or len(found[2]) > len(best[2])):
-            best = found
-    if best is None or not best[2]:
+    # The lattice with the most rooms that split into whole boards: a wrong
+    # pitch can trace more rooms, but not ones that make up boards.
+    traced = False
+    covers: list[list[Room]] = []
+    for tier in _pitch_candidates(work, binary):
+        lattices = [f for f in (_lattice_at(binary, p) for p in tier) if f and f[2]]
+        traced = traced or bool(lattices)
+        for pitch, grid, rooms, phase in sorted(lattices, key=lambda f: -len(f[2])):
+            covers = _min_covers(rooms)
+            if covers:
+                break
+        if covers:
+            break
+    if not traced:
         raise LayoutError("No combo-sudoku grid found on the page.")
-    pitch, grid, rooms, phase = best
-
-    covers = _min_covers(rooms)
     if not covers:
         raise LayoutError(
             "The grid does not split into whole 9x9 sudoku boards; "
@@ -145,16 +165,28 @@ def _skew_angle(gray: NDArray) -> float:
     return float(max(np.arange(coarse - 0.5, coarse + 0.51, 0.1), key=sharpness))
 
 
-def _pitch_candidates(gray: NDArray, binary: NDArray) -> list[float]:
+def _pitch_candidates(gray: NDArray, binary: NDArray) -> list[list[float]]:
+    """Pitches to trace, in tiers: the next tier only when none before it
+    yields a lattice that splits into boards."""
     # The shared estimate needs both axes to agree, which a keystoned photo
     # breaks; each axis's own pitch is tried too and the lattice decides.
+    # Those look for at most 64 cells across the page, and a giant board that
+    # doesn't fill the frame has more: they then read two or three cells as
+    # one, so a half and a third of each are the fallback tier.
     ink = (binary > 0).astype(np.float32)
-    out: list[float] = []
-    for p in (estimate_cell_pitch(gray), _projection_pitch(ink.sum(axis=1)),
-              _projection_pitch(ink.sum(axis=0))):
-        if p and all(abs(p - o) > 0.1 * o for o in out):
-            out.append(float(p))
-    return out
+    found = [float(p) for p in (estimate_cell_pitch(gray), _projection_pitch(ink.sum(axis=1)),
+                                _projection_pitch(ink.sum(axis=0))) if p]
+    fallback = [p / d for d in (2, 3) for p in found if p / d >= _MIN_PITCH]
+    seen: list[float] = []
+    tiers: list[list[float]] = []
+    for tier in (found, fallback):
+        kept = []
+        for p in tier:
+            if all(abs(p - o) > 0.1 * o for o in seen):
+                seen.append(p)
+                kept.append(p)
+        tiers.append(kept)
+    return tiers
 
 
 def _line_masks(binary: NDArray, pitch: float) -> tuple[NDArray, NDArray]:

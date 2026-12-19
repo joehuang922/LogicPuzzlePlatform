@@ -101,6 +101,17 @@ def test_layout_survives_a_hand_held_photo(request, samples, name, distort):
     assert _boards(distort(_android(samples[name]))) == sorted(LAYOUTS[name])
 
 
+def test_giant_board_sent_at_original_size(samples):
+    # An Android "Original size" upload of a 61-cell-tall board filling half the
+    # frame: cells too small to trace at 2000px, and more than the shared pitch
+    # estimates look for across the page.
+    img = samples["board_11.jpg"]
+    h, w = img.shape[:2]
+    page = np.full((2 * h, 2 * w, 3), 255, np.uint8)
+    page[h // 2:h // 2 + h, w // 2:w // 2 + w] = img
+    assert _boards(page) == sorted(LAYOUTS["board_11.jpg"])
+
+
 def test_blank_page_is_a_clear_error():
     with pytest.raises(LayoutError):
         find_layout(np.full((800, 600, 3), 255, np.uint8))
