@@ -9,14 +9,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.puzzle.DoubleLRingRules
 import com.puzzleplatform.player.puzzle.LRingEngine
 import com.puzzleplatform.player.puzzle.LRingRules
 import com.puzzleplatform.player.puzzle.MasyuEngine
+import com.puzzleplatform.player.ui.theme.drawPlayerLine
 import com.puzzleplatform.player.ui.theme.themed
 
 private val GRID_BG: Color get() = themed(Color.White)
@@ -39,6 +40,12 @@ private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
  * With [perfect] (Perfect L-Ring, type 42) and [liveValidate], an unarrowed turn whose
  * decided arms differ by exactly one ([LRingRules.cornerState] BAD) gets a red dot.
  *
+ * With [double] (Double L-Ring, type 68) the lines form two loops that may cross: a
+ * crossing (a cell with all four segments) is drawn as an overpass, the vertical line
+ * breaking under the horizontal one. With [liveValidate] a cell with three segments gets
+ * a red dot, and a closed loop that crosses itself, or every loop once all lines are
+ * closed and there are more than two, is drawn red ([DoubleLRingRules.errors]).
+ *
  * The Admin review editor passes [onTapCell] to select a cell and [selectedCell]
  * ("col,row") to highlight it.
  */
@@ -52,6 +59,7 @@ fun LRingBoard(
     onTapCell: (col: Int, row: Int) -> Unit = { _, _ -> },
     selectedCell: String? = null,
     perfect: Boolean = false,
+    double: Boolean = false,
 ) {
     // Keyed on the canon too: the Admin review editor changes it under a stable id.
     val cells = remember(puzzle.id, puzzle.canonRepr) { LRingEngine.parseCells(puzzle) }
@@ -100,19 +108,36 @@ fun LRingBoard(
         }
 
         val segWidth = cell * 0.1f
-        for (r in 0 until rows) {
-            for (c in 0 until cols - 1) {
-                if (values[MasyuEngine.hKey(r, c)] != 1) continue
-                val y = (r + 0.5f) * cell
-                drawLine(SEGMENT, Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), segWidth, cap = StrokeCap.Round)
-            }
-        }
+        val doubleErrors = if (double && edges != null) DoubleLRingRules.errors(cells, edges) else null
+        fun segColor(key: String) = if (doubleErrors?.badSegments?.contains(key) == true) ERROR_COLOR else SEGMENT
+        // Vertical segments first, so a crossing's horizontal line passes over them.
         for (r in 0 until rows - 1) {
             for (c in 0 until cols) {
-                if (values[MasyuEngine.vKey(r, c)] != 1) continue
+                val key = MasyuEngine.vKey(r, c)
+                if (values[key] != 1) continue
                 val x = (c + 0.5f) * cell
-                drawLine(SEGMENT, Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), segWidth, cap = StrokeCap.Round)
+                drawPlayerLine(segColor(key), Offset(x, (r + 0.5f) * cell), Offset(x, (r + 1.5f) * cell), segWidth)
             }
+        }
+        // Double L-Ring overpass: paper over the vertical line around each crossing.
+        if (double) {
+            val all = MasyuEngine.edges(cells, values)
+            for (r in 1 until rows - 1) for (c in 1 until cols - 1) {
+                if (!DoubleLRingRules.isCrossing(all, r, c)) continue
+                val y = (r + 0.5f) * cell
+                drawLine(GRID_BG, Offset((c + 0.2f) * cell, y), Offset((c + 0.8f) * cell, y), cell * 0.36f)
+            }
+        }
+        for (r in 0 until rows) {
+            for (c in 0 until cols - 1) {
+                val key = MasyuEngine.hKey(r, c)
+                if (values[key] != 1) continue
+                val y = (r + 0.5f) * cell
+                drawPlayerLine(segColor(key), Offset((c + 0.5f) * cell, y), Offset((c + 1.5f) * cell, y), segWidth)
+            }
+        }
+        doubleErrors?.badCells?.forEach { (r, c) ->
+            drawCircle(ERROR_COLOR, radius = cell * 0.17f, center = Offset((c + 0.5f) * cell, (r + 0.5f) * cell))
         }
 
         // Perfect L-Ring: unarrowed turns whose arms differ by exactly one.

@@ -42,6 +42,7 @@ import SinkaminoEditor from "./SinkaminoEditor";
 import BalanceLinkEditor from "./BalanceLinkEditor";
 import LRingEditor from "./LRingEditor";
 import PerfectLRingEditor from "./PerfectLRingEditor";
+import DoubleLRingEditor from "./DoubleLRingEditor";
 import MannequinGate2Editor from "./MannequinGate2Editor";
 import HashiEditor from "./HashiEditor";
 import SkeletonPuzzleEditor from "./SkeletonPuzzleEditor";
@@ -76,7 +77,7 @@ export const EDITOR_TYPE_NAMES = [
   "fillomino", "lits", "choco-banana", "number-link", "akari", "hell-golf",
   "tentaishow", "heyawake", "shikaku", "norinori", "nurikabe", "ripple-effect",
   "hitori", "picto-link", "kuralin", "unequal-sudoku", "corner-chain", "sinkamino", "balance-link", "l-ring", "hashi", "skeleton-puzzle",
-  "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "mannequin-gate-2",
+  "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "double-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
   "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku",
@@ -135,6 +136,7 @@ function CanonEditor({
     case "balance-link": return <BalanceLinkEditor initialJson={canonRepr} onChange={onChange} />;
     case "l-ring": return <LRingEditor initialJson={canonRepr} onChange={onChange} />;
     case "perfect-l-ring": return <PerfectLRingEditor initialJson={canonRepr} onChange={onChange} />;
+    case "double-l-ring": return <DoubleLRingEditor initialJson={canonRepr} onChange={onChange} />;
     case "mannequin-gate-2": return <MannequinGate2Editor initialJson={canonRepr} onChange={onChange} />;
     case "hashi": return <HashiEditor initialJson={canonRepr} onChange={onChange} />;
     case "skeleton-puzzle": return <SkeletonPuzzleEditor initialJson={canonRepr} onChange={onChange} />;

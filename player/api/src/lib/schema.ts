@@ -37,6 +37,7 @@ import sinkaminoSchema from "../../../../schemas/canon/sinkamino.json";
 import balanceLinkSchema from "../../../../schemas/canon/balance-link.json";
 import lRingSchema from "../../../../schemas/canon/l-ring.json";
 import perfectLRingSchema from "../../../../schemas/canon/perfect-l-ring.json";
+import doubleLRingSchema from "../../../../schemas/canon/double-l-ring.json";
 import mannequinGate2Schema from "../../../../schemas/canon/mannequin-gate-2.json";
 import hashiSchema from "../../../../schemas/canon/hashi.json";
 import skeletonPuzzleSchema from "../../../../schemas/canon/skeleton-puzzle.json";
@@ -138,6 +139,7 @@ const validators: Record<number, ValidateFunction> = {
   65: ajv.compile(framedSudokuSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
+  68: ajv.compile(doubleLRingSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {

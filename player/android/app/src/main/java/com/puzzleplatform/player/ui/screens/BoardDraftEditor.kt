@@ -12,6 +12,7 @@ import com.puzzleplatform.player.puzzle.NonogramRepair
 import com.puzzleplatform.player.puzzle.CornerChainAuthoring
 import com.puzzleplatform.player.puzzle.FillominoAuthoring
 import com.puzzleplatform.player.puzzle.PerfectLRingAuthoring
+import com.puzzleplatform.player.puzzle.DoubleLRingAuthoring
 import com.puzzleplatform.player.puzzle.HitoriAuthoring
 import com.puzzleplatform.player.puzzle.LitsAuthoring
 import com.puzzleplatform.player.puzzle.NorinoriAuthoring
@@ -375,6 +376,13 @@ fun BoardDraftEditor(
             onChange = { t -> onChange { it.copy(perfectLRing = t(it.perfectLRing)) } },
             authoring = PerfectLRingAuthoring,
         )
+        AuthoringType.DOUBLE_L_RING -> LRingEditor(
+            draft = board.doubleLRing,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(doubleLRing = t(it.doubleLRing)) } },
+            authoring = DoubleLRingAuthoring,
+        )
         AuthoringType.HASHI -> HashiEditor(
             draft = board.hashi,
             selectedCell = selectedCell,
@@ -626,6 +634,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.BALANCE_LINK -> BalanceLinkMiniBoard(draft = board.balanceLink, hasProblems = hasProblems, size = size)
         AuthoringType.L_RING -> LRingMiniBoard(draft = board.lRing, hasProblems = hasProblems, size = size)
         AuthoringType.PERFECT_L_RING -> LRingMiniBoard(draft = board.perfectLRing, hasProblems = hasProblems, size = size)
+        AuthoringType.DOUBLE_L_RING -> LRingMiniBoard(draft = board.doubleLRing, hasProblems = hasProblems, size = size)
         AuthoringType.HASHI -> HashiMiniBoard(draft = board.hashi, hasProblems = hasProblems, size = size)
         AuthoringType.SKELETON_PUZZLE -> SkeletonPuzzleMiniBoard(draft = board.skeletonPuzzle, hasProblems = hasProblems, size = size)
         AuthoringType.PENCILS -> PencilsMiniBoard(draft = board.pencils, hasProblems = hasProblems, size = size)

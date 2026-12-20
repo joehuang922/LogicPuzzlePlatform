@@ -164,6 +164,7 @@ enum class AuthoringType(
     DOT_PLATE("Dot Plate", "点プレート", DotPlateAuthoring.PUZZLE_TYPE, incubating = true),
     STARING_ARROWS_2("Staring Arrows 2", "見つめあう矢印2", StaringArrows2Authoring.PUZZLE_TYPE, incubating = true),
     FAKE_ARROW("Fake Arrow", "フェイクアロー", FakeArrowAuthoring.PUZZLE_TYPE, incubating = true),
+    DOUBLE_L_RING("Double L-Ring", "だぶるえるりんぐ", DoubleLRingAuthoring.PUZZLE_TYPE, incubating = true),
     ;
 
     companion object {

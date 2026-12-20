@@ -48,6 +48,7 @@ from puzzle_parsers.calc_sudoku.models import CalcSudokuBoard
 from puzzle_parsers.diagonal_sudoku.models import DiagonalSudokuBoard
 from puzzle_parsers.diff_one_sudoku.models import DiffOneSudokuBoard
 from puzzle_parsers.perfect_l_ring.models import PerfectLRingBoard
+from puzzle_parsers.double_l_ring.models import DoubleLRingBoard
 from puzzle_parsers.mannequin_gate_2.models import MannequinGate2Board
 from puzzle_parsers.hashi.models import HashiBoard
 from puzzle_parsers.skeleton_puzzle.models import SkeletonPuzzleBoard
@@ -103,6 +104,7 @@ MODELS = {
     "diagonal-sudoku": DiagonalSudokuBoard,
     "diff-1-sudoku": DiffOneSudokuBoard,
     "perfect-l-ring": PerfectLRingBoard,
+    "double-l-ring": DoubleLRingBoard,
     "mannequin-gate-2": MannequinGate2Board,
     "hashi": HashiBoard,
     "skeleton-puzzle": SkeletonPuzzleBoard,

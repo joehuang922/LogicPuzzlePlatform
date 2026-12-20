@@ -569,6 +569,10 @@ export interface LRingAnswer {
 export type PerfectLRingCanon = LRingCanon;
 export type PerfectLRingAnswer = LRingAnswer;
 
+/** Double L-Ring (type 68): L-Ring's question and answer; a crossing cell has all four segments. */
+export type DoubleLRingCanon = LRingCanon;
+export type DoubleLRingAnswer = LRingAnswer;
+
 export interface MannequinGate2Canon {
   rows: number;
   cols: number;

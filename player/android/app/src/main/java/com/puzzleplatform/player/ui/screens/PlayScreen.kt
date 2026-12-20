@@ -568,6 +568,14 @@ fun PlayScreen(
                                     onSetEdge = vm::setUserValue,
                                     perfect = true,
                                 )
+                                // Two L-Ring loops that may cross; bad cells and loops turn red with Errors on.
+                                68 -> LRingBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    liveValidate = state.liveValidate,
+                                    onSetEdge = vm::setUserValue,
+                                    double = true,
+                                )
                                 // Drag island to island to cycle a bridge; over-full islands turn red with Errors on.
                                 34 -> HashiBoard(
                                     puzzle = puzzle,

@@ -53,6 +53,7 @@ data class BoardDraft(
     val balanceLink: ClueGridDraft = ClueGridDraft(),
     val lRing: ClueGridDraft = ClueGridDraft(),
     val perfectLRing: ClueGridDraft = ClueGridDraft(),
+    val doubleLRing: ClueGridDraft = ClueGridDraft(),
     val mannequinGate2: MannequinGate2Rules.Board = MannequinGate2Rules.Board(0, 0, emptyList()),
     val hashi: ClueGridDraft = ClueGridDraft(),
     val skeletonPuzzle: SkeletonRules.Board = SkeletonRules.Board(),
@@ -130,6 +131,7 @@ data class BoardDraft(
         AuthoringType.BALANCE_LINK -> BalanceLinkAuthoring.problems(balanceLink)
         AuthoringType.L_RING -> LRingAuthoring.problems(lRing)
         AuthoringType.PERFECT_L_RING -> PerfectLRingAuthoring.problems(perfectLRing)
+        AuthoringType.DOUBLE_L_RING -> DoubleLRingAuthoring.problems(doubleLRing)
         AuthoringType.MANNEQUIN_GATE_2 -> MannequinGate2Authoring.problems(mannequinGate2)
         AuthoringType.HASHI -> HashiAuthoring.problems(hashi)
         AuthoringType.SKELETON_PUZZLE -> SkeletonPuzzleAuthoring.problems(skeletonPuzzle)
@@ -316,6 +318,8 @@ data class BoardDraft(
             CanonBoard(LRingAuthoring.canonFromDraft(lRing), lRing.cols, lRing.rows)
         AuthoringType.PERFECT_L_RING ->
             CanonBoard(PerfectLRingAuthoring.canonFromDraft(perfectLRing), perfectLRing.cols, perfectLRing.rows)
+        AuthoringType.DOUBLE_L_RING ->
+            CanonBoard(DoubleLRingAuthoring.canonFromDraft(doubleLRing), doubleLRing.cols, doubleLRing.rows)
         AuthoringType.MANNEQUIN_GATE_2 ->
             CanonBoard(MannequinGate2Authoring.canonFromDraft(mannequinGate2), mannequinGate2.cols, mannequinGate2.rows)
         AuthoringType.HASHI ->
@@ -429,6 +433,7 @@ data class BoardDraft(
             AuthoringType.BALANCE_LINK -> BoardDraft(balanceLink = BalanceLinkAuthoring.draftFromCanon(canon))
             AuthoringType.L_RING -> BoardDraft(lRing = LRingAuthoring.draftFromCanon(canon))
             AuthoringType.PERFECT_L_RING -> BoardDraft(perfectLRing = PerfectLRingAuthoring.draftFromCanon(canon))
+            AuthoringType.DOUBLE_L_RING -> BoardDraft(doubleLRing = DoubleLRingAuthoring.draftFromCanon(canon))
             AuthoringType.MANNEQUIN_GATE_2 -> BoardDraft(mannequinGate2 = MannequinGate2Authoring.draftFromCanon(canon))
             AuthoringType.HASHI -> BoardDraft(hashi = HashiAuthoring.draftFromCanon(canon))
             AuthoringType.SKELETON_PUZZLE -> BoardDraft(skeletonPuzzle = SkeletonPuzzleAuthoring.draftFromCanon(canon))

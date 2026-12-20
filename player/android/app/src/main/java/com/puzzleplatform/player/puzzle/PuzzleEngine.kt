@@ -72,6 +72,7 @@ object PuzzleEngines {
         BalanceLinkEngine,
         LRingEngine,
         PerfectLRingEngine,
+        DoubleLRingEngine,
         MannequinGate2Engine,
         HashiEngine,
         SkeletonPuzzleEngine,

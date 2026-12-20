@@ -30,7 +30,7 @@ import com.puzzleplatform.player.ui.board.drawLRingArrow
  * (tap a cell to select it), any warnings, and chips for the selected cell — empty or an
  * arrow up / right / down / left; or delete its row/column (a parser's phantom line). Add
  * row/column append an empty line for one the parser missed. Every edit goes straight to
- * [onChange]; [selectedCell] is "col,row". Perfect L-Ring passes its own [authoring].
+ * [onChange]; [selectedCell] is "col,row". Perfect and Double L-Ring pass their own [authoring].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

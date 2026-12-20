@@ -7,8 +7,8 @@ package com.puzzleplatform.player.puzzle
  *
  * No format rules (any grid of 0-4 is a valid canon), so [problems] are overridable
  * misread warnings: an unknown code, or an arrow pointing straight off the board (its
- * arm can't exist). L-Ring (type 33) and Perfect L-Ring (type 42) share the question, so
- * they share this; the review screen takes either.
+ * arm can't exist). L-Ring (type 33), Perfect L-Ring (type 42) and Double L-Ring (type 68)
+ * share the question, so they share this; the review screen takes either.
  */
 open class LRingFamilyAuthoring(puzzleType: Int, typeName: String, jpLabel: String) :
     ClueGridAuthoring(puzzleType, typeName, jpLabel) {
@@ -44,4 +44,9 @@ object LRingAuthoring : LRingFamilyAuthoring(33, "l-ring", "えるりんぐ") {
 /** Perfect L-Ring (type 42): L-Ring's question, so L-Ring's authoring. */
 object PerfectLRingAuthoring : LRingFamilyAuthoring(42, "perfect-l-ring", "完全えるりんぐ") {
     const val PUZZLE_TYPE = 42
+}
+
+/** Double L-Ring (type 68): L-Ring's question, so L-Ring's authoring. */
+object DoubleLRingAuthoring : LRingFamilyAuthoring(68, "double-l-ring", "だぶるえるりんぐ") {
+    const val PUZZLE_TYPE = 68
 }

@@ -216,6 +216,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 42:
         from puzzle_parsers.perfect_l_ring.parser import PerfectLRingParser
         return PerfectLRingParser()
+    if puzzle_type == 68:
+        from puzzle_parsers.double_l_ring.parser import DoubleLRingParser
+        return DoubleLRingParser()
     if puzzle_type == 43:
         from puzzle_parsers.mannequin_gate_2.parser import MannequinGate2Parser
         return MannequinGate2Parser()
