@@ -15,6 +15,8 @@ dependencies = [
     "scipy>=1.10",
     "jsonschema>=4.20",
     "python-dotenv>=1.0",
+    # SAT solver for diagnose (pointing at the misread clue of an unsolvable board).
+    "python-sat>=1.8.dev19",
 ]
 
 [project.optional-dependencies]

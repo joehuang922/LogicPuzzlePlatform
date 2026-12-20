@@ -990,6 +990,7 @@ private fun ReviewScreen(
                 onSelectCell = onSelectCell,
                 onChange = onEditBoard,
                 nonogramMarks = nonogramCheckMarks(item.nonogramCheck),
+                markedCells = item.diagnosis.markedCells(),
             )
 
             item.error?.let {
@@ -1001,6 +1002,13 @@ private fun ReviewScreen(
             // The server rejected the board (no / multiple / unproven solution): copy it
             // so the misread can be found offline. Not exported anywhere else.
             if (item.status == ItemStatus.CREATE_FAILED) {
+                // After a "no solution" rejection: which clue the parser thinks was misread.
+                DiagnosisPanel(
+                    type = type,
+                    state = item.diagnosis,
+                    onSelectCell = onSelectCell,
+                    onEditBoard = onEditBoard,
+                )
                 CopyBoardJsonButton(type = type, board = item.board)
             }
             // The solver only timed out (it couldn't prove or disprove uniqueness):

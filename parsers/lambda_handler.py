@@ -390,6 +390,25 @@ def _puzzle_header(body: dict) -> dict:
     }
 
 
+def _diagnose(body: dict) -> dict:
+    """Suspect clues of a board the solver gate found unsolvable.
+
+    Body: ``puzzleType`` and ``canon`` (the canon the gate rejected). Returns
+    ``{"diagnosis": {"suspects": [...], "conflict": [...]}}``, or
+    ``{"diagnosis": null}`` for a type with no encoder; see ``puzzle_parsers.diagnose``.
+    """
+    from puzzle_parsers.diagnose import diagnose
+
+    puzzle_type = body.get("puzzleType")
+    canon = body.get("canon")
+    if not isinstance(puzzle_type, int) or not isinstance(canon, dict):
+        return {"statusCode": 400, "headers": HEADERS, "body": json.dumps({"error": "puzzleType and canon are required"})}
+    result = diagnose(puzzle_type, canon)
+    if result is not None:
+        print(f"  [diagnose] type={puzzle_type} suspects={len(result['suspects'])} conflict={len(result['conflict'])}")
+    return {"statusCode": 200, "headers": HEADERS, "body": json.dumps({"diagnosis": result})}
+
+
 def handler(event, context):
     print(f"=== Handler invoked: method={event.get('requestContext', {}).get('http', {}).get('method', event.get('httpMethod', '?'))} ===")
 
@@ -417,6 +436,8 @@ def handler(event, context):
             return _nonogram_strip(body)
         if body.get("mode") == "puzzleHeader":
             return _puzzle_header(body)
+        if body.get("mode") == "diagnose":
+            return _diagnose(body)
         image_b64 = body.get("image")
         puzzle_type = body.get("puzzleType")
 

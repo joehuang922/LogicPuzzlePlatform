@@ -13,6 +13,8 @@ import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CreateCollectionRequest
 import com.puzzleplatform.player.data.model.CreatePuzzleRequest
 import com.puzzleplatform.player.data.model.DEFAULT_COLLECTION_ID
+import com.puzzleplatform.player.data.model.DiagnoseRequest
+import com.puzzleplatform.player.data.model.Diagnosis
 import com.puzzleplatform.player.data.model.ParseImageRequest
 import com.puzzleplatform.player.data.model.ParseImageResponse
 import com.puzzleplatform.player.data.model.Publisher
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import retrofit2.HttpException
 
@@ -279,10 +282,25 @@ class AdminRepository(
         )
     }
 
+    /**
+     * Ask the parser which clues of [canon], a board the solver gate proved unsolvable,
+     * were misread. Null when the parser can't diagnose [puzzleType].
+     */
+    suspend fun diagnose(puzzleType: Int, canon: JsonObject): Diagnosis? {
+        check(parserConfigured) { "No parser URL configured" }
+        return parserApi.diagnose(
+            url = BuildConfig.PARSER_URL,
+            body = DiagnoseRequest(mode = "diagnose", puzzleType = puzzleType, canon = canon),
+        ).diagnosis
+    }
+
     /** A failed call's message plus the API's machine-readable `code`, if it sent one. */
     data class ServerError(val message: String, val code: String?) {
         /** The gate rejected the board only because the solver timed out; overridable. */
         val isGateTimeout: Boolean get() = code == GATE_UNKNOWN_CODE
+
+        /** The gate proved the board has no solution: some clue was misread. */
+        val isGateNone: Boolean get() = code == GATE_NONE_CODE
     }
 
     /**
@@ -310,5 +328,8 @@ class AdminRepository(
     companion object {
         /** API error code for a create the solver gate timed out on. */
         const val GATE_UNKNOWN_CODE = "gate_unknown"
+
+        /** API error code for a create the solver gate proved unsolvable. */
+        const val GATE_NONE_CODE = "gate_none"
     }
 }

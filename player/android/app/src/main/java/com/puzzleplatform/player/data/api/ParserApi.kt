@@ -1,5 +1,7 @@
 package com.puzzleplatform.player.data.api
 
+import com.puzzleplatform.player.data.model.DiagnoseRequest
+import com.puzzleplatform.player.data.model.DiagnoseResponse
 import com.puzzleplatform.player.data.model.ParseImageRequest
 import com.puzzleplatform.player.data.model.ParseImageResponse
 import retrofit2.http.Body
@@ -21,4 +23,11 @@ interface ParserApi {
         @Url url: String,
         @Body body: ParseImageRequest,
     ): ParseImageResponse
+
+    /** Which clues of a board the solver gate rejected as unsolvable were misread. */
+    @POST
+    suspend fun diagnose(
+        @Url url: String,
+        @Body body: DiagnoseRequest,
+    ): DiagnoseResponse
 }

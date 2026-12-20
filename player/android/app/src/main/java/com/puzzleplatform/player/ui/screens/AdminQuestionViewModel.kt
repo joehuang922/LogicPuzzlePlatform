@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One tile in the batch: an image and everything derived from it. The parsed grid
@@ -53,6 +54,9 @@ data class BatchItem(
     // Nonogram: the parse self-check (misread clues found and fixed by line logic, see
     // [NonogramRepair]). Fixes it found are already applied to [board].
     val nonogramCheck: NonogramRepair.Check? = null,
+    // After the gate proved the board unsolvable: the parser's suspects for the misread
+    // clue (see [DiagnosisState]). Dropped by any edit.
+    val diagnosis: DiagnosisState? = null,
 )
 
 /** What the type's misread check finds wrong with this tile's grid (see [BoardDraft.problems]). */
@@ -252,6 +256,8 @@ class AdminQuestionViewModel(
     private fun cancelChecks() {
         checkJobs.values.forEach { it.cancel() }
         checkJobs.clear()
+        diagnoseJobs.values.forEach { it.cancel() }
+        diagnoseJobs.clear()
     }
 
     /**
@@ -329,7 +335,35 @@ class AdminQuestionViewModel(
                 status = BatchRules.afterEdit(it.status),
                 error = if (it.status == ItemStatus.CREATE_FAILED) null else it.error,
                 allowUnverified = false,
+                diagnosis = null,
             )
+        }
+    }
+
+    // --- Misread-clue diagnosis (after a "no solution" rejection) ---
+
+    private val diagnoseJobs = mutableMapOf<String, Job>()
+
+    /**
+     * Ask the parser which clue of tile [id]'s rejected [canon] was misread. Its answer is
+     * dropped if the board was edited (or re-sent) meanwhile.
+     */
+    private fun startDiagnosis(id: String, type: AuthoringType, canon: JsonObject, board: BoardDraft) {
+        if (!repo.parserConfigured) return
+        diagnoseJobs.remove(id)?.cancel()
+        updateItem(id) { it.copy(diagnosis = DiagnosisState.Running) }
+        diagnoseJobs[id] = viewModelScope.launch {
+            val result: DiagnosisState? = try {
+                repo.diagnose(type.puzzleType, canon)?.let { DiagnosisState.Done(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagnosisState.Failed(repo.serverMessage(e))
+            }
+            updateItem(id) {
+                if (it.board != board || it.status != ItemStatus.CREATE_FAILED) it else it.copy(diagnosis = result)
+            }
+            diagnoseJobs.remove(id)
         }
     }
 
@@ -417,10 +451,15 @@ class AdminQuestionViewModel(
      * format problems is refused here without a request, whatever path got it here.
      */
     private suspend fun createItem(s: AdminQuestionUiState, item: BatchItem, allowUnverified: Boolean) {
-        updateItem(item.id) { it.copy(status = ItemStatus.CREATING, error = null, gateTimedOut = false) }
+        diagnoseJobs.remove(item.id)?.cancel()
+        updateItem(item.id) {
+            it.copy(status = ItemStatus.CREATING, error = null, gateTimedOut = false, diagnosis = null)
+        }
+        var sent: JsonObject? = null
         try {
             item.formatProblems(s.type).firstOrNull()?.let { error("Fix the grid first: $it") }
             val (canon, width, height) = item.board.toCanon(s.type)
+            sent = canon
             val id = repo.createPuzzle(
                 CreatePuzzleRequest(
                     puzzleType = s.type.puzzleType,
@@ -447,6 +486,7 @@ class AdminQuestionViewModel(
                     gateTimedOut = err.isGateTimeout,
                 )
             }
+            if (err.isGateNone && sent != null) startDiagnosis(item.id, s.type, sent, item.board)
         }
     }
 

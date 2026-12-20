@@ -31,7 +31,7 @@ function runGate(
   const result = gate(puzzleType, canon);
   if (!result) return { status: null, solution: null };
   if (result.verdict === "none") {
-    throw new Error("Puzzle has no solution and cannot be registered");
+    throw new GateNoneError();
   }
   if (result.verdict === "multiple") {
     throw new Error("Puzzle has multiple solutions and cannot be registered");
@@ -52,9 +52,21 @@ class GateUnknownError extends Error {
   }
 }
 
+// Error code on the 400 for a "none" verdict (the gate proved the board unsolvable), so
+// clients can ask the parser's diagnose mode which clue was misread.
+const GATE_NONE_CODE = "gate_none";
+
+class GateNoneError extends Error {
+  constructor() {
+    super("Puzzle has no solution and cannot be registered");
+  }
+}
+
 function gateErrorResponse(err: unknown): APIGatewayProxyResult {
   const message = err instanceof Error ? err.message : "Invalid canonRepr";
-  return response(400, err instanceof GateUnknownError ? { error: message, code: GATE_UNKNOWN_CODE } : { error: message });
+  const code =
+    err instanceof GateUnknownError ? GATE_UNKNOWN_CODE : err instanceof GateNoneError ? GATE_NONE_CODE : undefined;
+  return response(400, code ? { error: message, code } : { error: message });
 }
 
 function toCamelCase(str: string): string {

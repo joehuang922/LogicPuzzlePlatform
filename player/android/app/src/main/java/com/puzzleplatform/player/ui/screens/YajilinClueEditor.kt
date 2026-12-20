@@ -36,6 +36,8 @@ import com.puzzleplatform.player.ui.board.YajilinBoard
 fun YajilinClueEditor(
     draft: YajilinDraft,
     selectedCell: String?,
+    // Suspected misreads to outline ("col,row").
+    markedCells: Set<String> = emptySet(),
     onSelectCell: (String?) -> Unit,
     onChange: ((YajilinDraft) -> YajilinDraft) -> Unit,
 ) {
@@ -65,6 +67,7 @@ fun YajilinClueEditor(
                 },
                 onApplyChanges = {},
                 selectedCell = selectedCell?.takeIf { inGrid },
+                markedCells = markedCells,
             )
         }
 

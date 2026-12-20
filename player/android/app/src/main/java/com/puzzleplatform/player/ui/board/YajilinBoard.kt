@@ -29,6 +29,8 @@ private val MARK_COLOR: Color get() = themed(Color(0xFF999999))
 private val LOOP_COLOR: Color get() = themed(Color(0xFF888888))
 private val CLUE_TEXT: Color get() = themed(Color(0xFF222222))
 private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
+// Admin review: a suspected misread. Errors stay red under every theme.
+private val SUSPECT = Color(0xFFD32F2F)
 
 /**
  * Compose Canvas renderer for Yajilin (puzzle type 13), the analog of
@@ -44,7 +46,7 @@ private val SELECT_FILL: Color get() = themed(Color(0xFFE0E8FF))
  * Two fingers pan/zoom via [ZoomableBoard].
  *
  * The Admin review editor passes [selectedCell] ("col,row") to highlight the cell its
- * [onTapCell] selected.
+ * [onTapCell] selected, and [markedCells] ("col,row") to outline suspected misreads.
  */
 @Composable
 fun YajilinBoard(
@@ -54,6 +56,7 @@ fun YajilinBoard(
     onApplyChanges: (Map<String, Int>) -> Unit,
     modifier: Modifier = Modifier,
     selectedCell: String? = null,
+    markedCells: Set<String> = emptySet(),
 ) {
     // Keyed on the canon too: the Admin review editor changes it under a stable id.
     val cells = remember(puzzle.id, puzzle.canonRepr) { YajilinEngine.parseCells(puzzle) }
@@ -67,6 +70,7 @@ fun YajilinBoard(
     val onTap = rememberUpdatedState(onTapCell)
     val onApply = rememberUpdatedState(onApplyChanges)
     val selectedState = rememberUpdatedState(selectedCell)
+    val markedState = rememberUpdatedState(markedCells)
     val drag = remember(puzzle.id) {
         LoopStroke { from, to, key, current ->
             val g = YajilinEngine.grids(rows, cols, current)
@@ -156,6 +160,18 @@ fun YajilinBoard(
         }
 
         drawRect(BORDER, topLeft = Offset(0f, 0f), size = Size(boardW, boardH), style = Stroke(width = 2.dp.toPx()))
+
+        // Suspected misreads, outlined over everything.
+        val markW = 2.dp.toPx()
+        for (key in markedState.value) {
+            val (c, r) = key.split(",").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 } ?: continue
+            drawRect(
+                SUSPECT,
+                topLeft = Offset(c * cell + markW / 2, r * cell + markW / 2),
+                size = Size(cell - markW, cell - markW),
+                style = Stroke(width = markW),
+            )
+        }
     }
 }
 

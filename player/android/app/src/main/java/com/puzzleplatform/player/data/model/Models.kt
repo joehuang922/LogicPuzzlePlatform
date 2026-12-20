@@ -234,6 +234,35 @@ data class ParseImageResponse(val canon: JsonObject, val metadata: ParsedMetadat
  * Best-effort title / author / difficulty (1..5) the parser read from around the
  * board; any may be null.
  */
+/**
+ * POST <PARSER_URL> body asking which clues of a board the solver gate proved unsolvable
+ * were misread (parsers/src/puzzle_parsers/diagnose). [mode] is always "diagnose".
+ */
+@Serializable
+data class DiagnoseRequest(val mode: String, val puzzleType: Int, val canon: JsonObject)
+
+/** [diagnosis] is null for a puzzle type the parser can't diagnose. */
+@Serializable
+data class DiagnoseResponse(val diagnosis: Diagnosis? = null)
+
+/**
+ * [suspects]: clues that, if misread alone, explain the rejection, each with the values
+ * that would fit there instead (type-specific JSON, closest to the read first).
+ * [conflict]: a small set of clues that can't all hold; the misreads are among them.
+ * Both 0-based (row, col).
+ */
+@Serializable
+data class Diagnosis(
+    val suspects: List<DiagnosisSuspect> = emptyList(),
+    val conflict: List<DiagnosisCell> = emptyList(),
+)
+
+@Serializable
+data class DiagnosisSuspect(val row: Int, val col: Int, val fits: List<JsonObject> = emptyList())
+
+@Serializable
+data class DiagnosisCell(val row: Int, val col: Int)
+
 @Serializable
 data class ParsedMetadata(val title: String? = null, val author: String? = null, val difficulty: Int? = null)
 

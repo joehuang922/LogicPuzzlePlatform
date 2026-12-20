@@ -114,6 +114,8 @@ fun BoardDraftEditor(
     onChange: ((BoardDraft) -> BoardDraft) -> Unit,
     // Nonogram: lines to tint (see nonogramCheckMarks).
     nonogramMarks: Map<NonogramRepair.LineId, Color> = emptyMap(),
+    // Cells to outline as suspected misreads ("col,row"; see DiagnosisState.markedCells).
+    markedCells: Set<String> = emptySet(),
 ) {
     when (type) {
         AuthoringType.SUDOKU -> {
@@ -195,6 +197,7 @@ fun BoardDraftEditor(
         AuthoringType.YAJILIN -> YajilinClueEditor(
             draft = board.yajilin,
             selectedCell = selectedCell,
+            markedCells = markedCells,
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(yajilin = t(it.yajilin)) } },
         )

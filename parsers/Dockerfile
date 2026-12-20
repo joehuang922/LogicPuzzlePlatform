@@ -22,7 +22,8 @@ RUN pip install --no-cache-dir \
     pydantic>=2.0 \
     jsonschema>=4.20 \
     easyocr>=1.7 \
-    "google-genai>=1.0"
+    "google-genai>=1.0" \
+    --only-binary python-sat "python-sat==1.8.dev19"
 
 # Pre-download EasyOCR models into the image
 ENV EASYOCR_MODULE_PATH=${LAMBDA_TASK_ROOT}/models
