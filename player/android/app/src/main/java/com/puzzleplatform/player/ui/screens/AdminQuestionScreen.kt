@@ -998,6 +998,11 @@ private fun ReviewScreen(
                 val label = if (item.status == ItemStatus.PARSE_FAILED) "Parse failed" else "Rejected"
                 Text("$label: $it", color = MaterialTheme.colorScheme.error)
             }
+            // The server rejected the board (no / multiple / unproven solution): copy it
+            // so the misread can be found offline. Not exported anywhere else.
+            if (item.status == ItemStatus.CREATE_FAILED) {
+                CopyBoardJsonButton(type = type, board = item.board)
+            }
             // The solver only timed out (it couldn't prove or disprove uniqueness):
             // let the admin register the board anyway; it stays flagged for review.
             if (item.status == ItemStatus.CREATE_FAILED && item.gateTimedOut) {

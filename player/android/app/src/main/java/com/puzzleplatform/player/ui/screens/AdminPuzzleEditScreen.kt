@@ -184,6 +184,8 @@ fun AdminPuzzleEditScreen(
 
                 state.error?.let {
                     Text("Rejected: $it", color = MaterialTheme.colorScheme.error)
+                    // Copy the board the server turned down, to debug it offline.
+                    if (state.boardChanged) state.type?.let { type -> CopyBoardJsonButton(type, state.board) }
                 }
                 // The solver only timed out on the changed board: save it unverified; it
                 // stays flagged for review.
