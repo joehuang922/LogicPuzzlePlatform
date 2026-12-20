@@ -74,15 +74,32 @@ internal fun PublisherScaleFields(
     onPublisherId: (Int?) -> Unit,
     scale: String,
     onScale: (String) -> Unit,
+    publishersLoading: Boolean = false,
+    publishersError: String? = null,
+    onReloadPublishers: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     val picked = publishers.firstOrNull { it.id == publisherId }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+    val publisherNote = when {
+        publishersError != null -> "Couldn't load publishers: $publishersError"
+        publishersLoading && publishers.isEmpty() -> "Loading publishers…"
+        else -> null
+    }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            expanded = it
+            // An empty list may be a failed first load (e.g. the database waking up): try again.
+            if (it && publishers.isEmpty() && !publishersLoading) onReloadPublishers()
+        },
+    ) {
         OutlinedTextField(
             value = picked?.name ?: "None",
             onValueChange = {},
             readOnly = true,
             label = { Text("Publisher") },
+            isError = publishersError != null,
+            supportingText = if (publisherNote != null) { { Text(publisherNote) } } else null,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
         )
@@ -92,6 +109,9 @@ internal fun PublisherScaleFields(
                 DropdownMenuItem(text = { Text(p.name) }, onClick = { onPublisherId(p.id); expanded = false })
             }
         }
+    }
+    if (publishersError != null && !publishersLoading) {
+        TextButton(onClick = onReloadPublishers) { Text("Retry loading publishers") }
     }
     OutlinedTextField(
         value = scale,

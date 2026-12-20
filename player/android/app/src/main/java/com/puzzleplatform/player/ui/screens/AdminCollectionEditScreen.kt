@@ -131,6 +131,9 @@ fun AdminCollectionEditScreen(
                     onPublisherId = vm::setPublisherId,
                     scale = state.difficultyScale,
                     onScale = vm::setDifficultyScale,
+                    publishersLoading = state.publishersLoading,
+                    publishersError = state.publishersError,
+                    onReloadPublishers = vm::loadPublishers,
                 )
                 OutlinedTextField(
                     value = state.publishAt,

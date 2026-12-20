@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 data class AdminCollectionUiState(
     val name: String = "",
     val publishers: List<Publisher> = emptyList(),
+    val publishersLoading: Boolean = false,
+    val publishersError: String? = null,
     val publisherId: Int? = null,
     // Blank inherits the publisher's difficulty scale.
     val difficultyScale: String = "",
@@ -36,9 +38,19 @@ class AdminCollectionViewModel(
     val state: StateFlow<AdminCollectionUiState> = _state.asStateFlow()
 
     init {
+        loadPublishers()
+    }
+
+    /** Fetch the publisher list; a failure is shown under the picker, which can retry. */
+    fun loadPublishers() {
+        if (_state.value.publishersLoading) return
+        _state.update { it.copy(publishersLoading = true, publishersError = null) }
         viewModelScope.launch {
-            runCatching { repo.listPublishers() }.onSuccess { list ->
-                _state.update { it.copy(publishers = list) }
+            try {
+                val list = repo.listPublishers()
+                _state.update { it.copy(publishersLoading = false, publishers = list) }
+            } catch (e: Exception) {
+                _state.update { it.copy(publishersLoading = false, publishersError = repo.serverMessage(e)) }
             }
         }
     }
