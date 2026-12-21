@@ -42,6 +42,7 @@ import mannequinGate2Schema from "../../../../schemas/canon/mannequin-gate-2.jso
 import hashiSchema from "../../../../schemas/canon/hashi.json";
 import skeletonPuzzleSchema from "../../../../schemas/canon/skeleton-puzzle.json";
 import numberSkeletonSchema from "../../../../schemas/canon/number-skeleton.json";
+import balloonBoxSchema from "../../../../schemas/canon/balloon-box.json";
 import zebraRopeSchema from "../../../../schemas/canon/zebra-rope.json";
 import whimsicalKnightSchema from "../../../../schemas/canon/whimsical-knight.json";
 import ominoTreeSchema from "../../../../schemas/canon/omino-tree.json";
@@ -142,6 +143,7 @@ const validators: Record<number, ValidateFunction> = {
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
   69: ajv.compile(numberSkeletonSchema),
+  70: ajv.compile(balloonBoxSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -658,6 +660,14 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Number Skeleton: every number fills one slot, so slots and numbers must match by
   // length; entries are 2+ digits. Editors block on the same list.
   69: (data: { cells: number[][]; numbers: string[] }) => checkNumberSkeleton(data),
+  // Balloon Box: the grid must be rectangular (the schema already limits values to
+  // integers >= -1). Mirrors balloonBoxFormatProblems in the frontend.
+  70: (data: { cells: number[][] }) => {
+    const cols = data.cells[0]?.length ?? 0;
+    if (data.cells.some((row) => row.length !== cols)) {
+      throw new Error("Invalid balloon-box: cells must be rectangular");
+    }
+  },
   // Nurimaze: the symbol grid fixes the size; the walls must fit it and every one must
   // separate two rooms.
   3: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) =>

@@ -1126,3 +1126,25 @@ export interface DiffOneSudokuAnswer {
   // 9 x 9 pencil-mark candidates, as in SudokuAnswer
   notes?: number[][][];
 }
+
+// Balloon box (type 70, 風船箱): grey cells split into rectangular balloons, and strings
+// through cell centres from each number to one cell of a balloon of that many cells.
+export interface BalloonBoxCanon {
+  // rows x cols: -1 = grey cell, 0 = white cell, n >= 1 = white cell with the number n
+  cells: number[][];
+}
+
+export interface BalloonBoxAnswer {
+  lines: {
+    // rows x (cols-1): 1 = string segment between (row, col) and (row, col + 1)
+    h: number[][];
+    // (rows-1) x cols: 1 = string segment between (row, col) and (row + 1, col)
+    v: number[][];
+  };
+  walls: {
+    // (rows-1) x cols: 1 = balloon wall between (row, col) and (row + 1, col)
+    h: number[][];
+    // rows x (cols-1): 1 = balloon wall between (row, col) and (row, col + 1)
+    v: number[][];
+  };
+}

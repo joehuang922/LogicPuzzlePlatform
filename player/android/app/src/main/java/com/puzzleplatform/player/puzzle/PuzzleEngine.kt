@@ -77,6 +77,7 @@ object PuzzleEngines {
         HashiEngine,
         SkeletonPuzzleEngine,
         NumberSkeletonEngine,
+        BalloonBoxEngine,
         PencilsEngine,
         ChocoBananaEngine,
         NuritwinEngine,

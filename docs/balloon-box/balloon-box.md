@@ -135,9 +135,10 @@ With the drawn walls (counted only between two grey cells) and string segments:
   - a white cell with 3 or more segments, or a grey cell with 2 or more, is tinted red;
   - so is a segment joining two grey cells;
   - a number with 2 or more segments turns red;
-  - once a number's string ends in a balloon, the number turns red, and the balloon is outlined in
+  - once a number's string ends in a balloon, the number turns red, and the balloon is tinted
     red, when the balloon isn't a rectangle or its size differs from the number;
-  - a balloon reached by two strings is outlined in red.
+  - a balloon reached by two strings, or a non-rectangular balloon a string reaches, is tinted
+    red. String segments touching a red-tinted cell are drawn red.
 
   Grey areas that no string has reached yet aren't judged, because walls still to come may split
   them.
@@ -176,9 +177,10 @@ An empty board scores 0.
 Mode chips above the board:
 
 - **Grey:** click a cell to toggle grey ↔ white. A grey cell loses its number.
-- **Numbers:** click a cell to select it and type its number (blank or `0` clears it). Typing a
+- **Numbers:** click a cell and type its number in the prompt (blank or `0` clears it). Typing a
   number into a grey cell makes it white.
-- Rows / Cols inputs resize the grid, keeping cells that still fit. New cells are white.
+- +/− buttons add or remove a row at the bottom or a column at the right, keeping the cells that
+  still fit. New cells are white.
 - The JSON textarea is the source of truth, synced both ways.
 
 ### Format problems (hard block, also in the API's `semanticChecks`)
@@ -195,31 +197,45 @@ Mode chips above the board:
 
 ## Puzzle Parser
 
-`parsers/src/puzzle_parsers/balloon_box/`. Grid lines are **dashed** inside, with a solid outer
-border.
+`parsers/src/puzzle_parsers/balloon_box/` (design notes in `grid_detector.py`). Grid lines are
+**dashed** inside, with a solid outer border.
 
 1. **Board.**
-   - The shared `rectify_board` finds and flattens the board.
-   - Every sample also shows parts of other boards, so the parser reads the largest board that is
-     fully in view.
-   - The lines come from `auto_detect_grid_lines` (dashed lines).
+   - The photo is median-blurred (3 px) first. A sharp full-size photo resolves the halftone into
+     dots, and the shared pitch estimate took their ~16 px lattice for the cells: board 1 read 46
+     columns. The blur melts the dots and leaves lines and digits alone.
+   - The shared `rectify_board` finds and flattens the board. Every sample also shows parts of
+     other boards, and it picks the one complete board.
+   - The lines come from the shared `find_grid_lines`, which handles dashed lines.
 2. **Grey cells.**
-   - A cell is grey when the middle of its crop (`cell_ocr.crop_cell`, inset margin) is darker than
-     paper.
-   - The cut sits between the two brightness clusters of all cells, on a lighting-normalised image.
-     That way a page curl, a shadow or a finger's shade doesn't turn white cells grey.
-   - A digit's ink is kept out by testing a ring of the cell rather than its centre, or by taking a
-     high percentile.
+   - A cell's level is the 40th percentile of its inset crop (`cell_ocr.crop_cell`, margin 0.2),
+     as a fraction of the board's paper.
+   - Digit ink is left out first: pixels darker than half the paper, in blobs wider than a halftone
+     dot (an opening of 0.06 cell), grown by 0.2 cell.
+   - A grey cell's dots pull its level well down, while flat paper stays near 1. Measured: grey
+     ≤ 0.88, white ≥ 0.93.
+   - The levels are divided by the lighting: a quadratic surface fitted to the white cells, so a
+     shadow or a page curl doesn't turn white cells grey. Fitting and splitting alternate a few
+     rounds.
+   - The split runs two-means on the levels and then cuts in the widest gap between the two
+     means. Grey levels spread wide (glare, ink density) while whites bunch near paper, so the
+     plain midpoint can fall inside the grey spread.
 3. **Numbers.**
-   - The numbers are plain dark digits on white cells, read through the shared `read_grid_clues`
-     with `allow_multi_digits=True`, since a balloon may exceed 9 cells.
-   - Type 70 joins `_OCR_TYPES`.
-   - Numbers on grey cells are dropped, since a clue can't sit there.
-4. **Validation.** `validate()` checks that `cells` is rectangular, with values ≥ -1.
+   - The numbers are plain dark digits in white cells, read through the shared `read_grid_clues`
+     with `allow_multi_digits=True` (a balloon may exceed 9 cells).
+   - Grey cells are whitened before OCR, so the halftone can't read as a digit.
+   - Type 70 is in `_OCR_TYPES`.
+4. **Validation.** `validate()` checks that `cells` is rectangular, with values ≥ -1, and that it
+   has numbers and grey cells.
 5. **Samples.**
-   - `balloon-box-board-{1..4}.canon.json` are hand-checked against the photos.
-   - Each is solved with CP-SAT and must have exactly one solution.
-   - They are pinned in `tests/test_balloon_box_parser.py` at full size and at 2000 px.
+   - `balloon-box-board-{1..4}.canon.json` were checked by hand against the photos. On every board
+     the numbers add up to the grey cells.
+   - CP-SAT finds exactly one solution for each (`.solution.json`). For the rules example
+     (`balloon-box-example.canon.json`), the solution is the printed answer. This confirms the
+     parse and the reading of the rules together.
+   - `tests/test_balloon_box_parser.py` pins the grey cells at full size and at 2000 px, and every
+     number with live EasyOCR at both sizes. The grey cells also read correctly at 1500 and
+     1200 px.
 
 ## Android
 
@@ -227,8 +243,9 @@ border.
 
 - `BalloonBoxEngine` ports `balloonBoxRules.ts`, with the same `userValues` keys.
 - `BalloonBoxBoard` draws on `ZoomableBoard`:
-  - drags draw or erase strings, as Country Road;
-  - `onTapPrecise` toggles the wall on the nearest dashed line between two grey cells.
+  - drags draw or erase strings (`LoopStroke`), as Country Road;
+  - `onTapPrecise` toggles the wall on the nearest dashed line between two grey cells
+    (`BalloonBoxEngine.wallAt`, a port of the web board's `wallAt`).
 
   It supports `liveValidate` and has the same look as web.
 
@@ -236,9 +253,9 @@ border.
 
 - `BalloonBoxAuthoring` works on the canon:
   - **Grey** mode: tap a cell to toggle grey ↔ white;
-  - **Numbers** mode: tap a cell to cycle its number up, long-press to clear it, as other number
-    editors do;
-  - rows and columns can be added or removed at the bottom and right.
+  - **Numbers** mode: tap a cell to select it and type its number in the field below the board
+    (blank clears it; the cell turns white), as Country Road does;
+  - rows and columns can be added or removed at any edge (`GridEdgeControls`).
 - `formatProblems` ports the web editor's, and `problems` adds the misread warnings.
 - `BalloonBoxMiniBoard` is the batch tile: grey cells and numbers, framed red when the draft has
   problems.

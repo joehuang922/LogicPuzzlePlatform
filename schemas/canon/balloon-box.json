@@ -1,0 +1,19 @@
+{
+  "title": "Balloon Box Canonical Representation",
+  "description": "Fusenbako: a rectangular grid of grey and white cells; some white cells hold a number. The solver splits the grey cells into rectangular balloons (walls along the dashed lines) and draws strings through cell centres from each number to one cell of a balloon whose size equals the number. Every cell belongs to exactly one balloon-and-string set.",
+  "type": "object",
+  "required": ["cells"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "rows x cols integers. -1 = grey cell, 0 = white cell, n >= 1 = white cell with the number n.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "integer", "minimum": -1 }
+      }
+    }
+  }
+}

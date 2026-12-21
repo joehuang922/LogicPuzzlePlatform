@@ -429,6 +429,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "blocks or numbers, and set its title. A red tile's slots and numbers " +
                                         "don't match by length."
+                                AuthoringType.BALLOON_BOX ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "grey cells or numbers, and set its title. A red tile has no numbers, " +
+                                        "or its numbers don't add up to its grey cells."
                                 AuthoringType.PENCILS ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "numbers or heads, and set its title. A red tile has no clues or a " +
@@ -871,6 +875,9 @@ private fun ReviewScreen(
                     AuthoringType.NUMBER_SKELETON ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a square to make it " +
                             "white or black, fix the number list below, delete a phantom line, or add a missed one."
+                    AuthoringType.BALLOON_BOX ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to make it grey " +
+                            "or white or to type its number, or add or remove a row or column."
                     AuthoringType.PENCILS ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
                             "number or pick a head's direction, delete a phantom line, or add a missed one."

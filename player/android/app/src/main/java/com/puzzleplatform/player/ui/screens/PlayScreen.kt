@@ -92,6 +92,7 @@ import com.puzzleplatform.player.ui.board.LRingBoard
 import com.puzzleplatform.player.ui.board.HashiBoard
 import com.puzzleplatform.player.ui.board.SkeletonPuzzleBoard
 import com.puzzleplatform.player.ui.board.NumberSkeletonBoard
+import com.puzzleplatform.player.ui.board.BalloonBoxBoard
 import com.puzzleplatform.player.ui.board.PencilsBoard
 import com.puzzleplatform.player.ui.board.ChocoBananaBoard
 import com.puzzleplatform.player.ui.board.PictoLinkBoard
@@ -595,6 +596,14 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onApplyChanges = vm::putUserValues,
+                                )
+                                // Balloon Box: drag draws strings; a tap on the dashed line between two
+                                // grey cells toggles a balloon wall.
+                                70 -> BalloonBoxBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onApplyChanges = vm::putUserValues,
+                                    liveValidate = state.liveValidate,
                                 )
                                 5 -> SlitherlinkBoard(
                                     puzzle = puzzle,
