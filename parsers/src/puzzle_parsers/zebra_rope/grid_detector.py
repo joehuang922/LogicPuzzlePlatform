@@ -11,13 +11,14 @@ Samples are magazine photos that also show part of a neighbouring puzzle;
 1. Border + warp with the shared ``rectify_board``; grid lines with ``find_grid_lines``.
    Ropes run half a cell off the grid lines, so the lattice fit passes over them.
 2. Circles: probe every edge midpoint and corner with the shared ``ring_probe`` and
-   classify the inner disk's brightness, as Kuralin does (same colour codes). Ropes pass
-   under the circles, so the fill reads the circle's own colour. Below ~1500 px a rope
-   crossing a solid grid line blurs into enough of a ring to pass; a circle's inside is
-   even (paper, halftone or solid) while there a line crosses it, so a ring whose inner
-   disk spreads (90th - 10th percentile over paper) above 0.42 is dropped. Measured on
-   both samples at full size down to 800 px: circles <= 0.37 (hatched gray), crossings
-   >= 0.45.
+   classify the inner disk (half the ring's radius), as Kuralin does (same colour
+   codes). Magazines print circles at different sizes (radius ~0.15-0.2 of the pitch,
+   or ~0.09) but one size per board, so the board keeps whichever radius set finds
+   more white and gray circles. Ropes pass under the circles, so the fill reads the
+   circle's own colour. A solid black circle's inside is dark and even; a white or
+   gray one's is much lighter than its outline. That rejects the ghosts: a small ring
+   fits inside a rope band (stripes inside, as dark as the outline), and below
+   ~1500 px a rope crossing a grid line blurs into a ring with a line through it.
 3. Rope steps: for every pair of 8-neighbour cells, sample the segment between their
    centres. Each sample takes the darkest point of a short profile across the segment
    (on the lighting-normalised image); a rope's outline makes it dark. Samples skip
@@ -40,16 +41,33 @@ from numpy.typing import NDArray
 
 from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.grid_utils import find_grid_lines, rectify_board
-from puzzle_parsers.ring_probe import RING_SUPPORT, fill_ratio, paper_level, probe_ring
+from puzzle_parsers.ring_probe import (
+    RADII,
+    RING_SUPPORT,
+    SMALL_RADII,
+    Ring,
+    fill_ratio,
+    paper_level,
+    probe_ring,
+)
 
 logger = logging.getLogger(__name__)
 
 # Inner-disk brightness / paper brightness thresholds for colour (as Kuralin).
 BLACK_MAX = 0.40
 WHITE_MIN = 0.90
-# A circle's inner disk (radius in cells) is even; a line crossing spreads it more.
+# A normal circle's inner disk (radius in cells) is even; a line crossing spreads it more.
 INNER_RADIUS = 0.1
 INNER_SPREAD_MAX = 0.42
+# A small circle's inner disk, as a fraction of the ring's radius.
+SMALL_INNER_FRACTION = 0.5
+# A solid black small circle's inner disk: mean + spread (90th - 10th percentile), over
+# paper, below this. Measured at 1500-2200 px: black circles <= 0.29, a ring over two
+# crossing ropes >= 0.38.
+SOLID_MAX = 0.33
+# A white or gray small circle's inner disk is at least this much lighter than its
+# outline (over paper). Measured: circles >= 0.40, rings inside a rope band <= 0.34.
+OUTLINE_GAP_MIN = 0.37
 
 # A profile sample is rope ink when darker than this fraction of the local paper.
 INK_RATIO = 0.6
@@ -135,36 +153,93 @@ def detect_zebra_rope(image: NDArray, debug_dir: str | None = None) -> ZebraRope
 
 
 def probe_circles(gray: NDArray, grid: BoardGrid) -> list[DetectedCircle]:
-    """Test every edge midpoint and interior corner for a printed circle."""
+    """Test every edge midpoint and interior corner for a printed circle.
+
+    Magazines print circles at different sizes (radius ~0.15-0.2 of the pitch in some,
+    ~0.09 in others) but one size per board. So both radius sets are tried and the
+    board keeps the one that finds more white and gray circles (a small ring in a dark
+    rope band can pass for a black circle, so black ones don't vote).
+    """
     pitch = min(grid.cell_w, grid.cell_h)
-    circles: list[DetectedCircle] = []
-    for dr in range(1, 2 * grid.rows):
-        for dc in range(1, 2 * grid.cols):
-            if dr % 2 == 1 and dc % 2 == 1:
-                continue
-            x0, y0 = grid.point(dr, dc)
-            ring = probe_ring(gray, x0, y0, pitch)
-            if ring.support < RING_SUPPORT:
-                continue
-            if inner_spread(gray, ring.cx, ring.cy, pitch) > INNER_SPREAD_MAX:
-                continue
-            ratio = fill_ratio(gray, ring.cx, ring.cy, pitch)
-            circles.append(DetectedCircle(dr, dc, _color(ratio), ring.cx, ring.cy))
-    return circles
+    found: list[list[DetectedCircle]] = []
+    for radii, classify in ((RADII, large_circle_color), (SMALL_RADII, small_circle_color)):
+        circles: list[DetectedCircle] = []
+        for dr in range(1, 2 * grid.rows):
+            for dc in range(1, 2 * grid.cols):
+                if dr % 2 == 1 and dc % 2 == 1:
+                    continue
+                x0, y0 = grid.point(dr, dc)
+                ring = probe_ring(gray, x0, y0, pitch, radii)
+                if ring.support < RING_SUPPORT:
+                    continue
+                color = classify(gray, ring, pitch)
+                if color is not None:
+                    circles.append(DetectedCircle(dr, dc, color, ring.cx, ring.cy))
+        found.append(circles)
+    # Ties keep the normal size.
+    return max(found, key=lambda circles: sum(c.color != 1 for c in circles))
+
+
+def large_circle_color(gray: NDArray, ring: Ring, pitch: float) -> int | None:
+    """The colour of a normal-size circle, or None for a rope-crossing ghost.
+
+    A circle's inside is even (paper, halftone or solid) while a line crosses a ghost's.
+    """
+    if inner_spread(gray, ring.cx, ring.cy, pitch) > INNER_SPREAD_MAX:
+        return None
+    return _color(fill_ratio(gray, ring.cx, ring.cy, pitch))
+
+
+def small_circle_color(gray: NDArray, ring: Ring, pitch: float) -> int | None:
+    """The colour of a small circle, or None if ``ring`` is no circle.
+
+    A small circle's gray halftone is coarse for its inner disk, so evenness alone
+    can't tell it from a ghost. Inside a solid black circle the disk is dark and even;
+    inside a white or gray one it is much lighter than the outline. A ring that fits
+    inside a rope band (the rope is wider than the circle) has the rope's stripes
+    inside, as dark as its outline; one over two crossing ropes is dark but uneven.
+    """
+    paper = max(1.0, paper_level(gray, ring.cx, ring.cy, pitch))
+    inner = _disk(gray, ring.cx, ring.cy, SMALL_INNER_FRACTION * ring.r) / paper
+    if not inner.size:
+        return None
+    mean = float(inner.mean())
+    if mean < BLACK_MAX:
+        spread = float(np.percentile(inner, 90) - np.percentile(inner, 10))
+        return 1 if mean + spread < SOLID_MAX else None
+    if mean - outline_level(gray, ring) / paper < OUTLINE_GAP_MIN:
+        return None
+    return 0 if mean > WHITE_MIN else 2
 
 
 def inner_spread(gray: NDArray, cx: float, cy: float, pitch: float) -> float:
     """90th minus 10th percentile of the inner disk's brightness, over paper."""
-    h, w = gray.shape
-    rr = max(2, int(INNER_RADIUS * pitch))
-    ci, cj = int(round(cy)), int(round(cx))
-    patch = gray[max(0, ci - rr):min(h, ci + rr + 1), max(0, cj - rr):min(w, cj + rr + 1)]
-    if not patch.size:
+    vals = _disk(gray, cx, cy, INNER_RADIUS * pitch) / max(1.0, paper_level(gray, cx, cy, pitch))
+    if not vals.size:
         return 0.0
-    yy, xx = np.mgrid[: patch.shape[0], : patch.shape[1]]
-    inside = (yy - (ci - max(0, ci - rr))) ** 2 + (xx - (cj - max(0, cj - rr))) ** 2 <= rr * rr
-    vals = patch[inside].astype(np.float32) / max(1.0, paper_level(gray, cx, cy, pitch))
     return float(np.percentile(vals, 90) - np.percentile(vals, 10))
+
+
+def _disk(gray: NDArray, cx: float, cy: float, radius: float) -> NDArray:
+    h, w = gray.shape
+    rr = max(2, int(radius))
+    yy, xx = np.mgrid[-rr:rr + 1, -rr:rr + 1]
+    m = yy ** 2 + xx ** 2 <= rr * rr
+    ys, xs = round(cy) + yy[m], round(cx) + xx[m]
+    ok = (ys >= 0) & (ys < h) & (xs >= 0) & (xs < w)
+    return gray[ys[ok], xs[ok]].astype(np.float32)
+
+
+def outline_level(gray: NDArray, ring: Ring) -> float:
+    """Median brightness of the ring's outline: per angle, the darkest of a few radii."""
+    h, w = gray.shape
+    angles = 2 * np.pi * np.arange(48) / 48
+    darkest = np.full(angles.shape, 255.0)
+    for f in (0.8, 0.9, 1.0, 1.1, 1.2):
+        xs = np.clip(np.round(ring.cx + f * ring.r * np.cos(angles)).astype(int), 0, w - 1)
+        ys = np.clip(np.round(ring.cy + f * ring.r * np.sin(angles)).astype(int), 0, h - 1)
+        darkest = np.minimum(darkest, gray[ys, xs])
+    return float(np.median(darkest))
 
 
 def _color(ratio: float) -> int:

@@ -1,11 +1,12 @@
 """Tests for the Zebra Rope parser.
 
-Rope and circle detection on the two sample photos in ``docs/zebra-rope/``. No OCR, so
-the pipeline is deterministic and both samples are pinned against their hand-checked
-canons. Each photo also shows part of the neighbouring puzzle, so this guards that the
-detector picks the complete board. The samples are also read at the Android upload
-size (2000 px long side) and well below it, where a rope crossing a grid line blurs
-into a ring-like ghost circle.
+Rope and circle detection on the sample photos in ``docs/zebra-rope/``. No OCR, so
+the pipeline is deterministic and every sample is pinned against its hand-checked
+canon. Each photo also shows part of the neighbouring puzzle, so this guards that the
+detector picks the complete board. Samples 1-2 print large circles, 3-5 small ones
+(radius ~0.09 of a cell, narrower than a rope). The samples are also read at the
+Android upload size (2000 px long side), and samples 1-2 well below it, where a rope
+crossing a grid line blurs into a ring-like ghost circle.
 """
 from __future__ import annotations
 
@@ -20,7 +21,8 @@ from puzzle_parsers.zebra_rope.grid_detector import chain_ropes
 from puzzle_parsers.zebra_rope.parser import ZebraRopeParser
 
 DOCS_DIR = Path(__file__).parents[2] / "docs" / "zebra-rope"
-SAMPLES = ["board-zebra-rope-1", "board-zebra-rope-2"]
+SAMPLES = [f"board-zebra-rope-{n}" for n in range(1, 6)]
+LARGE_CIRCLE_SAMPLES = SAMPLES[:2]
 
 
 def _expected(name: str) -> dict:
@@ -39,8 +41,10 @@ def test_sample_matches_canon(name):
     _assert_matches(board.model_dump(), _expected(name))
 
 
-@pytest.mark.parametrize("name", SAMPLES)
-@pytest.mark.parametrize("long_side", [2000, 1000])
+@pytest.mark.parametrize(
+    "name,long_side",
+    [(name, 2000) for name in SAMPLES] + [(name, 1000) for name in LARGE_CIRCLE_SAMPLES],
+)
 def test_sample_matches_canon_downscaled(name, long_side):
     img = cv2.imread(str(DOCS_DIR / f"{name}.jpg"))
     f = long_side / max(img.shape[:2])

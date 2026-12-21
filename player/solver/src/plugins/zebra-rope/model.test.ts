@@ -105,7 +105,7 @@ describe("zebra rope gate", () => {
 
 describe("zebra rope gate on the docs samples", () => {
   const docs = resolve(__dirname, "../../../../../docs/zebra-rope");
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3, 4, 5]) {
     it(`board-zebra-rope-${n} has exactly the documented solution`, () => {
       const canon = JSON.parse(readFileSync(resolve(docs, `board-zebra-rope-${n}.canon.json`), "utf8"));
       const states = JSON.parse(readFileSync(resolve(docs, `board-zebra-rope-${n}.solution.json`), "utf8"));
