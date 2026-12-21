@@ -313,6 +313,28 @@ export class DoubleChocoModel implements ConstraintModel<DoubleChocoSolution> {
     return new DoubleChocoModel(this.spec, owner, this.roomCount, false, cands).propagate();
   }
 
+  /**
+   * Every room that can still be placed on this board, each listed once (from its first
+   * cell), for the exact cover in cover.ts. Complete: a room is left out only when it
+   * takes a placed cell or leaves a free area unbalanced, which no answer can do. Null
+   * once there are more than `maxRooms`; throws past the deadline.
+   */
+  allRooms(maxRooms: number): Int32Array[] | null {
+    const out: Int32Array[] = [];
+    for (let x = 0; x < this.spec.cellCount; x++) {
+      if (this.owner[x] !== FREE) continue;
+      const rooms = this.roomsOf(x, true, maxRooms - out.length, Infinity)!;
+      if (out.length + rooms.length > maxRooms) return null;
+      for (const room of rooms) out.push(room);
+    }
+    return out;
+  }
+
+  /** Update the deadline checked inside propagation and room enumerations. */
+  setDeadline(deadline: number | undefined): void {
+    this.spec.deadline = deadline;
+  }
+
   /** Throw once the search budget's deadline has passed. */
   private checkDeadline(): void {
     const d = this.spec.deadline;

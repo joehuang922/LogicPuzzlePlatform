@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { coverDoubleChoco } from "./cover";
 import { DoubleChocoModel, DoubleChocoCanon, DoubleChocoSolution } from "./model";
 import boards from "./fixtures.json";
 
@@ -194,6 +195,61 @@ describe("agrees with brute force on random small boards", () => {
     expect(verdicts[1]).toBeGreaterThan(0);
     expect(verdicts[2]).toBeGreaterThan(0);
   }, 120_000);
+});
+
+describe("exact cover (cover.ts)", () => {
+  const cover = (c: DoubleChocoCanon) => {
+    // Probed first, as classifyDoubleChoco does before falling back to the cover.
+    const m = model(c).probe(50);
+    const r = coverDoubleChoco(m, undefined);
+    return { verdict: r.verdict, solution: r.owner ? m.solutionFor(r.owner) : null };
+  };
+
+  it("matches the exhaustive count on 400 random boards", () => {
+    let seed = 777;
+    const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+    const verdicts = { none: 0, unique: 0, multiple: 0 } as Record<string, number>;
+    for (let i = 0; i < 400; i++) {
+      const rows = 1 + Math.floor(rand() * 3);
+      const cols = 2 + Math.floor(rand() * (rows === 1 ? 7 : rows === 2 ? 5 : 3));
+      const cells: [number, number][][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [rand() < 0.5 ? 1 : 0, 0] as [number, number]));
+      const c = { cells };
+      const truth = bruteForce(c);
+      if (truth.first) {
+        const size = new Map<number, number>();
+        truth.first.forEach((room) => size.set(room, (size.get(room) ?? 0) + 1));
+        const density = rand();
+        for (let y = 0; y < rows * cols; y++) {
+          if (rand() < density) cells[Math.floor(y / cols)][y % cols][1] = size.get(truth.first[y])! / 2;
+        }
+      }
+      const expected = ["none", "unique", "multiple"][bruteForce(c).count];
+      const got = cover(c);
+      expect({ c, got: got.verdict }).toEqual({ c, got: expected });
+      verdicts[expected]++;
+      if (expected === "unique") expect(isValidSolution(c, got.solution!)).toBe(true);
+    }
+    expect(verdicts.none).toBeGreaterThan(0);
+    expect(verdicts.unique).toBeGreaterThan(0);
+    expect(verdicts.multiple).toBeGreaterThan(0);
+  }, 120_000);
+
+  for (const [name, b] of Object.entries(boards as unknown as Record<string, DoubleChocoCanon & { expect?: string }>)) {
+    if (b.expect === "skip") continue;
+    const want = b.expect ?? "unique";
+    it(`agrees with the search on the ${b.cells.length}x${b.cells[0].length} '${name}' board`, () => {
+      const r = cover(b);
+      expect(r.verdict).toBe(want);
+      if (want === "unique") expect(isValidSolution(b, r.solution!)).toBe(true);
+    }, 20_000);
+  }
+
+  it("settles the 50x64 Nikoli 192 board the search can't finish (~30s)", () => {
+    const giant = (boards as unknown as Record<string, DoubleChocoCanon>)["195d2e83"];
+    const r = gate(4, giant, { deadline: Date.now() + 150_000 })!;
+    expect(r.verdict).toBe("unique");
+    expect(isValidSolution(giant, r.solution as DoubleChocoSolution)).toBe(true);
+  }, 180_000);
 });
 
 describe("production boards", () => {

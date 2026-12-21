@@ -159,7 +159,9 @@ export class SatSolver {
     this.cancelUntil(0);
     const out: number[] = [];
     for (const l of [...new Set(lits)].sort((a, b) => a - b)) {
-      if (this.val[l] === 1 || out.includes(l ^ 1)) return true; // satisfied / tautology
+      // Sorted, a literal's complement (2v, 2v + 1) is the last one kept, if any: linear,
+      // where a scan of `out` made a long clause (a Double Choco cell in 5k rooms) quadratic.
+      if (this.val[l] === 1 || out[out.length - 1] === (l ^ 1)) return true; // satisfied / tautology
       if (this.val[l] === -1) continue; // false at level 0
       out.push(l);
     }
