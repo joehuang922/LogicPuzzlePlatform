@@ -52,6 +52,7 @@ from puzzle_parsers.double_l_ring.models import DoubleLRingBoard
 from puzzle_parsers.mannequin_gate_2.models import MannequinGate2Board
 from puzzle_parsers.hashi.models import HashiBoard
 from puzzle_parsers.skeleton_puzzle.models import SkeletonPuzzleBoard
+from puzzle_parsers.number_skeleton.models import NumberSkeletonBoard
 from puzzle_parsers.zebra_rope.models import ZebraRopeBoard
 from puzzle_parsers.picturesque_maze.models import PicturesqueMazeBoard
 from puzzle_parsers.irregular_nonogram.models import IrregularNonogramBoard
@@ -108,6 +109,7 @@ MODELS = {
     "mannequin-gate-2": MannequinGate2Board,
     "hashi": HashiBoard,
     "skeleton-puzzle": SkeletonPuzzleBoard,
+    "number-skeleton": NumberSkeletonBoard,
     "zebra-rope": ZebraRopeBoard,
     "picturesque-maze": PicturesqueMazeBoard,
     "irregular-nonogram": IrregularNonogramBoard,

@@ -234,6 +234,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 35:
         from puzzle_parsers.skeleton_puzzle.parser import SkeletonPuzzleParser
         return SkeletonPuzzleParser()
+    if puzzle_type == 69:
+        from puzzle_parsers.number_skeleton.parser import NumberSkeletonParser
+        return NumberSkeletonParser()
     if puzzle_type == 36:
         from puzzle_parsers.zebra_rope.parser import ZebraRopeParser
         return ZebraRopeParser()

@@ -91,6 +91,7 @@ import com.puzzleplatform.player.ui.board.BalanceLinkBoard
 import com.puzzleplatform.player.ui.board.LRingBoard
 import com.puzzleplatform.player.ui.board.HashiBoard
 import com.puzzleplatform.player.ui.board.SkeletonPuzzleBoard
+import com.puzzleplatform.player.ui.board.NumberSkeletonBoard
 import com.puzzleplatform.player.ui.board.PencilsBoard
 import com.puzzleplatform.player.ui.board.ChocoBananaBoard
 import com.puzzleplatform.player.ui.board.PictoLinkBoard
@@ -585,6 +586,12 @@ fun PlayScreen(
                                 )
                                 // Tap a slot, pick a fitting word; the word list sits below.
                                 35 -> SkeletonPuzzleBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onApplyChanges = vm::putUserValues,
+                                )
+                                // Number Skeleton: the same slot picker, with numbers.
+                                69 -> NumberSkeletonBoard(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onApplyChanges = vm::putUserValues,

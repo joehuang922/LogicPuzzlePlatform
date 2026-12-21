@@ -90,6 +90,7 @@ NAME_TO_TYPE: dict[str, int] = {
     "mannequin_gate_2": 43,
     "hashi": 34,
     "skeleton_puzzle": 35,
+    "number_skeleton": 69,
 }
 
 

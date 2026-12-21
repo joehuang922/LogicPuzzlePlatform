@@ -57,6 +57,7 @@ data class BoardDraft(
     val mannequinGate2: MannequinGate2Rules.Board = MannequinGate2Rules.Board(0, 0, emptyList()),
     val hashi: ClueGridDraft = ClueGridDraft(),
     val skeletonPuzzle: SkeletonRules.Board = SkeletonRules.Board(),
+    val numberSkeleton: NumberSkeletonRules.Board = NumberSkeletonRules.Board(),
     val pencils: ClueGridDraft = ClueGridDraft(),
     val chocoBanana: ClueGridDraft = ClueGridDraft(),
     val hellGolf: ClueGridDraft = ClueGridDraft(),
@@ -135,6 +136,7 @@ data class BoardDraft(
         AuthoringType.MANNEQUIN_GATE_2 -> MannequinGate2Authoring.problems(mannequinGate2)
         AuthoringType.HASHI -> HashiAuthoring.problems(hashi)
         AuthoringType.SKELETON_PUZZLE -> SkeletonPuzzleAuthoring.problems(skeletonPuzzle)
+        AuthoringType.NUMBER_SKELETON -> NumberSkeletonAuthoring.problems(numberSkeleton)
         AuthoringType.PENCILS -> PencilsAuthoring.problems(pencils)
         AuthoringType.CHOCO_BANANA -> ChocoBananaAuthoring.problems(chocoBanana)
         AuthoringType.HELL_GOLF -> HellGolfAuthoring.problems(hellGolf)
@@ -185,6 +187,7 @@ data class BoardDraft(
         AuthoringType.SINKAMINO -> SinkaminoAuthoring.formatProblems(sinkamino)
         AuthoringType.PENCILS -> PencilsAuthoring.formatProblems(pencils)
         AuthoringType.SKELETON_PUZZLE -> SkeletonPuzzleAuthoring.formatProblems(skeletonPuzzle)
+        AuthoringType.NUMBER_SKELETON -> NumberSkeletonAuthoring.formatProblems(numberSkeleton)
         AuthoringType.ZEBRA_ROPE -> ZebraRopeAuthoring.formatProblems(zebraRope)
         AuthoringType.WHIMSICAL_KNIGHT -> WhimsicalKnightAuthoring.formatProblems(whimsicalKnight)
         AuthoringType.OMINO_TREE -> OminoTreeAuthoring.formatProblems(ominoTree)
@@ -326,6 +329,8 @@ data class BoardDraft(
             CanonBoard(HashiAuthoring.canonFromDraft(hashi), hashi.cols, hashi.rows)
         AuthoringType.SKELETON_PUZZLE ->
             CanonBoard(SkeletonPuzzleAuthoring.canonFromDraft(skeletonPuzzle), skeletonPuzzle.cols, skeletonPuzzle.rows)
+        AuthoringType.NUMBER_SKELETON ->
+            CanonBoard(NumberSkeletonAuthoring.canonFromDraft(numberSkeleton), numberSkeleton.cols, numberSkeleton.rows)
         AuthoringType.PENCILS ->
             CanonBoard(PencilsAuthoring.canonFromDraft(pencils), pencils.cols, pencils.rows)
         AuthoringType.CHOCO_BANANA ->
@@ -437,6 +442,7 @@ data class BoardDraft(
             AuthoringType.MANNEQUIN_GATE_2 -> BoardDraft(mannequinGate2 = MannequinGate2Authoring.draftFromCanon(canon))
             AuthoringType.HASHI -> BoardDraft(hashi = HashiAuthoring.draftFromCanon(canon))
             AuthoringType.SKELETON_PUZZLE -> BoardDraft(skeletonPuzzle = SkeletonPuzzleAuthoring.draftFromCanon(canon))
+            AuthoringType.NUMBER_SKELETON -> BoardDraft(numberSkeleton = NumberSkeletonAuthoring.draftFromCanon(canon))
             AuthoringType.PENCILS -> BoardDraft(pencils = PencilsAuthoring.draftFromCanon(canon))
             AuthoringType.CHOCO_BANANA -> BoardDraft(chocoBanana = ChocoBananaAuthoring.draftFromCanon(canon))
             AuthoringType.HELL_GOLF -> BoardDraft(hellGolf = HellGolfAuthoring.draftFromCanon(canon))

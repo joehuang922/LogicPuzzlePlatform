@@ -145,8 +145,8 @@ Implemented in `parsers/src/puzzle_parsers/number_skeleton/`. Grid lines are **s
 1. **Board.**
    - `grid_utils.rectify_board` finds and flattens the board (curved pages included).
    - When a photo shows more than one board, the parser reads the largest one that is fully in view: puzzle 2 in board-2, puzzle 1 in board-1.
-   - The lines are found with `detect_grid_lines` (solid lines).
-2. **Blocks.** A square is a block when the middle of its crop (`cell_ocr.crop_cell` with a margin) is mostly dark. The cut is Otsu over all squares' mean brightness, so a grey fold shadow or a dim photo still splits white from black.
+   - The lines are found with the shared `find_grid_lines` (solid lines).
+2. **Blocks.** A square is a block when the middle of its crop (`cell_ocr.crop_cell`, margin 0.25) is dark. The cut sits midway between the two brightness clusters of all squares (`split_dark`), so a grey fold shadow or a dim photo still splits white from black. Clusters under 60 levels apart mean no blocks.
 3. **Number list.**
    - The list is printed text, not cell clues, so `read_grid_clues` / `_OCR_TYPES` don't apply.
    - The parser crops the page beside the board: left of it, from a little above its top to a little below its bottom. Puzzle 1's list tail above puzzle 2 stays out.
@@ -156,7 +156,9 @@ Implemented in `parsers/src/puzzle_parsers/number_skeleton/`. Grid lines are **s
 4. **Validation.** `validate()` checks that `cells` is rectangular 0/1, every entry is 2+ digits, and slots and numbers match by length.
 5. **Samples.**
    - `number-skeleton-board-{1,2}.canon.json` are hand-checked against the photos and solved (CP-SAT) for a unique solution.
-   - `tests/test_number_skeleton_parser.py` pins both at full size and at 2000 px, with the list read stubbed.
+   - Both boards read exactly at full size and at 2000 px, and live Gemini read both lists exactly.
+   - `tests/test_number_skeleton_parser.py` pins both masks at full size and at 2000 px, with the list read stubbed.
+   - The rules page doesn't parse: `rectify_board` picks another rectangle on that busy page.
 
 ## Android
 
@@ -171,7 +173,7 @@ Implemented in `parsers/src/puzzle_parsers/number_skeleton/`. Grid lines are **s
 - `NumberSkeletonAuthoring` works on the canon itself:
   - tap a square to toggle white / black;
   - numbers go in a text field, one per line;
-  - rows and columns can be added or removed at the bottom / right.
+  - rows and columns can be added or removed at any edge (`GridEdgeControls`).
 - `formatProblems` ports the web editor's; `problems` adds the "cell in no slot" warning.
 - `NumberSkeletonMiniBoard` is the batch tile: white and black squares, framed red when the draft has problems.
 

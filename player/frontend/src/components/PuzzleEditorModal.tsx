@@ -46,6 +46,7 @@ import DoubleLRingEditor from "./DoubleLRingEditor";
 import MannequinGate2Editor from "./MannequinGate2Editor";
 import HashiEditor from "./HashiEditor";
 import SkeletonPuzzleEditor from "./SkeletonPuzzleEditor";
+import NumberSkeletonEditor from "./NumberSkeletonEditor";
 import ZebraRopeEditor from "./ZebraRopeEditor";
 import WhimsicalKnightEditor from "./WhimsicalKnightEditor";
 import OminoTreeEditor from "./OminoTreeEditor";
@@ -80,7 +81,7 @@ export const EDITOR_TYPE_NAMES = [
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "double-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
-  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku",
+  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -140,6 +141,7 @@ function CanonEditor({
     case "mannequin-gate-2": return <MannequinGate2Editor initialJson={canonRepr} onChange={onChange} />;
     case "hashi": return <HashiEditor initialJson={canonRepr} onChange={onChange} />;
     case "skeleton-puzzle": return <SkeletonPuzzleEditor initialJson={canonRepr} onChange={onChange} />;
+    case "number-skeleton": return <NumberSkeletonEditor initialJson={canonRepr} onChange={onChange} />;
     case "zebra-rope": return <ZebraRopeEditor initialJson={canonRepr} onChange={onChange} />;
     case "whimsical-knight": return <WhimsicalKnightEditor initialJson={canonRepr} onChange={onChange} />;
     case "omino-tree": return <OminoTreeEditor initialJson={canonRepr} onChange={onChange} />;

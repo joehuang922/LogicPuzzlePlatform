@@ -129,6 +129,7 @@ enum class AuthoringType(
     L_RING("L-Ring", "えるりんぐ", LRingAuthoring.PUZZLE_TYPE),
     HASHI("Hashi", "橋をかけろ", HashiAuthoring.PUZZLE_TYPE),
     SKELETON_PUZZLE("Skeleton Puzzle", "スケルトンパズル", SkeletonPuzzleAuthoring.PUZZLE_TYPE),
+    NUMBER_SKELETON("Number Skeleton", "ナンスケ", NumberSkeletonAuthoring.PUZZLE_TYPE),
     PENCILS("Pencils", "ペンシルズ", PencilsAuthoring.PUZZLE_TYPE),
     CHOCO_BANANA("Choco Banana", "チョコバナナ", ChocoBananaAuthoring.PUZZLE_TYPE),
     HELL_GOLF("Hell Golf", "ヘルゴルフ", HellGolfAuthoring.PUZZLE_TYPE),

@@ -630,6 +630,28 @@ export interface SkeletonPuzzleAnswer {
   placements: SkeletonPuzzlePlacement[];
 }
 
+// Number Skeleton / Nansuke (type 69). A grid of white cells and black blocks; every
+// number fills one slot (maximal across/down run of 2+ white cells), one digit per cell.
+export interface NumberSkeletonCanon {
+  // rows x cols; 1 = a white cell, 0 = a black block
+  cells: number[][];
+  // the number list in print order, as digit strings (leading zeros kept)
+  numbers: string[];
+}
+
+export interface NumberSkeletonPlacement {
+  // index into the canon's numbers
+  number: number;
+  // the slot's first cell
+  r: number;
+  c: number;
+  dir: "across" | "down";
+}
+
+export interface NumberSkeletonAnswer {
+  placements: NumberSkeletonPlacement[];
+}
+
 // Zebra Rope (type 36). Circles share Kuralin's doubled coordinates and colour codes.
 export type ZebraRopeCircle = KuralinCircle;
 

@@ -41,6 +41,7 @@ import doubleLRingSchema from "../../../../schemas/canon/double-l-ring.json";
 import mannequinGate2Schema from "../../../../schemas/canon/mannequin-gate-2.json";
 import hashiSchema from "../../../../schemas/canon/hashi.json";
 import skeletonPuzzleSchema from "../../../../schemas/canon/skeleton-puzzle.json";
+import numberSkeletonSchema from "../../../../schemas/canon/number-skeleton.json";
 import zebraRopeSchema from "../../../../schemas/canon/zebra-rope.json";
 import whimsicalKnightSchema from "../../../../schemas/canon/whimsical-knight.json";
 import ominoTreeSchema from "../../../../schemas/canon/omino-tree.json";
@@ -140,6 +141,7 @@ const validators: Record<number, ValidateFunction> = {
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
+  69: ajv.compile(numberSkeletonSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -653,6 +655,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // words are kana (and ー) of 2+ letters; marks sit on cells. Editors block on the same list.
   35: (data: { cells: number[][]; words: { word: string }[]; marks?: { r: number; c: number }[] }) =>
     checkSkeletonPuzzle(data),
+  // Number Skeleton: every number fills one slot, so slots and numbers must match by
+  // length; entries are 2+ digits. Editors block on the same list.
+  69: (data: { cells: number[][]; numbers: string[] }) => checkNumberSkeleton(data),
   // Nurimaze: the symbol grid fixes the size; the walls must fit it and every one must
   // separate two rooms.
   3: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) =>
@@ -1135,31 +1140,12 @@ const SKELETON_KANA = /^[\u3041-\u3096\u309D\u309E\u30A1-\u30FA\u30FC-\u30FE]+$/
 
 function checkSkeletonPuzzle(data: { cells: number[][]; words: { word: string }[]; marks?: { r: number; c: number }[] }): void {
   const { cells, words } = data;
-  const rows = cells.length;
   const cols = cells[0]?.length ?? 0;
   if (cells.some((row) => row.length !== cols)) {
     throw new Error("Invalid skeleton-puzzle: cells must be rectangular");
   }
   const isCell = (r: number, c: number) => cells[r]?.[c] === 1;
-  // Slot lengths: maximal across and down runs of 2+ cells.
-  const slots = new Map<number, number>();
-  const count = (len: number) => {
-    if (len >= 2) slots.set(len, (slots.get(len) ?? 0) + 1);
-  };
-  for (let r = 0; r < rows; r++) {
-    let run = 0;
-    for (let c = 0; c <= cols; c++) {
-      if (c < cols && isCell(r, c)) run++;
-      else { count(run); run = 0; }
-    }
-  }
-  for (let c = 0; c < cols; c++) {
-    let run = 0;
-    for (let r = 0; r <= rows; r++) {
-      if (r < rows && isCell(r, c)) run++;
-      else { count(run); run = 0; }
-    }
-  }
+  const slots = slotLengths(cells);
   const wordLengths = new Map<number, number>();
   words.forEach(({ word }, i) => {
     if (!SKELETON_KANA.test(word)) {
@@ -1178,6 +1164,54 @@ function checkSkeletonPuzzle(data: { cells: number[][]; words: { word: string }[
   }
   for (const m of data.marks ?? []) {
     if (!isCell(m.r, m.c)) throw new Error(`Invalid skeleton-puzzle: mark at R${m.r + 1}C${m.c + 1} is not on a cell`);
+  }
+}
+
+/** Lengths of the maximal across and down runs of 2+ cells (Skeleton Puzzle, Number Skeleton). */
+function slotLengths(cells: number[][]): Map<number, number> {
+  const rows = cells.length;
+  const cols = cells[0]?.length ?? 0;
+  const isCell = (r: number, c: number) => cells[r]?.[c] === 1;
+  const slots = new Map<number, number>();
+  const count = (len: number) => {
+    if (len >= 2) slots.set(len, (slots.get(len) ?? 0) + 1);
+  };
+  for (let r = 0; r < rows; r++) {
+    let run = 0;
+    for (let c = 0; c <= cols; c++) {
+      if (c < cols && isCell(r, c)) run++;
+      else { count(run); run = 0; }
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    let run = 0;
+    for (let r = 0; r <= rows; r++) {
+      if (r < rows && isCell(r, c)) run++;
+      else { count(run); run = 0; }
+    }
+  }
+  return slots;
+}
+
+function checkNumberSkeleton(data: { cells: number[][]; numbers: string[] }): void {
+  const { cells, numbers } = data;
+  const cols = cells[0]?.length ?? 0;
+  if (cells.some((row) => row.length !== cols)) {
+    throw new Error("Invalid number-skeleton: cells must be rectangular");
+  }
+  const slots = slotLengths(cells);
+  const lengths = new Map<number, number>();
+  numbers.forEach((n, i) => {
+    if (!/^[0-9]+$/.test(n)) throw new Error(`Invalid number-skeleton: number ${i + 1} "${n}" must be digits only`);
+    if (n.length < 2) throw new Error(`Invalid number-skeleton: number ${i + 1} "${n}" is under 2 digits`);
+    lengths.set(n.length, (lengths.get(n.length) ?? 0) + 1);
+  });
+  for (const len of [...new Set([...slots.keys(), ...lengths.keys()])].sort((a, b) => a - b)) {
+    const s = slots.get(len) ?? 0;
+    const w = lengths.get(len) ?? 0;
+    if (s !== w) {
+      throw new Error(`Invalid number-skeleton: ${s} slot${s === 1 ? "" : "s"} of length ${len} but ${w} number${w === 1 ? "" : "s"} of ${len} digit${len === 1 ? "" : "s"}`);
+    }
   }
 }
 

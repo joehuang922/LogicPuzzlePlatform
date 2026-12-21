@@ -425,6 +425,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "cells or words, and set its title. A red tile's slots and words " +
                                         "don't match by length."
+                                AuthoringType.NUMBER_SKELETON ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "blocks or numbers, and set its title. A red tile's slots and numbers " +
+                                        "don't match by length."
                                 AuthoringType.PENCILS ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "numbers or heads, and set its title. A red tile has no clues or a " +
@@ -864,6 +868,9 @@ private fun ReviewScreen(
                     AuthoringType.SKELETON_PUZZLE ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a square to make it a " +
                             "cell or not or mark it, fix the word list below, delete a phantom line, or add a missed one."
+                    AuthoringType.NUMBER_SKELETON ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a square to make it " +
+                            "white or black, fix the number list below, delete a phantom line, or add a missed one."
                     AuthoringType.PENCILS ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
                             "number or pick a head's direction, delete a phantom line, or add a missed one."

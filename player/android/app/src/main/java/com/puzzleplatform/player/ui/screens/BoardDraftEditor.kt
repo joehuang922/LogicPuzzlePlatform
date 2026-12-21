@@ -64,6 +64,7 @@ import com.puzzleplatform.player.ui.board.LRingMiniBoard
 import com.puzzleplatform.player.ui.board.HashiMiniBoard
 import com.puzzleplatform.player.ui.board.HellGolfMiniBoard
 import com.puzzleplatform.player.ui.board.SkeletonPuzzleMiniBoard
+import com.puzzleplatform.player.ui.board.NumberSkeletonMiniBoard
 import com.puzzleplatform.player.ui.board.PencilsMiniBoard
 import com.puzzleplatform.player.ui.board.ChocoBananaBoard
 import com.puzzleplatform.player.puzzle.ChocoBananaAuthoring
@@ -398,6 +399,10 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(skeletonPuzzle = t(it.skeletonPuzzle)) } },
         )
+        AuthoringType.NUMBER_SKELETON -> NumberSkeletonEditor(
+            draft = board.numberSkeleton,
+            onChange = { t -> onChange { it.copy(numberSkeleton = t(it.numberSkeleton)) } },
+        )
         AuthoringType.PENCILS -> PencilsEditor(
             draft = board.pencils,
             selectedCell = selectedCell,
@@ -640,6 +645,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.DOUBLE_L_RING -> LRingMiniBoard(draft = board.doubleLRing, hasProblems = hasProblems, size = size)
         AuthoringType.HASHI -> HashiMiniBoard(draft = board.hashi, hasProblems = hasProblems, size = size)
         AuthoringType.SKELETON_PUZZLE -> SkeletonPuzzleMiniBoard(draft = board.skeletonPuzzle, hasProblems = hasProblems, size = size)
+        AuthoringType.NUMBER_SKELETON -> NumberSkeletonMiniBoard(draft = board.numberSkeleton, hasProblems = hasProblems, size = size)
         AuthoringType.PENCILS -> PencilsMiniBoard(draft = board.pencils, hasProblems = hasProblems, size = size)
         AuthoringType.CHOCO_BANANA ->
             ClueGridMiniBoard(draft = board.chocoBanana, hasProblems = hasProblems, size = size)

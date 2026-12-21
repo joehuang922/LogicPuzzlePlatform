@@ -451,3 +451,26 @@ describe("calc sudoku canon (type 66)", () => {
     expect(() => validateCanon(66, b)).toThrow(/right numbers must be 6x5/);
   });
 });
+
+describe("number skeleton canon (type 69)", () => {
+  const nsSample = (i: number) =>
+    JSON.parse(readFileSync(join(__dirname, `../../../../docs/number-skeleton/number-skeleton-board-${i}.canon.json`), "utf8"));
+
+  it("accepts the samples", () => {
+    expect(() => validateCanon(69, nsSample(1))).not.toThrow();
+    expect(() => validateCanon(69, nsSample(2))).not.toThrow();
+  });
+
+  it("rejects slots and numbers that don't match by length", () => {
+    const b = nsSample(1);
+    b.numbers.pop();
+    expect(() => validateCanon(69, b)).toThrow(/4 slots of length 5 but 3 numbers of 5 digits/);
+  });
+
+  it("rejects entries that aren't 2+ digits", () => {
+    const cells = [[1, 1], [0, 0]];
+    expect(() => validateCanon(69, { cells, numbers: ["1a"] })).toThrow(/digits only/);
+    expect(() => validateCanon(69, { cells, numbers: ["7"] })).toThrow(/under 2 digits/);
+    expect(() => validateCanon(69, { cells, numbers: ["07"] })).not.toThrow();
+  });
+});

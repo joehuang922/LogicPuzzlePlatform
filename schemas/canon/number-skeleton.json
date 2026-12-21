@@ -1,0 +1,35 @@
+{
+  "title": "Number Skeleton Canonical Representation",
+  "description": "Nansuke: a rectangular grid of white cells and black blocks with a number list. Every number fills one slot (a maximal across or down run of 2+ white cells), one digit per cell; crossing numbers share their digit.",
+  "type": "object",
+  "required": [
+    "cells",
+    "numbers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "rows x cols squares. 1 = a white cell, 0 = a black block.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "numbers": {
+      "description": "The number list in print order, as digit strings (leading zeros kept).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
