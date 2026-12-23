@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { SlalomCanon, SlalomAnswer, SlalomGate } from "../types/canon";
+import { slalomGateLabels } from "../utils/slalomLabels";
 
 interface SlalomBoardProps {
   canon: SlalomCanon;
@@ -326,49 +327,23 @@ export default function SlalomBoard({
             }
           })}
 
-          {/* Gate numbers (directed integer in both adjacent wall cells) */}
-          {gates.flatMap((gate, gi) => {
-            if (gate.number === null) return [];
-            const markers: { r: number; c: number; arrow: string }[] = [];
-            if (gate.orientation === "h") {
-              if (gate.from > 0 && cells[gate.line]?.[gate.from - 1] === 1) {
-                markers.push({ r: gate.line, c: gate.from - 1, arrow: "→" });
-              }
-              if (gate.to < cols - 1 && cells[gate.line]?.[gate.to + 1] === 1) {
-                markers.push({ r: gate.line, c: gate.to + 1, arrow: "←" });
-              }
-            } else {
-              if (gate.from > 0 && cells[gate.from - 1]?.[gate.line] === 1) {
-                markers.push({ r: gate.from - 1, c: gate.line, arrow: "↓" });
-              }
-              if (gate.to < rows - 1 && cells[gate.to + 1]?.[gate.line] === 1) {
-                markers.push({ r: gate.to + 1, c: gate.line, arrow: "↑" });
-              }
-            }
+          {/* Gate numbers with an arrow toward the gate, in the wall cells capping it */}
+          {slalomGateLabels(cells, gates).map(({ gate: gi, r, c, arrow }) => {
+            const { number } = gates[gi];
             const fs = CELL_SIZE * 0.3;
-            return markers.map((m, mi) => {
-              const cx = (m.c + 0.5) * CELL_SIZE;
-              const cy = (m.r + 0.5) * CELL_SIZE;
-              if (gate.orientation === "h") {
-                return (
-                  <g key={`gn-${gi}-${mi}`} pointerEvents="none">
-                    <text x={cx} y={cy - fs * 0.45} textAnchor="middle" dominantBaseline="central"
-                      fontSize={fs} fill="#fff">{m.arrow}</text>
-                    <text x={cx} y={cy + fs * 0.55} textAnchor="middle" dominantBaseline="central"
-                      fontSize={fs} fontWeight="bold" fill="#fff">{gate.number}</text>
-                  </g>
-                );
-              } else {
-                return (
-                  <g key={`gn-${gi}-${mi}`} pointerEvents="none">
-                    <text x={cx - fs * 0.45} y={cy} textAnchor="middle" dominantBaseline="central"
-                      fontSize={fs} fontWeight="bold" fill="#fff">{gate.number}</text>
-                    <text x={cx + fs * 0.45} y={cy} textAnchor="middle" dominantBaseline="central"
-                      fontSize={fs} fill="#fff">{m.arrow}</text>
-                  </g>
-                );
-              }
-            });
+            const cx = (c + 0.5) * CELL_SIZE;
+            const cy = (r + 0.5) * CELL_SIZE;
+            const horizontal = gates[gi].orientation === "h";
+            const arrowAt = horizontal ? { x: cx, y: cy - fs * 0.45 } : { x: cx + fs * 0.45, y: cy };
+            const numberAt = horizontal ? { x: cx, y: cy + fs * 0.55 } : { x: cx - fs * 0.45, y: cy };
+            return (
+              <g key={`gn-${gi}-${arrow}`} pointerEvents="none">
+                <text {...arrowAt} textAnchor="middle" dominantBaseline="central"
+                  fontSize={fs} fill="#fff">{arrow}</text>
+                <text {...numberAt} textAnchor="middle" dominantBaseline="central"
+                  fontSize={fs} fontWeight="bold" fill="#fff">{number}</text>
+              </g>
+            );
           })}
 
           {/* Start cell (circled number) */}

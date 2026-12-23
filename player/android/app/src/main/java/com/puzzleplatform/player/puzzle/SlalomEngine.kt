@@ -47,6 +47,26 @@ object SlalomEngine : PuzzleEngine {
         fun isWall(r: Int, c: Int): Boolean = cells.getOrNull(r)?.getOrNull(c) == 1
     }
 
+    /** Gate [gate] (an index into [Canon.gates]) shows its number and [arrow] in wall cell ([r], [c]). */
+    data class GateLabel(val gate: Int, val r: Int, val c: Int, val arrow: String)
+
+    /**
+     * Where to write each numbered gate's order: the wall cells capping it. As in Nikoli's
+     * print, a wall capping several numbered gates stays blank; an unnumbered gate has no
+     * label to collide with, so it doesn't count. Mirrors slalomGateLabels on the web.
+     */
+    fun gateLabels(canon: Canon): List<GateLabel> {
+        val candidates = canon.gates.flatMapIndexed { i, g ->
+            when {
+                g.number == null -> emptyList()
+                g.vertical -> listOf(GateLabel(i, g.from - 1, g.line, "↓"), GateLabel(i, g.to + 1, g.line, "↑"))
+                else -> listOf(GateLabel(i, g.line, g.from - 1, "→"), GateLabel(i, g.line, g.to + 1, "←"))
+            }.filter { canon.isWall(it.r, it.c) }
+        }
+        val uses = candidates.groupingBy { it.r to it.c }.eachCount()
+        return candidates.filter { uses[it.r to it.c] == 1 }
+    }
+
     fun hKey(r: Int, c: Int): String = "h:$r,$c"
     fun vKey(r: Int, c: Int): String = "v:$r,$c"
 

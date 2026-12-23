@@ -58,6 +58,7 @@ fun SlalomBoard(
     val rows = canon.rows
     val cols = canon.cols
     if (rows == 0 || cols == 0) return
+    val gateLabels = remember(canon) { SlalomEngine.gateLabels(canon) }
 
     // ZoomableBoard's gesture closures outlive recomposition, so read the freshest
     // values and callback through state.
@@ -113,15 +114,9 @@ fun SlalomBoard(
         }
 
         // Gate order numbers in the wall cells capping each numbered gate.
-        for (gate in canon.gates) {
-            val n = gate.number ?: continue
-            if (gate.vertical) {
-                if (canon.isWall(gate.from - 1, gate.line)) drawGateLabel(n, "↓", gate.from - 1, gate.line, false, cell)
-                if (canon.isWall(gate.to + 1, gate.line)) drawGateLabel(n, "↑", gate.to + 1, gate.line, false, cell)
-            } else {
-                if (canon.isWall(gate.line, gate.from - 1)) drawGateLabel(n, "→", gate.line, gate.from - 1, true, cell)
-                if (canon.isWall(gate.line, gate.to + 1)) drawGateLabel(n, "←", gate.line, gate.to + 1, true, cell)
-            }
+        for (l in gateLabels) {
+            val gate = canon.gates[l.gate]
+            drawGateLabel(gate.number ?: continue, l.arrow, l.r, l.c, !gate.vertical, cell)
         }
 
         // Start cell: circled gate count.

@@ -99,7 +99,7 @@ The trail forms a valid closed loop through the start cell AND crosses every gat
 - Black wall cells cannot be entered.
 - The start cell is highlighted (circled number displayed).
 - Gates are rendered as dashed lines through cell centers.
-- Numbered gates show their number adjacent to the gate with an arrow indicating which gate it labels.
+- Numbered gates show their number adjacent to the gate with an arrow indicating which gate it labels. A wall capping two or more numbered gates stays blank, as in Nikoli's print; unnumbered gates don't count.
 
 ### Progress calculation
 

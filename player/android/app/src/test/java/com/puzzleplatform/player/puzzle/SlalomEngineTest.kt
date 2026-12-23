@@ -123,4 +123,23 @@ class SlalomEngineTest {
         val corner = SlalomEngine.trail(2, 3, mapOf("h:0,0" to 1, "v:0,0" to 1))
         assertFalse(SlalomEngine.canDraw(c, corner, 0 to 0, 0 to 1)) // (0,0) already has two
     }
+
+    private fun labels(cells: String, vararg gates: Pair<Int, Int?>): List<String> {
+        val c = SlalomEngine.parse(puzzle("""{
+            "cells": [$cells], "start": {"row": 0, "col": 0}, "gateCount": ${gates.size},
+            "gates": [${gates.joinToString { (col, n) ->
+            """{"orientation": "h", "line": 0, "from": $col, "to": $col, "number": $n}"""
+        }}]}"""))
+        return SlalomEngine.gateLabels(c).map { "${c.gates[it.gate].number}${it.arrow}${it.r},${it.c}" }
+    }
+
+    @Test
+    fun gateLabels_leaveAWallSharedByNumberedGatesBlank() {
+        assertEquals(listOf("4→0,0", "4←0,2"), labels("[1,0,1]", 1 to 4))
+        assertEquals(listOf("1→0,0", "2←0,4"), labels("[1,0,1,0,1]", 1 to 1, 3 to 2))
+        // An unnumbered gate draws no label, so it doesn't make the wall shared.
+        assertEquals(listOf("1→0,0", "1←0,2"), labels("[1,0,1,0,1]", 1 to 1, 3 to null))
+        // The middle gate shares both its walls, so it shows nothing.
+        assertEquals(listOf("1→0,0", "3←0,6"), labels("[1,0,1,0,1,0,1]", 1 to 1, 3 to 2, 5 to 3))
+    }
 }
