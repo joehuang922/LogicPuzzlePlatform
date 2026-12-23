@@ -9,6 +9,7 @@ import com.puzzleplatform.player.data.local.AppDatabase
 import com.puzzleplatform.player.data.local.toEntity
 import com.puzzleplatform.player.data.local.toLocalEntity
 import com.puzzleplatform.player.data.local.toModel
+import com.puzzleplatform.player.data.model.AdminStats
 import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CreateCollectionRequest
 import com.puzzleplatform.player.data.model.CreatePuzzleRequest
@@ -23,10 +24,13 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleFieldsPatch
 import com.puzzleplatform.player.data.model.UpdateCollectionRequest
 import com.puzzleplatform.player.data.model.UpdatePuzzleRequest
+import com.puzzleplatform.player.data.model.computeAdminStats
 import com.puzzleplatform.player.data.model.defaultCollection
 import com.puzzleplatform.player.data.model.sortedForDisplay
 import com.puzzleplatform.player.data.sync.SyncClock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
@@ -61,6 +65,13 @@ class AdminRepository(
 
     suspend fun listCollections(): List<Collection> =
         api.listCollections().collections.sortedForDisplay()
+
+    /** The dashboard's figures, always from the server. */
+    suspend fun adminStats(): AdminStats = coroutineScope {
+        val types = async { api.listPuzzleTypes().puzzleTypes }
+        val collections = api.listCollections()
+        computeAdminStats(types.await(), collections.collections, collections.uncollectedCount)
+    }
 
     /**
      * The collection pickers' options, cache first: emits the collections cached in

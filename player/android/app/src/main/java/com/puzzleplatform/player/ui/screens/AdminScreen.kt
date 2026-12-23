@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * Admin hub: entry point for in-app authoring. Links to create or edit a collection, create
+ * Admin hub: entry point for in-app authoring. Links to the content dashboard, and to create or edit a collection, create
  * questions (sudoku, nonogram, kakuro, slitherlink, nurikabe, heyawake, picto link,
  * yajilin, ripple effect, masyu, slalom, shakashaka, akari, number link, shikaku, fillomino, kuralin,
  * norinori, double choco, LITS, nurimaze, hitori, nuritwin, tentaishow, unequal sudoku, corner chain, sinkamino, balance link, L-Ring, Hashi, skeleton puzzle, pencils, choco banana, hell golf) from
@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AdminScreen(
     onBack: () -> Unit,
+    onDashboard: () -> Unit,
     onCreateCollection: () -> Unit,
     onEditCollection: () -> Unit,
     onPublishers: () -> Unit,
@@ -60,6 +61,9 @@ fun AdminScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Button(onClick = onDashboard, modifier = Modifier.fillMaxWidth()) {
+                Text("Dashboard")
+            }
             Button(onClick = onCreateCollection, modifier = Modifier.fillMaxWidth()) {
                 Text("Create collection")
             }
