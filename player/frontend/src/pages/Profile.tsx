@@ -505,18 +505,24 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
                 // Assigned puzzles show how far the player has got on the board,
                 // not 0 / 1; counted missions show their count.
                 const fraction = m.puzzleProgress != null ? m.puzzleProgress : m.target > 0 ? m.progress / m.target : 0;
+                // Focus collection missions wear the focus amber; the stripe and ★ stay once completed.
+                const fromFocus = m.collectionId != null;
+                const edge = `1px solid ${m.completed ? "#4caf50" : fromFocus ? "#f0d48a" : "#ddd"}`;
                 return (
                 <div key={m.id} style={{
                   padding: "0.75rem",
-                  border: "1px solid",
-                  borderColor: m.completed ? "#4caf50" : "#ddd",
+                  borderTop: edge,
+                  borderRight: edge,
+                  borderBottom: edge,
+                  borderLeft: fromFocus ? "5px solid #f0b429" : edge,
                   borderRadius: 8,
-                  backgroundColor: m.completed ? "#f1f8e9" : "#fff",
+                  backgroundColor: m.completed ? "#f1f8e9" : fromFocus ? "#fffaf0" : "#fff",
                   display: "flex",
                   flexDirection: "column",
                   gap: "0.4rem",
                 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}>
+                    {fromFocus && <span title="From your focus collection" style={{ color: "#f0b429" }}>★</span>}
                     {m.size && (
                       <span style={{
                         fontSize: "0.7rem",

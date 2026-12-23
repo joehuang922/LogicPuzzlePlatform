@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -475,10 +476,16 @@ private fun MissionCard(
 ) {
     // A type mission opens that type's puzzles on Home.
     val typeId = m.typeId.takeIf { m.kind == "solve_type" }
+    // Focus collection missions wear the focus amber, completed or not.
+    val fromFocus = m.collectionId != null
+    val doneColor = if (fromFocus) FOCUS_INK else MaterialTheme.colorScheme.primary
     Card(
         Modifier.fillMaxWidth().then(
             if (typeId != null) Modifier.clickable { onOpenType(typeId) } else Modifier
-        )
+        ),
+        colors = if (fromFocus) CardDefaults.cardColors(containerColor = FOCUS_BOX, contentColor = Color.Black)
+        else CardDefaults.cardColors(),
+        border = if (fromFocus) androidx.compose.foundation.BorderStroke(1.dp, FOCUS_BORDER) else null,
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -486,6 +493,7 @@ private fun MissionCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (fromFocus) Text("★", color = FOCUS_REACHED)
                 m.size?.let { size ->
                     Text(
                         size,
@@ -502,7 +510,7 @@ private fun MissionCard(
                     (if (m.completed) "✓ " else "") + "+${m.xp} XP",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (m.completed) MaterialTheme.colorScheme.primary else XP_COLOR,
+                    color = if (m.completed) doneColor else XP_COLOR,
                 )
                 if (m.refreshable) {
                     if (refreshing) {

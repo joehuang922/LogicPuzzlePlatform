@@ -44,11 +44,11 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 // The focus collection's amber, as on web.
-private val FOCUS_INK = Color(0xFF8A5A00)
-private val FOCUS_BORDER = Color(0xFFF0D48A)
+internal val FOCUS_INK = Color(0xFF8A5A00)
+internal val FOCUS_BORDER = Color(0xFFF0D48A)
 private val FOCUS_FILL = Color(0xFFFFF4D6)
-private val FOCUS_REACHED = Color(0xFFF0B429)
-private val FOCUS_BOX = Color(0xFFFFFAF0)
+internal val FOCUS_REACHED = Color(0xFFF0B429)
+internal val FOCUS_BOX = Color(0xFFFFFAF0)
 
 /** "★ Focus" pill on the player's focus collection. */
 @Composable
