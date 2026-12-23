@@ -538,6 +538,8 @@ export interface Mission {
   /** Drawn from the player's focus collection: only its solves count. */
   collectionId?: number | null;
   collectionName?: string | null;
+  /** Added by the focus collection on top of the normal set; the set bonus doesn't need it. */
+  extra?: boolean;
   completed: boolean;
   completedAt: string | null;
   /** This mission was refreshed (the period's one refresh). */
@@ -548,7 +550,7 @@ export interface Mission {
   xp: number;
 }
 
-/** Missions of the current periods, and the XP for completing all of a period's. */
+/** Missions of the current periods, and the XP for completing a period's normal set. */
 export interface MissionsResponse {
   missions: Mission[];
   setBonusXp: Record<MissionPeriod, number>;
@@ -572,8 +574,8 @@ export function refreshMission(player: number, missionId: number) {
 }
 
 /**
- * The player's focus collection (a sealed one): new missions draw from it
- * first. "completed" is reported once, when its last puzzle is solved.
+ * The player's focus collection (a sealed one): it adds missions of its own
+ * to each new period. "completed" is reported once, when its last puzzle is solved.
  */
 export interface Focus {
   collectionId: number;

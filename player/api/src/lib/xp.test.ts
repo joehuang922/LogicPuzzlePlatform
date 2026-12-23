@@ -65,6 +65,15 @@ describe("solvesInWindow", () => {
   });
 });
 
+describe("set bonus with focus extras", () => {
+  const day = (completed: boolean, extra = false) => ({ period: "day" as const, periodStart: "2026-12-01", completed, extra });
+
+  it("needs only the normal missions; a completed extra pays its own XP", () => {
+    expect(summarizeXp([], [day(true), day(false, true)])).toMatchObject({ fromMissions: 25, fromSetBonuses: 50 });
+    expect(summarizeXp([], [day(false), day(true, true)])).toMatchObject({ fromMissions: 25, fromSetBonuses: 0 });
+  });
+});
+
 describe("solveGain", () => {
   const labels = new Map([[6, "Nurikabe"], [2, "Sudoku"]]);
   const at = (t: string) => `2026-12-01 ${t}`;

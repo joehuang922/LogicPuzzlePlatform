@@ -385,10 +385,13 @@ private fun MissionPeriodHeader(period: String, group: List<Mission>, setBonusXp
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (setBonusXp != null) {
-            val allDone = done == group.size
+        // The set bonus needs the normal missions only, not the focus collection's extras.
+        val normal = group.filter { !it.extra }
+        if (setBonusXp != null && normal.isNotEmpty()) {
+            val allDone = normal.all { it.completed }
+            val label = if (normal.size < group.size) "All normal missions done" else "All done"
             Text(
-                (if (allDone) "✓ " else "") + "All done: +$setBonusXp XP",
+                (if (allDone) "✓ " else "") + "$label: +$setBonusXp XP",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (allDone) MaterialTheme.colorScheme.primary else XP_COLOR,
             )

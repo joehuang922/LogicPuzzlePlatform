@@ -495,7 +495,7 @@ class PuzzleRepository(
         val ends = missions.mapNotNull { LocalMissionProgress.toSqlDateTime(it.endsAt) }
         if (starts.isEmpty() || ends.isEmpty()) return missions
         val finishes = db.attemptDao().finishesBetween(starts.min(), ends.max()).map {
-            LocalMissionProgress.Finish(it.question, it.typeId, it.difficulty, it.finishedAt)
+            LocalMissionProgress.Finish(it.question, it.typeId, it.difficulty, it.finishedAt, it.collection)
         }
         val assigned = missions.mapNotNull { it.questionId }.distinct()
         val latest = if (assigned.isEmpty()) emptyMap() else

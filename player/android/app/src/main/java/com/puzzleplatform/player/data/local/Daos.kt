@@ -110,12 +110,12 @@ interface AttemptDao {
 
     /**
      * Finished attempts in [from, to) (UTC "YYYY-MM-DD HH:MM:SS"), with their puzzle's
-     * type and difficulty when it's cached: local mission progress.
+     * type, difficulty and collection when it's cached: local mission progress.
      */
     @Query(
         """
         SELECT a.question AS question, p.puzzleType AS typeId, p.difficulty AS difficulty,
-               a.finishedAt AS finishedAt
+               a.finishedAt AS finishedAt, p.srcCollection AS collection
         FROM attempts a LEFT JOIN puzzles p ON p.id = a.question
         WHERE a.finishedAt IS NOT NULL AND a.finishedAt >= :from AND a.finishedAt < :to
         """
@@ -129,6 +129,7 @@ data class AttemptFinish(
     val typeId: Int?,
     val difficulty: Int?,
     val finishedAt: String,
+    val collection: Int?,
 )
 
 @Dao

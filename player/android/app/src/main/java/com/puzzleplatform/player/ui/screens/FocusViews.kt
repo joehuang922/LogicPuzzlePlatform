@@ -68,7 +68,7 @@ fun FocusPill(modifier: Modifier = Modifier) {
 
 /**
  * Inside an open sealed collection: make it the focus, or stop focusing it.
- * Missions already drawn stay; new ones draw from the focus.
+ * Missions already drawn stay; new periods add the focus's own.
  */
 @Composable
 fun FocusBar(
@@ -87,7 +87,7 @@ fun FocusBar(
     ) {
         if (isFocus && focus != null) {
             Text(
-                "★ Your focus: new missions draw from this collection first.",
+                "★ Your focus: it adds extra missions on top of your normal ones.",
                 color = FOCUS_INK,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -159,7 +159,7 @@ fun FocusCard(focus: Focus?, modifier: Modifier = Modifier) {
             }
             Text(
                 (if (focus?.status == "completed") "Pick" else "No focus collection yet. Pick") +
-                    " a sealed collection on Home (★ Make this my focus) and your missions will draw from it.",
+                    " a sealed collection on Home (★ Make this my focus) to get extra missions from it.",
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )

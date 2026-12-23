@@ -26,12 +26,16 @@ import { loadMissionFocus } from "./campaigns";
  * refresh (POST /profile/missions/refresh).
  *
  * Focus collection (docs/collection-campaigns.md, lib/campaigns.ts): when the
- * player has one, new periods draw from it first and fall back to the normal
- * draw where it can't fill a slot. Missions drawn from it carry `collectionId`,
- * and then only solves from that collection count. A giant book (mostly
- * BIG/GIANT puzzles) asks for one assigned puzzle a week and nothing else; an
- * assigned focus puzzle already started is picked again first, so a long
- * solve carries over to the next week.
+ * player has one, new periods get extra missions from it on top of the normal
+ * set, in slots from FOCUS_SLOT up:
+ * - day: solve a puzzle of type A and of type B from the book;
+ * - week: solve 5 puzzles from the book, and one assigned BIG puzzle of it;
+ * - month: one assigned GIANT puzzle of it.
+ * They carry `collectionId`, and only solves from that collection count. They
+ * pay mission XP, but the period's set bonus needs the normal missions only. A
+ * giant book (mostly BIG/GIANT puzzles) adds one assigned puzzle a week and
+ * nothing else, and the normal draw leaves its puzzles out. An assigned focus
+ * puzzle already started is picked again first, so a long solve carries over.
  *
  * Progress is never stored: it is counted from player_attempt.finished_at
  * inside the mission's window, frozen in UTC at generation. completed_at is
@@ -86,7 +90,7 @@ export interface OpenPuzzle {
 /** The player's focus collection, as mission generation sees it. */
 export interface MissionFocus {
   collectionId: number;
-  /** Mostly BIG/GIANT puzzles: one assigned puzzle a week, nothing else. */
+  /** Mostly BIG/GIANT puzzles: one extra assigned puzzle a week, nothing else. */
   giant: boolean;
 }
 
@@ -97,6 +101,16 @@ const DAILY_TYPES = 3;
 const WEEKLY_COUNT = 20;
 const WEEKLY_HARD = 10;
 const WEEKLY_BIG = 3;
+
+/** Focus missions take slots from here up; the normal set stays below it. */
+export const FOCUS_SLOT = 10;
+const FOCUS_DAILY_TYPES = 2;
+const FOCUS_WEEKLY_COUNT = 5;
+
+/** A mission added by the focus collection: the set bonus doesn't need it. */
+export function isExtraSlot(slot: number): boolean {
+  return slot >= FOCUS_SLOT;
+}
 
 // --- Periods ---------------------------------------------------------------
 
@@ -237,55 +251,97 @@ function sampleDistinctTypes<T extends { typeId: number }>(
   return out;
 }
 
-/**
- * Up to k puzzles of pool of distinct types (none in `exclude`), puzzles the
- * player already started first: an unfinished focus puzzle is assigned again.
- */
-function sampleStartedFirst(
-  rng: () => number,
-  pool: OpenPuzzle[],
-  k: number,
-  exclude: Iterable<number> = []
-): OpenPuzzle[] {
-  const picks = sampleDistinctTypes(rng, pool.filter((p) => p.started), k, exclude);
-  const more = sampleDistinctTypes(
-    rng,
-    pool.filter((p) => !p.started),
-    k - picks.length,
-    [...exclude, ...picks.map((p) => p.typeId)]
-  );
-  return [...picks, ...more];
-}
-
-/**
- * The month's two GIANT puzzles: a nonogram and another type. `taken` are
- * picks already made (from the focus collection); the rest come from `open`.
- */
-function monthPicks(rng: () => number, open: OpenPuzzle[], taken: OpenPuzzle[]): OpenPuzzle[] {
+/** The month's two GIANT puzzles: a nonogram and another type. */
+function monthPicks(rng: () => number, open: OpenPuzzle[]): OpenPuzzle[] {
   const giants = open.filter((p) => p.size === "GIANT");
-  const picks = [...taken];
-  const hasNonogram = () => picks.some((p) => p.typeId === NONOGRAM);
-  if (!hasNonogram() && picks.length < 2) {
-    // The nonogram slot takes the biggest nonogram left: GIANT, else BIG.
-    const giantNonograms = giants.filter((p) => p.typeId === NONOGRAM);
-    const nonograms = giantNonograms.length > 0
-      ? giantNonograms
-      : open.filter((p) => p.typeId === NONOGRAM && p.size === "BIG");
-    picks.push(...sample(rng, nonograms, 1));
-  }
-  if (picks.length < 2 && !picks.some((p) => p.typeId !== NONOGRAM)) {
-    picks.push(...sample(rng, giants.filter((p) => p.typeId !== NONOGRAM), 1));
-  }
+  // The nonogram slot takes the biggest nonogram left: GIANT, else BIG.
+  const giantNonograms = giants.filter((p) => p.typeId === NONOGRAM);
+  const nonograms = giantNonograms.length > 0
+    ? giantNonograms
+    : open.filter((p) => p.typeId === NONOGRAM && p.size === "BIG");
+  const picks = [
+    ...sample(rng, nonograms, 1),
+    ...sample(rng, giants.filter((p) => p.typeId !== NONOGRAM), 1),
+  ];
   // Short of one kind, another GIANT of a different type fills the slot.
   if (picks.length < 2) {
     picks.push(...sampleDistinctTypes(rng, giants, 2 - picks.length, picks.map((p) => p.typeId)));
   }
-  return picks.slice(taken.length);
+  return picks;
+}
+
+type Draft = Omit<MissionDraft, "slot">;
+
+const assign = (p: OpenPuzzle, collectionId?: number): Draft => ({
+  kind: "solve_assigned",
+  params: { questionId: p.id, size: p.size ?? undefined, ...(collectionId != null ? { collectionId } : {}) },
+  target: 1,
+});
+
+/** The period's normal set. */
+function normalMissions(period: Period, open: OpenPuzzle[], rng: () => number): Draft[] {
+  const out: Draft[] = [];
+  const hard = open.filter((p) => p.difficulty >= HARD).length;
+  if (period === "day") {
+    for (const typeId of sampleTypesByOpenCount(rng, open, DAILY_TYPES)) {
+      out.push({ kind: "solve_type", params: { typeId }, target: 1 });
+    }
+    if (hard > 0) out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: 1 });
+  } else if (period === "week") {
+    if (open.length > 0) {
+      out.push({ kind: "solve_count", params: {}, target: Math.min(WEEKLY_COUNT, open.length) });
+    }
+    if (hard > 0) {
+      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: Math.min(WEEKLY_HARD, hard) });
+    }
+    out.push(...sampleDistinctTypes(rng, open.filter((p) => p.size === "BIG"), WEEKLY_BIG).map((p) => assign(p)));
+  } else {
+    out.push(...monthPicks(rng, open).map((p) => assign(p)));
+  }
+  return out;
+}
+
+/**
+ * The missions the focus collection adds to `normal`, from its open puzzles
+ * `book`: never a puzzle `normal` already assigns, and other types than its
+ * type missions while the book has any.
+ */
+function focusMissions(
+  period: Period,
+  book: OpenPuzzle[],
+  focus: MissionFocus,
+  normal: Draft[],
+  rng: () => number
+): Draft[] {
+  const collectionId = focus.collectionId;
+  const assigned = new Set(normal.map((m) => m.params.questionId));
+  // One of the pool's puzzles, one the player already started first.
+  const assignOne = (pool: OpenPuzzle[]): Draft[] => {
+    const free = pool.filter((p) => !assigned.has(p.id));
+    const started = free.filter((p) => p.started);
+    return sample(rng, started.length > 0 ? started : free, 1).map((p) => assign(p, collectionId));
+  };
+
+  if (focus.giant) return period === "week" ? assignOne(book) : [];
+  if (period === "day") {
+    const taken = normal.map((m) => m.params.typeId).filter((t): t is number => t !== undefined);
+    const types = sampleTypesByOpenCount(rng, book, FOCUS_DAILY_TYPES, taken);
+    types.push(...sampleTypesByOpenCount(rng, book, FOCUS_DAILY_TYPES - types.length, types));
+    return types.map((typeId) => ({ kind: "solve_type", params: { typeId, collectionId }, target: 1 }));
+  }
+  if (period === "week") {
+    if (book.length === 0) return [];
+    return [
+      { kind: "solve_count", params: { collectionId }, target: Math.min(FOCUS_WEEKLY_COUNT, book.length) },
+      ...assignOne(book.filter((p) => p.size === "BIG")),
+    ];
+  }
+  return assignOne(book.filter((p) => p.size === "GIANT"));
 }
 
 /**
  * The period's missions, in slot order; empty when nothing is left to solve.
- * With a focus collection, slots draw from it first (see the header).
+ * A focus collection adds its own after the normal set (see the header).
  */
 export function generateMissions(
   period: Period,
@@ -293,65 +349,14 @@ export function generateMissions(
   rng: () => number = Math.random,
   focus: MissionFocus | null = null
 ): MissionDraft[] {
-  const out: Omit<MissionDraft, "slot">[] = [];
-  const cid = focus?.collectionId;
-  const inFocus = focus ? open.filter((p) => p.collection === cid) : [];
-  // A giant book stays out of every slot but its weekly one.
-  const rest = focus?.giant ? open.filter((p) => p.collection !== cid) : open;
-  const hardOf = (ps: OpenPuzzle[]) => ps.filter((p) => p.difficulty >= HARD).length;
-  const assign = (p: OpenPuzzle, collectionId?: number) =>
-    out.push({
-      kind: "solve_assigned",
-      params: { questionId: p.id, size: p.size ?? undefined, ...(collectionId ? { collectionId } : {}) },
-      target: 1,
-    });
-  // A normal focus book scopes these slots when it has puzzles for them.
-  const scoped = focus && !focus.giant ? inFocus : [];
-  const scopedHard = hardOf(scoped);
-
-  if (period === "day") {
-    const focusTypes = sampleTypesByOpenCount(rng, scoped, DAILY_TYPES);
-    for (const typeId of focusTypes) {
-      out.push({ kind: "solve_type", params: { typeId, collectionId: cid }, target: 1 });
-    }
-    for (const typeId of sampleTypesByOpenCount(rng, rest, DAILY_TYPES - focusTypes.length, focusTypes)) {
-      out.push({ kind: "solve_type", params: { typeId }, target: 1 });
-    }
-    if (scopedHard > 0) {
-      out.push({ kind: "solve_hard", params: { minDifficulty: HARD, collectionId: cid }, target: 1 });
-    } else if (hardOf(rest) > 0) {
-      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: 1 });
-    }
-  } else if (period === "week") {
-    if (open.length > 0) {
-      out.push({ kind: "solve_count", params: {}, target: Math.min(WEEKLY_COUNT, open.length) });
-    }
-    if (scopedHard > 0) {
-      out.push({
-        kind: "solve_hard",
-        params: { minDifficulty: HARD, collectionId: cid },
-        target: Math.min(WEEKLY_HARD, scopedHard),
-      });
-    } else if (hardOf(rest) > 0) {
-      out.push({ kind: "solve_hard", params: { minDifficulty: HARD }, target: Math.min(WEEKLY_HARD, hardOf(rest)) });
-    }
-    // Giant book: one puzzle of any size; else its BIG puzzles first.
-    const focusPicks = focus?.giant
-      ? sampleStartedFirst(rng, inFocus, 1)
-      : sampleStartedFirst(rng, scoped.filter((p) => p.size === "BIG"), WEEKLY_BIG);
-    focusPicks.forEach((p) => assign(p, cid));
-    sampleDistinctTypes(
-      rng,
-      rest.filter((p) => p.size === "BIG" && (cid == null || p.collection !== cid)),
-      WEEKLY_BIG - focusPicks.length,
-      focusPicks.map((p) => p.typeId)
-    ).forEach((p) => assign(p));
-  } else {
-    const focusPicks = sampleStartedFirst(rng, scoped.filter((p) => p.size === "GIANT"), 1);
-    focusPicks.forEach((p) => assign(p, cid));
-    monthPicks(rng, rest.filter((p) => cid == null || p.collection !== cid), focusPicks).forEach((p) => assign(p));
-  }
-  return out.map((m, slot) => ({ slot, ...m }));
+  const inFocus = (p: OpenPuzzle) => focus !== null && p.collection === focus.collectionId;
+  // A giant book is asked for once a week only, so the normal draw skips it.
+  const normal = normalMissions(period, focus?.giant ? open.filter((p) => !inFocus(p)) : open, rng);
+  const extra = focus ? focusMissions(period, open.filter(inFocus), focus, normal, rng) : [];
+  return [
+    ...normal.map((m, i) => ({ slot: i, ...m })),
+    ...extra.map((m, i) => ({ slot: FOCUS_SLOT + i, ...m })),
+  ];
 }
 
 /** Kinds the player may refresh: those aimed at a specific type or puzzle. */
@@ -524,6 +529,8 @@ export interface MissionView {
   /** Drawn from the player's focus collection: only its solves count. */
   collectionId: number | null;
   collectionName: string | null;
+  /** Added by the focus collection on top of the normal set; the set bonus doesn't need it. */
+  extra: boolean;
   /** This mission was refreshed (the period's one refresh). */
   refreshed: boolean;
   /** The player may refresh this mission now (changeable, open, refresh unused). */
@@ -764,6 +771,7 @@ export async function getCurrentMissions(
       completedAt: completedAt ? sqlDateTimeToIso(completedAt) : null,
       collectionId: r.params.collectionId ?? null,
       collectionName: r.params.collectionId != null ? collectionNames.get(r.params.collectionId) ?? null : null,
+      extra: isExtraSlot(r.slot),
       refreshed: r.params.refreshed === true,
       refreshable: REFRESHABLE_KINDS.includes(r.kind) && completedAt === null && !refreshUsed.has(r.period),
       xp: MISSION_XP[r.period],

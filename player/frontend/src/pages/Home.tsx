@@ -294,7 +294,7 @@ function withDefaultCollection(collections: Collection[], uncollectedCount: numb
 function FocusTag() {
   return (
     <span
-      title="Your focus collection: missions draw from it first"
+      title="Your focus collection: it adds extra missions"
       style={{ marginLeft: "0.5rem", padding: "0 0.4rem", borderRadius: "0.6rem", fontSize: "0.75rem", background: "#fff4d6", color: "#8a5a00", border: "1px solid #f0d48a" }}
     >
       ★ Focus
@@ -304,7 +304,7 @@ function FocusTag() {
 
 /**
  * Inside an open sealed collection: make it the focus, or stop focusing it.
- * Missions already drawn stay; new ones draw from the focus.
+ * Missions already drawn stay; new periods add the focus's own.
  */
 function FocusBar({ collection, focus, solved, total, onFocus }: {
   collection: Collection;
@@ -333,14 +333,14 @@ function FocusBar({ collection, focus, solved, total, onFocus }: {
     <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginBottom: "0.75rem", fontSize: "0.85rem" }}>
       {isFocus ? (
         <>
-          <span style={{ color: "#8a5a00" }}>★ Your focus: new missions draw from this collection first.</span>
+          <span style={{ color: "#8a5a00" }}>★ Your focus: it adds extra missions on top of your normal ones.</span>
           <MilestoneStamps focus={focus!} />
           <button disabled={busy} onClick={(e) => { e.stopPropagation(); change(null); }}>Stop focusing</button>
         </>
       ) : (
         <>
           <button disabled={busy} onClick={(e) => { e.stopPropagation(); change(collection.id); }}>★ Make this my focus</button>
-          <span style={{ color: "#666" }}>Missions will draw from it, starting with the next day, week and month.</span>
+          <span style={{ color: "#666" }}>Adds extra missions from it to your normal ones, starting with the next day, week and month.</span>
         </>
       )}
       {error && <span style={{ color: "red" }}>{error}</span>}

@@ -50,6 +50,19 @@ class LocalMissionProgressTest {
     }
 
     @Test
+    fun focusMissionCountsOnlyItsCollection() {
+        val mixed = listOf(
+            Finish("b", 3, 4, "2026-11-26 17:00:00", collection = 8),
+            Finish("c", 3, 1, "2026-11-26 18:00:00"),
+            Finish("d", 3, 1, "2026-11-26 19:00:00", collection = 7),
+        )
+        val type = LocalMissionProgress.apply(mission("solve_type", typeId = 3).copy(collectionId = 7), mixed, emptyMap())
+        assertEquals("2026-11-26T19:00:00Z", type.completedAt)
+        val count = LocalMissionProgress.apply(mission("solve_count", target = 5).copy(collectionId = 7), mixed, emptyMap())
+        assertEquals(1, count.progress)
+    }
+
+    @Test
     fun hardMissionNeedsDifficultyFour() {
         val m = LocalMissionProgress.apply(mission("solve_hard", target = 2), finishes, emptyMap())
         assertEquals(1, m.progress)

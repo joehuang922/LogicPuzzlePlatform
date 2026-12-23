@@ -18,12 +18,13 @@ import java.time.format.DateTimeFormatter
 object LocalMissionProgress {
     private const val HARD = 4
 
-    /** A local finish: [finishedAt] is a UTC "YYYY-MM-DD HH:MM:SS"; type/difficulty null if the puzzle isn't cached. */
+    /** A local finish: [finishedAt] is a UTC "YYYY-MM-DD HH:MM:SS"; the rest is null if the puzzle isn't cached. */
     data class Finish(
         val question: String,
         val typeId: Int?,
         val difficulty: Int?,
         val finishedAt: String,
+        val collection: Int? = null,
     )
 
     private val sqlFormat: DateTimeFormatter =
@@ -35,11 +36,13 @@ object LocalMissionProgress {
 
     private fun toIso(sql: String): String = sql.replace(' ', 'T') + "Z"
 
-    private fun counts(m: Mission, f: Finish): Boolean = when (m.kind) {
-        "solve_count" -> true
-        "solve_type" -> f.typeId != null && f.typeId == m.typeId
-        "solve_hard" -> (f.difficulty ?: 0) >= HARD
-        "solve_assigned" -> f.question == m.questionId
+    private fun counts(m: Mission, f: Finish): Boolean = when {
+        m.kind == "solve_assigned" -> f.question == m.questionId
+        // A focus mission counts its collection's solves only.
+        m.collectionId != null && f.collection != m.collectionId -> false
+        m.kind == "solve_count" -> true
+        m.kind == "solve_type" -> f.typeId != null && f.typeId == m.typeId
+        m.kind == "solve_hard" -> (f.difficulty ?: 0) >= HARD
         else -> false
     }
 

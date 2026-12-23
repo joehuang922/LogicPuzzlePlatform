@@ -535,11 +535,14 @@ data class Mission(
     /** Drawn from the player's focus collection: only its solves count. */
     val collectionId: Int? = null,
     val collectionName: String? = null,
+    /** Added by the focus collection on top of the normal set; the set bonus doesn't need it. */
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    val extra: Boolean = false,
 )
 
 /**
- * The player's focus collection (GET/PUT /profile/focus): a sealed collection whose
- * puzzles new missions draw from first. status is "active", "paused" or "completed".
+ * The player's focus collection (GET/PUT /profile/focus): a sealed collection that
+ * adds missions of its own to each new period. status is "active", "paused" or "completed".
  */
 @Serializable
 data class Focus(

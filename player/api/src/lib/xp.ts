@@ -2,6 +2,7 @@ import { executeStatement } from "./db";
 import {
   DATETIME_FMT,
   evaluateMission,
+  isExtraSlot,
   longParam,
   MissionKind,
   MissionParams,
@@ -28,7 +29,8 @@ import {
  *   solve XP by difficulty, times its size (BIG x3, GIANT x6). Solve XP also
  *   goes to that puzzle type's mastery.
  * - Each completed mission earns XP by period, and completing every mission
- *   of a period earns a set bonus. Mission XP counts toward the overall level
+ *   of a period's normal set earns a set bonus (the missions a focus
+ *   collection adds pay their own XP but aren't needed for it). Mission XP counts toward the overall level
  *   only.
  * - A focus campaign's book pays quarter milestones (lib/campaigns.ts), sized
  *   by the book's total solve XP; overall level only.
@@ -80,6 +82,8 @@ export interface MissionRecord {
   period: Period;
   periodStart: string;
   completed: boolean;
+  /** Added by the focus collection: not needed for the set bonus. */
+  extra?: boolean;
 }
 
 export interface TypeMastery extends LevelProgress {
@@ -119,6 +123,7 @@ export function summarizeXp(
   const sets = new Map<string, { period: Period; all: boolean }>();
   for (const m of missions) {
     if (m.completed) fromMissions += MISSION_XP[m.period];
+    if (m.extra) continue;
     const key = `${m.period}/${m.periodStart}`;
     const set = sets.get(key) ?? { period: m.period, all: true };
     set.all &&= m.completed;
@@ -161,6 +166,7 @@ export interface DatedMission {
   period: Period;
   periodStart: string;
   completedAt: string | null;
+  extra?: boolean;
 }
 
 /** What a finish earned: the XP gained since `since` and where the levels stand now. */
@@ -199,6 +205,7 @@ export function solveGain(
       period: m.period,
       periodStart: m.periodStart,
       completed: m.completedAt !== null && (cut === null || m.completedAt < cut),
+      extra: m.extra,
     }));
   const beforeSolved = solves.filter((p) => p.firstFinishedAt < since);
   const before = summarizeXp(beforeSolved, asRecords(missions, since), campaignRecordsAt(books, since));
@@ -277,7 +284,7 @@ async function loadXpState(playerId: number): Promise<XpState> {
       [player]
     ),
     executeStatement(
-      `SELECT id, period, DATE_FORMAT(period_start, '%Y-%m-%d') AS period_start,
+      `SELECT id, period, slot, DATE_FORMAT(period_start, '%Y-%m-%d') AS period_start,
               DATE_FORMAT(window_start, ${DATETIME_FMT}) AS window_start,
               DATE_FORMAT(window_end, ${DATETIME_FMT}) AS window_end,
               kind, params, target,
@@ -308,6 +315,7 @@ async function loadXpState(playerId: number): Promise<XpState> {
   const rows = missionResult.records.map((r) => ({
     id: r.id as number,
     period: r.period as Period,
+    extra: isExtraSlot(r.slot as number),
     periodStart: r.period_start as string,
     windowStart: r.window_start as string,
     windowEnd: r.window_end as string,
@@ -323,7 +331,7 @@ async function loadXpState(playerId: number): Promise<XpState> {
   if (open.length > 0) {
     const from = open.map((r) => r.windowStart).sort()[0];
     const finishesResult = await executeStatement(
-      `SELECT pa.question, pq.puzzle_type AS type_id, pq.difficulty,
+      `SELECT pa.question, pq.puzzle_type AS type_id, pq.difficulty, pq.src_collection,
               DATE_FORMAT(pa.finished_at, ${DATETIME_FMT}) AS finished_at
        FROM player_attempt pa
        JOIN puzzle_questions pq ON pq.id = pa.question
@@ -335,6 +343,7 @@ async function loadXpState(playerId: number): Promise<XpState> {
       typeId: r.type_id as number,
       difficulty: r.difficulty as number,
       finishedAt: r.finished_at as string,
+      collection: (r.src_collection as number | null) ?? null,
     }));
     for (const r of open) {
       const { completedAt } = evaluateMission(r, solvesInWindow(finishes, r.windowStart, r.windowEnd));
@@ -355,7 +364,7 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
   const { solves, missions, labels, books } = await loadXpState(playerId);
   const summary = summarizeXp(
     solves,
-    missions.map((m) => ({ period: m.period, periodStart: m.periodStart, completed: m.completedAt !== null })),
+    missions.map((m) => ({ period: m.period, periodStart: m.periodStart, completed: m.completedAt !== null, extra: m.extra })),
     campaignRecordsAt(books, null)
   );
   return {

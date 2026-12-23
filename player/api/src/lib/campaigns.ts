@@ -4,8 +4,8 @@ import { solveXp } from "./solveXp";
 
 /**
  * Focus collections (docs/collection-campaigns.md, v1). A player picks one
- * sealed collection to work through; mission generation draws from it first
- * (lib/missions.ts). Each collection the player has focused keeps one
+ * sealed collection to work through; mission generation adds missions from it
+ * to the normal set (lib/missions.ts). Each collection the player has focused keeps one
  * player_campaign row: `active` (the focus, at most one), `paused` (focus moved
  * elsewhere; picking it again resumes it), or `completed` (every live puzzle
  * solved while it was the focus).

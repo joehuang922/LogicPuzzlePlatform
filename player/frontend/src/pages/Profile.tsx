@@ -429,7 +429,7 @@ function FocusLine({ focus }: { focus: Focus | null | undefined }) {
       <div style={box}>
         {focus?.status === "completed" && <strong>🎉 You finished {focus.name}! </strong>}
         {focus?.status === "completed" ? "Pick" : "No focus collection yet. Pick"} a sealed collection on{" "}
-        <Link to="/">Home</Link> (★ Make this my focus) and your missions will draw from it.
+        <Link to="/">Home</Link> (★ Make this my focus) to get extra missions from it.
       </div>
     );
   }
@@ -484,6 +484,9 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
       {periods.map((period) => {
         const group = missions.filter((m) => m.period === period);
         const done = group.filter((m) => m.completed).length;
+        // The set bonus needs the normal missions only, not the focus collection's extras.
+        const normal = group.filter((m) => !m.extra);
+        const setDone = normal.every((m) => m.completed);
         return (
           <div key={period} style={{ marginBottom: "1.25rem" }}>
             <h3 style={{ margin: "0 0 0.5rem", display: "flex", gap: "0.75rem", alignItems: "baseline" }}>
@@ -491,9 +494,9 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
               <span style={{ fontWeight: "normal", fontSize: "0.85rem", color: "#888" }}>
                 {done} / {group.length} done · {timeLeft(group[0].endsAt)}
               </span>
-              {setBonusXp && (
-                <span style={{ fontWeight: "normal", fontSize: "0.85rem", color: done === group.length ? "#4caf50" : XP_COLOR }}>
-                  {done === group.length ? "✓ " : ""}all done: +{setBonusXp[period as MissionPeriod]} XP
+              {setBonusXp && normal.length > 0 && (
+                <span style={{ fontWeight: "normal", fontSize: "0.85rem", color: setDone ? "#4caf50" : XP_COLOR }}>
+                  {setDone ? "✓ " : ""}{normal.length < group.length ? "all normal missions" : "all"} done: +{setBonusXp[period as MissionPeriod]} XP
                 </span>
               )}
             </h3>

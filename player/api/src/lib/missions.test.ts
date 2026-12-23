@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignedPuzzleProgress, evaluateMission, generateMissions, OpenPuzzle, periodWindow, rerollMission, sampleTypesByOpenCount, toSqlDateTime, WindowSolve } from "./missions";
+import { assignedPuzzleProgress, evaluateMission, FOCUS_SLOT, generateMissions, OpenPuzzle, periodWindow, rerollMission, sampleTypesByOpenCount, toSqlDateTime, WindowSolve } from "./missions";
 import { NONOGRAM } from "./sizeTag";
 import { sizeTag } from "./sizeTag";
 
@@ -224,33 +224,58 @@ describe("focus collection", () => {
     const open = [...elsewhere, ...book];
     const focus = { collectionId: BOOK, giant: false };
 
-    it("day: types and Hard+ come from the book, tagged with it", () => repeat(() => {
-      const d = generateMissions("day", open, Math.random, focus);
-      expect(d.map((m) => m.kind)).toEqual(["solve_type", "solve_type", "solve_type", "solve_hard"]);
-      expect(d.every((m) => m.params.collectionId === BOOK)).toBe(true);
-      expect(d.slice(0, 3).every((m) => [10, 11, 12, 13].includes(m.params.typeId!))).toBe(true);
+    const split = (ms: ReturnType<typeof generateMissions>) => ({
+      normal: ms.filter((m) => m.slot < FOCUS_SLOT),
+      extra: ms.filter((m) => m.slot >= FOCUS_SLOT),
+    });
+
+    it("keeps the whole normal set, untagged, and tags every extra", () => repeat(() => {
+      for (const [period, kinds] of [
+        ["day", ["solve_type", "solve_type", "solve_type", "solve_hard"]],
+        ["week", ["solve_count", "solve_hard", "solve_assigned", "solve_assigned", "solve_assigned"]],
+        ["month", ["solve_assigned", "solve_assigned"]],
+      ] as const) {
+        const { normal, extra } = split(generateMissions(period, open, Math.random, focus));
+        expect(normal.map((m) => m.kind)).toEqual(kinds);
+        expect(normal.every((m) => m.params.collectionId === undefined)).toBe(true);
+        expect(extra.every((m) => m.params.collectionId === BOOK)).toBe(true);
+      }
     }));
 
-    it("day: a book with few types tops up from the normal draw", () => repeat(() => {
-      const small = [...elsewhere, P(10, 1, null, BOOK)];
-      const d = generateMissions("day", small, Math.random, focus);
-      const types = d.filter((m) => m.kind === "solve_type");
-      expect(types[0].params).toEqual({ typeId: 10, collectionId: BOOK });
-      expect(types.slice(1).every((m) => m.params.collectionId === undefined && m.params.typeId !== 10)).toBe(true);
-      // No Hard+ left in the book: the normal Hard+ mission.
-      expect(d[3].params).toEqual({ minDifficulty: 4 });
+    it("day: adds two of the book's types, not ones the normal set asks for", () => repeat(() => {
+      const { normal, extra } = split(generateMissions("day", open, Math.random, focus));
+      expect(extra.map((m) => [m.slot, m.kind, m.target])).toEqual([[FOCUS_SLOT, "solve_type", 1], [FOCUS_SLOT + 1, "solve_type", 1]]);
+      const types = extra.map((m) => m.params.typeId!);
+      expect(types.every((t) => [10, 11, 12, 13].includes(t))).toBe(true);
+      expect(new Set(types).size).toBe(2);
+      const free = [10, 11, 12, 13].filter((t) => !normal.some((m) => m.params.typeId === t));
+      expect(types.filter((t) => free.includes(t))).toHaveLength(Math.min(2, free.length));
     }));
 
-    it("week: Hard+ capped at the book's, its BIG puzzle first", () => repeat(() => {
-      const w = generateMissions("week", open, Math.random, focus);
-      expect(w[0].params).toEqual({});
-      expect(w[1].params).toEqual({ minDifficulty: 4, collectionId: BOOK });
-      expect(w[1].target).toBe(2);
-      const assigned = w.filter((m) => m.kind === "solve_assigned");
-      expect(assigned).toHaveLength(3);
-      expect(assigned[0].params.collectionId).toBe(BOOK);
-      expect(assigned.slice(1).every((m) => m.params.collectionId === undefined)).toBe(true);
+    it("day: a one-type book adds one mission, even of a type the normal set has", () => repeat(() => {
+      const only = [P(10, 1, null, BOOK), P(10, 1, null, BOOK)];
+      const { normal, extra } = split(generateMissions("day", only, Math.random, focus));
+      expect(normal.map((m) => m.params)).toEqual([{ typeId: 10 }]);
+      expect(extra.map((m) => m.params)).toEqual([{ typeId: 10, collectionId: BOOK }]);
     }));
+
+    it("week and month: a count, and a puzzle the normal set doesn't assign", () => repeat(() => {
+      const bigs = [...open, P(14, 2, "BIG", BOOK), P(15, 2, "BIG", BOOK), P(16, 2, "BIG", BOOK), P(17, 2, "GIANT", BOOK), P(18, 2, "GIANT", BOOK), P(19, 2, "GIANT", BOOK)];
+      const w = split(generateMissions("week", bigs, Math.random, focus));
+      expect(w.extra.map((m) => [m.kind, m.target, m.params.size])).toEqual([["solve_count", 5, undefined], ["solve_assigned", 1, "BIG"]]);
+      const m = split(generateMissions("month", bigs, Math.random, focus));
+      expect(m.extra.map((x) => [x.kind, x.params.size])).toEqual([["solve_assigned", "GIANT"]]);
+      for (const s of [w, m]) {
+        const ids = [...s.normal, ...s.extra].map((x) => x.params.questionId).filter(Boolean);
+        expect(new Set(ids).size).toBe(ids.length);
+      }
+    }));
+
+    it("adds nothing when the book has no open puzzle", () => {
+      for (const period of ["day", "week", "month"] as const) {
+        expect(split(generateMissions(period, elsewhere, Math.random, focus)).extra).toEqual([]);
+      }
+    });
   });
 
   describe("a giant book", () => {
@@ -271,11 +296,11 @@ describe("focus collection", () => {
       expect(others.some((m) => [40, 41, 42, 43].includes(m.params.typeId ?? 0))).toBe(false);
     }));
 
-    it("keeps the weekly BIG slots: the book's puzzle and two others", () => repeat(() => {
+    it("keeps the three weekly BIG slots and adds the book's puzzle", () => repeat(() => {
       const assigned = generateMissions("week", open, Math.random, focus).filter((m) => m.kind === "solve_assigned");
-      expect(assigned).toHaveLength(3);
+      expect(assigned.map((m) => m.params.collectionId)).toEqual([undefined, undefined, undefined, BOOK]);
       const ps = byId(open);
-      expect(new Set(assigned.map((m) => ps.get(m.params.questionId!)!.typeId)).size).toBe(3);
+      expect(new Set(assigned.map((m) => ps.get(m.params.questionId!)!.typeId)).size).toBe(4);
     }));
 
     it("carries over a puzzle already started", () => repeat(() => {

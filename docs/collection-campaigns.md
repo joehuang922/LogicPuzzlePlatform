@@ -66,25 +66,23 @@ collection manifest and solved set, `solveXp`, and stateless cosmetics.
   numbered), as plain consecutive blocks.
 - **No per-collection frames or titles.** They were judged dull.
 
-### 1. Focus collection steers the existing missions
+### 1. Focus collection adds missions
 
 - The player picks **one** sealed collection as their focus. Switching
   pauses the previous one (its row stays) and resumes it later where it was.
-- Mission draws (`lib/missions.ts`) take from the focus collection's unsolved
-  live puzzles first and fall back to the normal draw when the collection
-  can't fill a slot:
-  - `solve_assigned` is drawn from the collection;
-  - `solve_type` / `solve_hard` get an optional `collectionId` param: the
-    type is drawn from the collection's types, and only solves from the
-    collection count;
-  - `solve_count` is unchanged;
-  - missions carrying `collectionId` are labelled "From <collection>" in the
-    UI.
+- The focus **adds** missions to the normal set (`lib/missions.ts`); it never
+  replaces one. (Changed 2026-12-23: v1 first filled the normal slots from the
+  book, which left a player with nothing but collection missions.)
+  - day: two `solve_type` missions of the book's types;
+  - week: `solve_count` of 5 from the book, and one of its BIG puzzles;
+  - month: one of its GIANT puzzles;
+  - they carry a `collectionId` param (only solves from the collection count),
+    are labelled "from <collection>", and sit in slots ≥ 10 (`FOCUS_SLOT`);
+  - they pay mission XP, but the period's set bonus needs the normal set only.
 - **Giant books** (≥ half of the live puzzles carry a BIG/GIANT size tag):
-  - **one weekly slot** from the book (an assigned puzzle), nothing more;
-  - daily missions use the normal draw (nothing in the book is small enough);
-  - the monthly GIANT mission keeps its normal draw, minus the book's puzzles,
-    so the book isn't asked for twice;
+  - **one extra weekly mission** from the book (an assigned puzzle), nothing
+    more;
+  - the normal draw leaves the book's puzzles out, so it isn't asked for twice;
   - **carry-over**: an assigned focus puzzle with an unfinished attempt is
     kept in next week's slot instead of redrawn. This is the key rule: a
     3-hour puzzle over two weekends isn't a failure.

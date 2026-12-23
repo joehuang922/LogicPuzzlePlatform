@@ -86,7 +86,7 @@ data class HomeUiState(
     // Offline availability
     val downloadedCollectionIds: Set<Int> = emptySet(),
     val downloadingCollectionIds: Set<Int> = emptySet(),
-    // Focus collection: missions draw from it first. Null with no focus (or not loaded).
+    // Focus collection: it adds its own missions. Null with no focus (or not loaded).
     val focus: Focus? = null,
     val focusBusy: Boolean = false,
     /** Why the last focus change failed (offline, not sealed, ...); shown in the focus bar. */
