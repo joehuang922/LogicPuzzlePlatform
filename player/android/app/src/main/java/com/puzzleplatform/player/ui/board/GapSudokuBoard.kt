@@ -27,9 +27,9 @@ internal const val GAP_RATIO = 0.4f
 internal const val SLOT_INSET = GAP_RATIO / 2f / (1f + GAP_RATIO)
 
 private val PAGE_BG: Color get() = themed(Color.White)
-private val BOX_TINTS get() = listOf(Color(0xFFC9B8CF), themed(Color(0xFFF5F2F6)))
+private val BOX_TINTS get() = listOf(themed(Color(0xFFC9B8CF)), themed(Color(0xFFF5F2F6)))
 private val CELL_BG: Color get() = themed(Color.White)
-private val OUTLINE = Color(0xFF3A2430)
+private val OUTLINE: Color get() = themed(Color(0xFF3A2430))
 private val HINT_COLOR: Color get() = themed(Color.Black)
 private val USER_COLOR: Color get() = themed(Color(0xFF888888))
 private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))

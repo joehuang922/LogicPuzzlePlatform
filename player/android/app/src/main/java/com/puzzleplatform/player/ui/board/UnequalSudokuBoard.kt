@@ -20,7 +20,7 @@ import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine.Gap
 import com.puzzleplatform.player.ui.theme.themed
 
-private val SIGN = Color(0xFF3A2430)
+private val SIGN: Color get() = themed(Color(0xFF3A2430))
 
 /**
  * Compose Canvas renderer for unequal sudoku (type 29), the analog of

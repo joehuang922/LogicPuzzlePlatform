@@ -16,8 +16,8 @@ import com.puzzleplatform.player.puzzle.JointSudokuDraft
 import com.puzzleplatform.player.puzzle.SudokuEngine
 import com.puzzleplatform.player.ui.theme.themed
 
-private val MINI_TINTS get() = listOf(Color(0xFFC9B8CF), themed(Color(0xFFF5F2F6)))
-private val MINI_OUTLINE = Color(0xFF3A2430)
+private val MINI_TINTS get() = listOf(themed(Color(0xFFC9B8CF)), themed(Color(0xFFF5F2F6)))
+private val MINI_OUTLINE: Color get() = themed(Color(0xFF3A2430))
 private val MINI_JOINT: Color get() = themed(Color(0xFF222222))
 private val PROBLEM_TINT = Color(0x33D32F2F)
 

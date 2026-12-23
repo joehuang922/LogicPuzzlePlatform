@@ -56,9 +56,9 @@ export const PALETTES: Record<ThemeId, BoardPalette> = {
 /** The literal colors boards draw with, by role. Matched case-insensitively. */
 const ROLE_COLORS: Record<keyof BoardPalette, string[]> = {
   paper: ["white", "#fff", "#ffffff", "#fafafa", "#f1f1f1", "#f0f0f0", "#eee", "#eeeeee", "#f5f2f6"],
-  ink: ["black", "#000", "#000000", "#111", "#111111", "#222", "#222222", "#333", "#333333"],
+  ink: ["black", "#000", "#000000", "#111", "#111111", "#222", "#222222", "#333", "#333333", "#3a2430"],
   soft: ["#444", "#555", "#555555", "#4b5563", "#374151", "#1f2937"],
-  grid: ["#ccc", "#ddd", "#d9d9d9", "#d0d0d0", "#bbb", "#bbbbbb", "#aaa", "#a8a8a8"],
+  grid: ["#ccc", "#ddd", "#d9d9d9", "#d0d0d0", "#bbb", "#bbbbbb", "#aaa", "#a8a8a8", "#c9b8cf"],
   muted: ["#999", "#9a9a9a", "#888", "#888888", "#8c8c8c", "#777", "#6f6f6f", "#666", "#9ca3af"],
   shade: ["#9e9e9e"],
   highlight: [

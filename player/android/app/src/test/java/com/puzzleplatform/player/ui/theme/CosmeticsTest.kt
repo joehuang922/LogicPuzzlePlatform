@@ -27,6 +27,9 @@ class CosmeticsTest {
         assertEquals(p.ink, themed(Color.Black))
         assertEquals(p.ink, themed(Color(0xFF222222)))
         assertEquals(p.grid, themed(Color(0xFFBBBBBB)))
+        // Gap-grid sudokus: outline and signs, and the darker box plate.
+        assertEquals(p.ink, themed(Color(0xFF3A2430)))
+        assertEquals(p.grid, themed(Color(0xFFC9B8CF)))
         assertEquals(p.shade, themed(Color(0xFF9E9E9E)))
         assertEquals(p.highlight, themed(Color(0xFFE3F2FD)))
         // Errors and colored paths are untouched.

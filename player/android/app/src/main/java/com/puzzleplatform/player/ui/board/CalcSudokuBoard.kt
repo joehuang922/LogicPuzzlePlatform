@@ -10,8 +10,9 @@ import androidx.compose.ui.graphics.toArgb
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.puzzle.CalcSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine.Gap
+import com.puzzleplatform.player.ui.theme.themed
 
-private val CLUE_INK = Color(0xFF3A2430)
+private val CLUE_INK: Color get() = themed(Color(0xFF3A2430))
 /** A selected gap in the admin review (web: the editor's blue gap highlight). */
 private val SELECTED_GAP = Color(0x402196F3)
 

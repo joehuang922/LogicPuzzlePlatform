@@ -22,7 +22,7 @@ import com.puzzleplatform.player.ui.theme.themed
 
 private val PLATE: Color get() = themed(Color(0xFFF5F2F6))
 private val CELL_BG: Color get() = themed(Color.White)
-private val INK = Color(0xFF3A2430)
+private val INK: Color get() = themed(Color(0xFF3A2430))
 private val HINT_COLOR: Color get() = themed(Color.Black)
 private val USER_COLOR: Color get() = themed(Color(0xFF888888))
 private val NOTE_COLOR: Color get() = themed(Color(0xFF999999))

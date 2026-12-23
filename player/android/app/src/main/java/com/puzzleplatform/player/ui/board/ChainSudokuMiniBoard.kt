@@ -16,7 +16,7 @@ import com.puzzleplatform.player.puzzle.ChainSudokuDraft
 import com.puzzleplatform.player.ui.theme.themed
 
 private val MINI_PLATE: Color get() = themed(Color(0xFFF5F2F6))
-private val MINI_INK = Color(0xFF3A2430)
+private val MINI_INK: Color get() = themed(Color(0xFF3A2430))
 private val PROBLEM_TINT = Color(0x33D32F2F)
 
 /**
