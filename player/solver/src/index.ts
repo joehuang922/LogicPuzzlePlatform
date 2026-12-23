@@ -15,6 +15,15 @@ export { slitherlinkPlugin, SlitherlinkModel } from "./plugins/slitherlink";
 export type { SlitherlinkCanon, SlitherlinkEdges } from "./plugins/slitherlink";
 export { nonogramPlugin, NonogramModel, NonogramBoard, nonogramRevealStep, solveLine as nonogramSolveLine } from "./plugins/nonogram";
 export type { NonogramCanon } from "./plugins/nonogram";
+export {
+  colorNonogramPlugin,
+  ColorNonogramModel,
+  colorTotals,
+  colorLineStatus,
+  colorNonogramRevealStep,
+  COLOR_NONOGRAM_CROSSED,
+} from "./plugins/color-nonogram";
+export type { ColorNonogramCanon, ColorRun, RunStatus } from "./plugins/color-nonogram";
 export { comboSudokuPlugin, ComboSudokuModel, comboGeometry } from "./plugins/combo-sudoku";
 export type { ComboSudokuCanon, ComboSudokuSolution } from "./plugins/combo-sudoku";
 export { nurimazePlugin, NurimazeModel } from "./plugins/nurimaze";

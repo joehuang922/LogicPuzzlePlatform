@@ -55,6 +55,7 @@ import MinusRoomEditor from "./MinusRoomEditor";
 import TilePaintEditor from "./TilePaintEditor";
 import CountryRoadEditor from "./CountryRoadEditor";
 import PicturesqueMazeEditor from "./PicturesqueMazeEditor";
+import ColorNonogramEditor from "./ColorNonogramEditor";
 import IrregularNonogramEditor from "./IrregularNonogramEditor";
 import YajilixEditor from "./YajilixEditor";
 import MajorityYajilixEditor from "./MajorityYajilixEditor";
@@ -82,7 +83,7 @@ export const EDITOR_TYPE_NAMES = [
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "double-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
-  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box",
+  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box", "color-nonogram",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -151,6 +152,7 @@ function CanonEditor({
     case "tile-paint": return <TilePaintEditor initialJson={canonRepr} onChange={onChange} />;
     case "country-road": return <CountryRoadEditor initialJson={canonRepr} onChange={onChange} />;
     case "picturesque-maze": return <PicturesqueMazeEditor initialJson={canonRepr} onChange={onChange} />;
+    case "color-nonogram": return <ColorNonogramEditor initialJson={canonRepr} onChange={onChange} />;
     case "irregular-nonogram": return <IrregularNonogramEditor initialJson={canonRepr} onChange={onChange} />;
     case "yajilix": return <YajilixEditor initialJson={canonRepr} onChange={onChange} />;
     case "majority-yajilix": return <MajorityYajilixEditor initialJson={canonRepr} onChange={onChange} />;

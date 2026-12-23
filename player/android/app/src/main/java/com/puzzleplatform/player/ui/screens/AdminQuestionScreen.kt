@@ -522,6 +522,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and maze side by side, fix mis-read " +
                                         "walls or openings, and set its title. A red tile has no route, a tied " +
                                         "shortest route, or loops or sealed cells (usually a misread wall)."
+                                AuthoringType.COLOR_NONOGRAM ->
+                                    "Tap a tile to review its photo and board side by side, fix mis-read " +
+                                        "numbers or colors, and set its title. A red tile has a clue too long for " +
+                                        "its line, or rows and columns with different counts of a color."
                                 AuthoringType.IRREGULAR_NONOGRAM ->
                                     "Tap a tile to review its photo and board side by side, fix mis-read " +
                                         "clues or cells of the shape, and set its title. A red tile has a clue " +
@@ -903,6 +907,10 @@ private fun ReviewScreen(
                         "Compare the photo with the grid — pinch to zoom the photo. In Numbers, tap a cell " +
                             "to type its number; in Arrows, tap an edge to cycle its arrow. Add or remove a " +
                             "row or column at the edge."
+                    AuthoringType.COLOR_NONOGRAM ->
+                        "Compare the photo with the board — pinch to zoom the photo. Fix a clue by typing its " +
+                            "runs as length and color letter (3b 1k 8b), or a misnamed color in the color " +
+                            "list. Delete a row or column that isn't there, or add a missing one at an edge."
                     AuthoringType.IRREGULAR_NONOGRAM ->
                         "Compare the photo with the board — pinch to zoom the photo. In Clues, tap a board " +
                             "cell and fix its row and column clues or flip their sides; in Shape, tap a cell to " +

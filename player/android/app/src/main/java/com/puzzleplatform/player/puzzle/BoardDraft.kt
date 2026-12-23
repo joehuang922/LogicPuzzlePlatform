@@ -74,6 +74,7 @@ data class BoardDraft(
         0, 0, emptyList(), emptyList(), PicturesqueMazeEngine.Opening("top", 0), PicturesqueMazeEngine.Opening("bottom", 0),
     ),
     val irregularNonogram: IrregularNonogramEngine.Board = IrregularNonogramEngine.Board(0, 0, emptyList(), emptyList()),
+    val colorNonogram: ColorNonogramEngine.Board = ColorNonogramEngine.Board(),
     val yajilix: YajilixEngine.Board = YajilixEngine.Board(emptyList()),
     val majorityYajilix: YajilixEngine.Board = YajilixEngine.Board(emptyList()),
     val halfFullPaint: HalfFullPaintEngine.Board = HalfFullPaintEngine.Board(0, 0, emptyList(), emptyList(), emptyList()),
@@ -164,6 +165,7 @@ data class BoardDraft(
         AuthoringType.FAKE_ARROW -> FakeArrowAuthoring.problems(fakeArrow)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.problems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.problems(irregularNonogram)
+        AuthoringType.COLOR_NONOGRAM -> ColorNonogramAuthoring.problems(colorNonogram)
     }
 
     /**
@@ -220,6 +222,7 @@ data class BoardDraft(
         AuthoringType.CHAIN_SUDOKU -> ChainSudokuAuthoring.formatProblems(chainSudoku)
         AuthoringType.PICTURESQUE_MAZE -> PicturesqueMazeAuthoring.formatProblems(picturesqueMaze)
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramAuthoring.formatProblems(irregularNonogram)
+        AuthoringType.COLOR_NONOGRAM -> ColorNonogramAuthoring.formatProblems(colorNonogram)
         AuthoringType.MANNEQUIN_GATE_2 -> MannequinGate2Authoring.formatProblems(mannequinGate2)
         AuthoringType.BLOCK_KAKURO -> BlockKakuroAuthoring.formatProblems(blockKakuro)
         else -> emptyList()
@@ -396,6 +399,8 @@ data class BoardDraft(
             irregularNonogram.cols,
             irregularNonogram.rows,
         )
+        AuthoringType.COLOR_NONOGRAM ->
+            CanonBoard(ColorNonogramAuthoring.canonFromDraft(colorNonogram), colorNonogram.cols, colorNonogram.rows)
     }
 
     companion object {
@@ -479,6 +484,7 @@ data class BoardDraft(
                 BoardDraft(picturesqueMaze = PicturesqueMazeAuthoring.draftFromCanon(canon))
             AuthoringType.IRREGULAR_NONOGRAM ->
                 BoardDraft(irregularNonogram = IrregularNonogramAuthoring.draftFromCanon(canon))
+            AuthoringType.COLOR_NONOGRAM -> BoardDraft(colorNonogram = ColorNonogramAuthoring.draftFromCanon(canon))
         }
     }
 }

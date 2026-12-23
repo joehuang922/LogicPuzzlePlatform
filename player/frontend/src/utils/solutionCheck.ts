@@ -352,6 +352,17 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.cells, (canon.height as number) ?? 0, (canon.width as number) ?? 0);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Color Nonogram: { cells: rows x cols, 0 empty, 1..n color }; "col,row" -> color, -1 crossed.
+  71: (canon, s) => {
+    const rows = (canon.rowClues as unknown[] | undefined)?.length ?? 0;
+    const cols = (canon.colClues as unknown[] | undefined)?.length ?? 0;
+    const sol = grid(s.cells, rows, cols);
+    return sol && ((key, value) => {
+      const cr = pair(key);
+      if (!cr || value === 0) return null;
+      return sol[cr[1]]?.[cr[0]] === (value === -1 ? 0 : value);
+    });
+  },
   // Zebra Rope: { states: height x width of 0/1 }; "col,row" -> 1 shaded, 2 marked unshaded.
   36: (canon, s) => {
     const sol = grid(s.states, (canon.height as number) ?? 0, (canon.width as number) ?? 0);

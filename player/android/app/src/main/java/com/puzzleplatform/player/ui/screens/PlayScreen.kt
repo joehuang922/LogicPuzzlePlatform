@@ -80,6 +80,8 @@ import com.puzzleplatform.player.ui.board.HeyawakeBoard
 import com.puzzleplatform.player.ui.board.KakuroBoard
 import com.puzzleplatform.player.ui.board.LitsBoard
 import com.puzzleplatform.player.ui.board.MasyuBoard
+import com.puzzleplatform.player.ui.board.ColorNonogramBoard
+import com.puzzleplatform.player.ui.board.ColorNonogramTools
 import com.puzzleplatform.player.ui.board.NonogramBoard
 import com.puzzleplatform.player.ui.board.NonogramMode
 import com.puzzleplatform.player.ui.board.NonogramClueReadout
@@ -265,7 +267,7 @@ fun PlayScreen(
                 // big boards; toggled from the Options menu.
                 var nonogramCoordinates by remember(puzzle.id) {
                     mutableStateOf(
-                        puzzle.puzzleType == 6 &&
+                        (puzzle.puzzleType == 6 || puzzle.puzzleType == 71) &&
                             NonogramEngine.parseClues(puzzle).let { nonogramCoordinatesDefault(it.rows, it.cols) },
                     )
                 }
@@ -348,7 +350,7 @@ fun PlayScreen(
                         PlayOptionsMenu(
                             options = buildList {
                                 add(PlayOption("Show errors", state.liveValidate, vm::toggleLiveValidate))
-                                if (puzzle.puzzleType == 6) {
+                                if (puzzle.puzzleType == 6 || puzzle.puzzleType == 71) {
                                     add(PlayOption("Coordinates", nonogramCoordinates) { nonogramCoordinates = !nonogramCoordinates })
                                 }
                             },
@@ -793,6 +795,29 @@ fun PlayScreen(
                                             label = { Text("✕ Cross") },
                                         )
                                     }
+                                    HintControls(
+                                        hint = state.hint,
+                                        onRequest = vm::requestHint,
+                                        onApply = vm::applyHint,
+                                        onClear = vm::clearHint,
+                                        onShowCells = vm::showHintCells,
+                                    )
+                                }
+                                // Color Nonogram: Nonogram's board with one paint button per color.
+                                71 -> {
+                                    var tool by remember(puzzle.id) { mutableStateOf(1) }
+                                    val lines = state.hint as? HintView.Lines
+                                    ColorNonogramBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        tool = tool,
+                                        onSetCell = vm::setCellState,
+                                        hintLines = lines?.step?.focusLines ?: emptyList(),
+                                        hintCells = if (lines?.showCells == true) lines.step.placements else emptyList(),
+                                        showCoordinates = nonogramCoordinates,
+                                    )
+                                    ColorNonogramTools(puzzle = puzzle, tool = tool, onTool = { tool = it })
                                     HintControls(
                                         hint = state.hint,
                                         onRequest = vm::requestHint,

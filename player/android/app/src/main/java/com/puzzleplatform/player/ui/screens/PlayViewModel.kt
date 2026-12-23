@@ -10,6 +10,8 @@ import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.SnapshotSummary
 import com.puzzleplatform.player.puzzle.ComboSudokuEngine
 import com.puzzleplatform.player.puzzle.ComboSudokuHinter
+import com.puzzleplatform.player.puzzle.ColorNonogramEngine
+import com.puzzleplatform.player.puzzle.ColorNonogramHinter
 import com.puzzleplatform.player.puzzle.NonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramHinter
 import com.puzzleplatform.player.puzzle.PuzzleEngine
@@ -222,6 +224,10 @@ class PlayViewModel(
             requestNonogramHint(puzzle)
             return
         }
+        if (puzzle.puzzleType == ColorNonogramEngine.puzzleType) {
+            requestColorNonogramHint(puzzle)
+            return
+        }
         val engine: PuzzleEngine = when (puzzle.puzzleType) {
             SudokuEngine.puzzleType -> SudokuEngine
             ComboSudokuEngine.puzzleType -> ComboSudokuEngine
@@ -309,21 +315,43 @@ class PlayViewModel(
      */
     private fun requestNonogramHint(puzzle: Puzzle) {
         val values = _state.value.userValues
-        if (NonogramEngine.isComplete(puzzle, values)) {
+        val solution = NonogramEngine.parseSolution(puzzle)
+        val cols = NonogramEngine.parseClues(puzzle).cols
+        showLineHint(
+            solved = NonogramEngine.isComplete(puzzle, values),
+            nextStep = { NonogramHinter.nextHint(puzzle, values) ?: NonogramHinter.reveal(puzzle, values) },
+            solutionMark = solution?.let { grid ->
+                { cell -> if (grid[cell / cols][cell % cols] == 1) NonogramEngine.FILLED else NonogramEngine.CROSSED }
+            },
+        )
+    }
+
+    /** Color Nonogram: Nonogram's hints with colors as marks. */
+    private fun requestColorNonogramHint(puzzle: Puzzle) {
+        val values = _state.value.userValues
+        val solution = ColorNonogramEngine.parseSolution(puzzle)
+        val cols = ColorNonogramEngine.parseBoard(puzzle).cols
+        showLineHint(
+            solved = ColorNonogramEngine.isComplete(puzzle, values),
+            nextStep = { ColorNonogramHinter.nextHint(puzzle, values) ?: ColorNonogramHinter.reveal(puzzle, values) },
+            solutionMark = solution?.let { grid ->
+                { cell -> grid[cell / cols][cell % cols].let { if (it == 0) ColorNonogramEngine.CROSSED else it } }
+            },
+        )
+    }
+
+    /** [solutionMark]: the mark each cell has in the stored solution, or null without one. */
+    private fun showLineHint(solved: Boolean, nextStep: () -> NonogramHinter.Step?, solutionMark: ((Int) -> Int)?) {
+        if (solved) {
             _state.update { it.copy(hint = HintView.Message("The puzzle is already solved.")) }
             return
         }
-        val step = NonogramHinter.nextHint(puzzle, values) ?: NonogramHinter.reveal(puzzle, values)
+        val step = nextStep()
         if (step == null) {
             _state.update { it.copy(hint = HintView.Message("No further hints are available for this puzzle.")) }
             return
         }
-        val solution = NonogramEngine.parseSolution(puzzle)
-        val cols = NonogramEngine.parseClues(puzzle).cols
-        val wrong = solution != null && step.placements.any { p ->
-            val want = if (solution[p.cell / cols][p.cell % cols] == 1) NonogramEngine.FILLED else NonogramEngine.CROSSED
-            want != p.value
-        }
+        val wrong = solutionMark != null && step.placements.any { solutionMark(it.cell) != it.value }
         _state.update {
             it.copy(
                 hint = if (wrong) {
@@ -346,9 +374,10 @@ class PlayViewModel(
 
     /** Commit a hint's placement (a step placement or a reveal) and dismiss the hint. */
     fun applyHint() {
-        // Only a Nonogram step has cells to commit (a Sudoku hint never shows its digit):
+        // Only a (color) nonogram step has cells to commit (a Sudoku hint never shows its digit):
         // every settled cell as one move (one undo step).
         val hint = _state.value.hint as? HintView.Lines ?: return
+        // Counts the column clues, whatever a clue holds, so it fits Color Nonogram too.
         val cols = _state.value.puzzle?.let { NonogramEngine.parseClues(it).cols } ?: return
         val next = _state.value.userValues +
             hint.step.placements.associate { NonogramHinter.cellKey(it.cell, cols) to it.value }

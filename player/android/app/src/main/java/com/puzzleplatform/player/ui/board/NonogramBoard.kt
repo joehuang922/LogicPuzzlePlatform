@@ -538,7 +538,7 @@ private fun DrawScope.drawColClues(
  * [maxRow] / [maxCol], the longest overflow at the current zoom (set on each draw).
  * [band] is the band the current one-finger drag started in, if any.
  */
-private class ClueScroll {
+internal class ClueScroll {
     enum class Band { NONE, ROWS, COLS }
 
     var row = 0f
@@ -555,7 +555,7 @@ private class ClueScroll {
  * left and the count from the right on its right ("5 | 65" on a 70-wide board).
  * Labels thin out to every 10th, 20th, ... line when zoomed out too far for every 5th.
  */
-private fun DrawScope.drawColCoordinates(cols: Int, cell: Float, stripPx: Float, textPx: Float) {
+internal fun DrawScope.drawColCoordinates(cols: Int, cell: Float, stripPx: Float, textPx: Float) {
     val size = textPx.coerceAtMost(stripPx * 0.75f)
     val gap = size * 0.3f
     val numW = textWidthEm(cols.toString()) * size
@@ -578,7 +578,7 @@ private fun DrawScope.drawColCoordinates(cols: Int, cell: Float, stripPx: Float,
  * Row coordinates in the strip right of the grid (grid-local y), as
  * [drawColCoordinates]: the count from the top above each tick, from the bottom below.
  */
-private fun DrawScope.drawRowCoordinates(rows: Int, cell: Float, stripPx: Float, textPx: Float) {
+internal fun DrawScope.drawRowCoordinates(rows: Int, cell: Float, stripPx: Float, textPx: Float) {
     // Shrink to fit the strip's width when the numbers run to three digits.
     val size = minOf(textPx, stripPx * 0.85f / textWidthEm(rows.toString()))
     val gap = size * 0.3f
@@ -602,7 +602,7 @@ private val measurePaint by lazy {
 }
 
 /** [text]'s advance width at text size 1, in the clue font. */
-private fun textWidthEm(text: String): Float = measurePaint.measureText(text) / 100f
+internal fun textWidthEm(text: String): Float = measurePaint.measureText(text) / 100f
 
 /** How a clue number reads: still to place, satisfied (greyed), or in error (red). */
 enum class ClueTone { NORMAL, SATISFIED, ERROR }
@@ -631,7 +631,7 @@ private fun clueColor(status: ClueStatus?, isError: Boolean, liveValidate: Boole
     else -> CLUE_NORMAL
 }
 
-private fun DrawScope.drawClueText(text: String, cx: Float, cy: Float, textSize: Float, color: Color) {
+internal fun DrawScope.drawClueText(text: String, cx: Float, cy: Float, textSize: Float, color: Color) {
     val paint = android.graphics.Paint().apply {
         this.color = color.toArgb()
         this.textSize = textSize

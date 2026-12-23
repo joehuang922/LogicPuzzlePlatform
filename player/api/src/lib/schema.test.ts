@@ -474,3 +474,29 @@ describe("number skeleton canon (type 69)", () => {
     expect(() => validateCanon(69, { cells, numbers: ["07"] })).not.toThrow();
   });
 });
+
+describe("color nonogram canon (type 71)", () => {
+  const run = (count: number, color: number) => ({ count, color });
+  // red red blue / blue . red
+  const good = {
+    palette: ["red", "blue"],
+    rowClues: [[run(2, 1), run(1, 2)], [run(1, 2), run(1, 1)]],
+    colClues: [[run(1, 1), run(1, 2)], [run(1, 1)], [run(1, 2), run(1, 1)]],
+  };
+
+  it("accepts the docs sample, touching colors and blank lines", () => {
+    const sample = join(__dirname, "../../../../docs/color-nonogram/board-color-nonogram-1.canon.json");
+    expect(() => validateCanon(71, JSON.parse(readFileSync(sample, "utf8")))).not.toThrow();
+    expect(() => validateCanon(71, good)).not.toThrow();
+    expect(() => validateCanon(71, { ...good, rowClues: [...good.rowClues, []] })).not.toThrow();
+  });
+
+  it("rejects format problems", () => {
+    expect(() => validateCanon(71, { ...good, palette: ["red"] })).toThrow(/palette has 1/);
+    expect(() => validateCanon(71, { ...good, palette: ["red", "teal"] })).toThrow();
+    expect(() => validateCanon(71, { ...good, palette: ["red", "red"] })).toThrow();
+    expect(() => validateCanon(71, { ...good, rowClues: [[run(2, 1), run(1, 1)], good.rowClues[1]] })).toThrow(/row 1 needs 4 cells/);
+    expect(() => validateCanon(71, { ...good, rowClues: [[run(1, 1), run(1, 2)], good.rowClues[1]] })).toThrow(/rows have 2 red cells but columns have 3/);
+    expect(() => validateCanon(71, { ...good, rowClues: [[run(0, 1)], good.rowClues[1]] })).toThrow();
+  });
+});

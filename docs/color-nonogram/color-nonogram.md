@@ -2,8 +2,6 @@
 
 **Puzzle Type ID:** 71
 
-**Status:** draft, not implemented yet.
-
 A nonogram whose clues and filled cells have colors. Each clue number is printed on a
 colored ground, and its run is filled in that color. The filled cells draw a colored
 picture, so this is a picture puzzle. Not incubating.
@@ -90,18 +88,23 @@ Every row and every column matches its clue.
 
 Nonogram's, with one paint button per color:
 
-- **Buttons below the board:** one square per palette color, then the cross. The first
-  color is selected at the start.
-- **Drag or click** paints the selected state. Starting on a cell already in that state
-  erases to unset; starting on any other cell overwrites it. Right-drag crosses (web).
-- **Keyboard (web):** `1`..`8` select a color, `X` the cross.
-- A clue number dims once its run is settled, as in Nonogram.
+- **Buttons below the board:** one square per palette color, then the cross and the
+  eraser. The first color is selected at the start.
+- **Drag or click** paints with the selected tool. Painting (and crossing) fills **unset
+  cells only**, so a drag never overwrites an answered cell. Starting on a cell that
+  already holds the tool's own mark clears that mark along the drag, and leaves others.
+  To change a cell to another color, clear it first. The eraser clears any mark.
+- **Right-drag** crosses (web). **Keyboard (web):** `1`..`8` select a color, `X` the
+  cross, `E` the eraser.
+- A clue number fades once its run has a single possible place and is painted there.
 - **Errors: On** (`liveValidate`): a line's clue is outlined red when its marks can no
   longer fit it (the line solver finds no arrangement).
 - **On-track check:** a colored cell must have the stored solution's color, a crossed
   cell must be empty there.
-- No Hint button for now: Nonogram's hint ladder works on two states and isn't ported.
-- On Android: the same buttons and drag painting; two fingers pan and zoom.
+- **Hint:** the easiest next step (see Solver), with its lines tinted; "Show cells" shows
+  the cells it settles and "Fill them in" marks them.
+- On Android: the same buttons, drag painting and hints; two fingers pan and zoom, and a
+  drag in a clue band scrolls clues too long for it.
 
 ### Appearance
 
@@ -120,41 +123,58 @@ As Nonogram: `(cells filled or crossed / all cells) × 100`.
 
 ### Interactions
 
-- Rows and columns are numeric inputs. The palette is a row of color swatches to add,
-  change or remove; removing one that a clue uses is listed as a format problem.
-- Each line's clue is a text field of counts with a color letter: `3b 1b 1k 8b`
-  (`k` black, `r` red, `o` orange, `y` yellow, `g` green, `b` blue, `p` purple, `i` pink,
-  `n` brown, `a` gray). The board beside it previews the clues in color.
-- Format problems block saving. The per-color totals are listed, rows against columns,
-  because a color or digit misread shows up there first.
-- Misread warning (overridable): the solver finds no solution, or more than one.
+- **Palette:** each color shows its totals, rows against columns, because a color or digit
+  misread shows up there first. A dropdown renames a misnamed color (trading names if the
+  new one is already in the palette); Remove is off while a clue uses the color.
+- **Clues:** one text field per line, counts with a color letter: `3b 1b 1k 8b` (`k`
+  black, `r` red, `o` orange, `y` yellow, `g` green, `b` blue, `p` purple, `i` pink, `n`
+  brown, `a` gray). Empty or `0` is a line with nothing to paint, and a color not in the
+  palette yet is added to it. The board above previews the clues.
+- Rows and columns can be added at either end and deleted anywhere.
+- Format problems block saving. A palette color no clue uses is only a warning.
 
-On Android, the review editor shows the parsed board; tapping a line opens its clue,
-where each run's count and color can be changed, and runs added or removed.
+Android's review editor is the same: `ColorNonogramEditor.kt`.
 
 ## Solver
 
 `player/solver/src/plugins/color-nonogram/`, registered for type 71. Each cell's domain is
 a bitmask of empty and the palette colors. The line solver places runs as Nonogram's does,
-but requires the separator only between runs of the same color; propagation and search
-follow. The API's gate then rejects puzzles without a unique solution and stores it.
+but requires the separator only between runs of the same color; propagation, one-cell
+probing and search follow. The API's gate rejects puzzles without a unique solution and
+stores it.
+
+Hint ladder, easiest first:
+
+0. a line whose marks can't fit its clue
+1. a line with one arrangement left
+2. painted cells every arrangement of a line agrees on
+3. cells no block of a line can reach
+4. **crossing colors:** the row and the column each leave a cell several values but share
+   only one
+5. a cell where every value but one leads to a contradiction
+6. reveal one cell from the stored solution
+
+`ColorNonogramHinter.kt` ports the line solver and the ladder for offline hints.
 
 ## Puzzle Parser
 
 `parsers/src/puzzle_parsers/color_nonogram/`. Digits go through the shared EasyOCR path
 (`cell_ocr.read_cells`, `allow_multi_digits=True`); type 71 is in `_OCR_TYPES`.
 
-- **Grid:** solid lines, thick every 5; clue areas have dashed lines. Reuses Nonogram's
-  grid detection where it holds up against the colored clue blocks.
-- **Run or padding:** a clue cell with a colored ground is a run, a paper-white one is
-  padding, so no digit test is needed to tell them apart.
-- **Color:** each run's ground color (the digit masked out) is measured against the
-  page's white, clustered over the board, and each cluster named. Red and orange are the
-  closest pair in the sample.
-- **Digits:** white on black, red and blue; dark on orange. Each crop is converted to dark
-  on light before OCR, by its ground color.
-- **Check:** per-color totals of rows and columns must match; a mismatch is reported as a
-  misread warning.
+- **Grid:** the colored clue blocks and dashed clue lines defeat Nonogram's line
+  detection, so `grid_detector.py` finds the playable cells instead: they are the only
+  paper-colored regions closed on all four sides. They are linked into a lattice and warped
+  to 64 px per cell. It doesn't use `rectify_board`; the page's curl over the clue areas is
+  followed cell by cell outward from the board.
+- **Run or padding:** a clue cell with a colored ground is a run, a paper one is padding.
+- **Color:** each ground is measured against its line's own page white, stretched for a
+  washed-out black, and takes the nearest ink in CIELAB (`INKS` in `colors.py`; the
+  thresholds are all in that file). Only black, red, orange and blue have been checked
+  against a real page.
+- **Digits:** each crop is turned dark on light by its ground color before OCR. A number
+  that can't be read becomes 1, which the color totals then flag.
+- **Known limits:** strong blur reads some 4s as 1, and a badly overexposed photo can lose
+  an edge row. Both leave the color totals unequal, so the editor blocks saving until fixed.
 
 ## Misc
 

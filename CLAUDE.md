@@ -99,6 +99,10 @@ This is a solo project. Do not create pull requests or feature branches.
   traces its own grid lines band by band from the board side (see
   `nonogram_strips/geometry.py`). It measures line widths only to find the
   every-5th thick lines, not walls (exempt in `test_wall_contract.py`).
+- Color nonogram is the last exception: colored clue blocks and dashed clue lines hide the
+  board's border, so it skips `rectify_board`, links the closed playable cells into a
+  lattice, and follows the clue areas outward from it (see
+  `color_nonogram/grid_detector.py`).
 
 # Authoring room-based puzzles
 

@@ -1148,3 +1148,23 @@ export interface BalloonBoxAnswer {
     v: number[][];
   };
 }
+
+// Color Nonogram types (type 71)
+/** A run of painted cells: how many, and which palette color (1-based). */
+export interface ColorNonogramRun {
+  count: number;
+  color: number;
+}
+
+export interface ColorNonogramCanon {
+  /** Color names, see COLOR_INKS in components/colorNonogramRules.ts. */
+  palette: string[];
+  /** Per line, its runs in reading order; [] for a line with nothing to paint. */
+  rowClues: ColorNonogramRun[][];
+  colClues: ColorNonogramRun[][];
+}
+
+export interface ColorNonogramAnswer {
+  /** rows x cols; 0 = unset, 1..n = that palette color, -1 = crossed (known empty). */
+  cells: number[][];
+}

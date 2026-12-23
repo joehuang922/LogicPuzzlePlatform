@@ -520,6 +520,10 @@ fun BoardDraftEditor(
             draft = board.picturesqueMaze,
             onChange = { t -> onChange { it.copy(picturesqueMaze = t(it.picturesqueMaze)) } },
         )
+        AuthoringType.COLOR_NONOGRAM -> ColorNonogramEditor(
+            draft = board.colorNonogram,
+            onChange = { t -> onChange { it.copy(colorNonogram = t(it.colorNonogram)) } },
+        )
         AuthoringType.IRREGULAR_NONOGRAM -> IrregularNonogramEditor(
             draft = board.irregularNonogram,
             onChange = { t -> onChange { it.copy(irregularNonogram = t(it.irregularNonogram)) } },
@@ -622,6 +626,12 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.NONOGRAM -> NonogramMiniBoard(
             rows = board.nonogram.rows,
             cols = board.nonogram.cols,
+            hasProblems = hasProblems,
+            size = size,
+        )
+        AuthoringType.COLOR_NONOGRAM -> NonogramMiniBoard(
+            rows = board.colorNonogram.rows,
+            cols = board.colorNonogram.cols,
             hasProblems = hasProblems,
             size = size,
         )

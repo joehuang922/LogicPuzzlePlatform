@@ -61,7 +61,7 @@ function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?
     const cells = canon.cells as unknown[][];
     return { h: cells.length, w: (cells[0] as unknown[]).length };
   }
-  if (typeId === 6 && canon.rowClues) {
+  if ((typeId === 6 || typeId === 71) && canon.rowClues) {
     const rowClues = canon.rowClues as unknown[];
     const colClues = canon.colClues as unknown[];
     return { h: rowClues.length, w: colClues.length };

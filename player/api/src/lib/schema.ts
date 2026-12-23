@@ -42,6 +42,7 @@ import mannequinGate2Schema from "../../../../schemas/canon/mannequin-gate-2.jso
 import hashiSchema from "../../../../schemas/canon/hashi.json";
 import skeletonPuzzleSchema from "../../../../schemas/canon/skeleton-puzzle.json";
 import numberSkeletonSchema from "../../../../schemas/canon/number-skeleton.json";
+import colorNonogramSchema from "../../../../schemas/canon/color-nonogram.json";
 import balloonBoxSchema from "../../../../schemas/canon/balloon-box.json";
 import zebraRopeSchema from "../../../../schemas/canon/zebra-rope.json";
 import whimsicalKnightSchema from "../../../../schemas/canon/whimsical-knight.json";
@@ -144,6 +145,7 @@ const validators: Record<number, ValidateFunction> = {
   68: ajv.compile(doubleLRingSchema),
   69: ajv.compile(numberSkeletonSchema),
   70: ajv.compile(balloonBoxSchema),
+  71: ajv.compile(colorNonogramSchema),
 };
 
 export function validateCanon(puzzleType: number, data: unknown): void {
@@ -649,6 +651,10 @@ const semanticChecks: Record<number, (data: any) => void> = {
       );
     }
   },
+  // Color Nonogram: colors come from the palette, every clue fits its line (a gap only
+  // between runs of one color), and rows and columns paint as many cells of each color.
+  // Mirrors colorNonogramFormatProblems in the frontend.
+  71: (data: ColorNonogramData) => checkColorNonogram(data),
   // Heyawake: the rooms are the board's format, so they must tile the grid exactly —
   // every cell in exactly one room. Editors may hold interim layouts that don't; this
   // keeps one from ever being stored.
@@ -1400,6 +1406,39 @@ function checkPicturesqueMaze(data: MazeCanonData): void {
   const g = goal![0] * width + goal![1];
   if (dist[g] < 0) fail("no route from the entrance to the exit");
   if (ways[g] > 1) fail("the shortest route is not unique");
+}
+
+interface ColorNonogramData {
+  palette: string[];
+  rowClues: { count: number; color: number }[][];
+  colClues: { count: number; color: number }[][];
+}
+
+function checkColorNonogram({ palette, rowClues, colClues }: ColorNonogramData): void {
+  const totals = (clues: ColorNonogramData["rowClues"], label: string, length: number) => {
+    const sums = palette.map(() => 0);
+    clues.forEach((clue, i) => {
+      let need = 0;
+      clue.forEach((run, j) => {
+        if (run.color > palette.length) {
+          throw new Error(`Invalid color-nonogram: ${label} ${i + 1} uses color ${run.color}, but the palette has ${palette.length}`);
+        }
+        need += run.count + (j > 0 && clue[j - 1].color === run.color ? 1 : 0);
+        sums[run.color - 1] += run.count;
+      });
+      if (need > length) {
+        throw new Error(`Invalid color-nonogram: ${label} ${i + 1} needs ${need} cells but has ${length}`);
+      }
+    });
+    return sums;
+  };
+  const inRows = totals(rowClues, "row", colClues.length);
+  const inCols = totals(colClues, "column", rowClues.length);
+  palette.forEach((name, i) => {
+    if (inRows[i] !== inCols[i]) {
+      throw new Error(`Invalid color-nonogram: rows have ${inRows[i]} ${name} cells but columns have ${inCols[i]}`);
+    }
+  });
 }
 
 interface IrregularNonogramData {

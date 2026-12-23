@@ -150,6 +150,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(36, canon, { states: [[0]] }), {})).toBeNull();
   });
 
+  it("color nonogram: a color must match, a cross must be empty", () => {
+    const run = (count: number, color: number) => [{ count, color }];
+    const canon = { palette: ["red", "blue"], rowClues: [run(1, 1), run(1, 2)], colClues: [run(1, 1), run(1, 2)] };
+    const p = puzzle(71, canon, { cells: [[1, 0], [0, 2]] });
+    expect(matchesSolution(p, { "0,0": 1, "1,0": -1, "1,1": 2 })).toBe(true);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,0": -1 })).toBe(false);
+    expect(matchesSolution(puzzle(71, canon, { cells: [[0]] }), {})).toBeNull();
+  });
+
   it("nonogram: a fill must be filled there, a cross must be empty", () => {
     const p = puzzle(6, { rowClues: [[1], [1]], colClues: [[1], [1]] }, { cells: [[1, 0], [0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);

@@ -730,7 +730,7 @@ function QuestionForm({
       } else if (typeId === 5 && canon.cells) {
         h = canon.cells.length;
         w = canon.cells[0].length;
-      } else if (typeId === 6 && canon.rowClues && canon.colClues) {
+      } else if ((typeId === 6 || typeId === 71) && canon.rowClues && canon.colClues) {
         h = canon.rowClues.length;
         w = canon.colClues.length;
       } else if (typeId === 7 && canon.cells) {

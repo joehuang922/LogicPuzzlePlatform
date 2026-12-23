@@ -1,0 +1,37 @@
+{
+  "title": "Color Nonogram Canonical Representation",
+  "description": "A nonogram whose clues and cells have colors. Neighbouring runs of one color have at least one empty cell between them; runs of different colors may touch.",
+  "type": "object",
+  "required": ["palette", "rowClues", "colClues"],
+  "additionalProperties": false,
+  "definitions": {
+    "clue": {
+      "description": "A line's runs in reading order (left to right, top to bottom); [] for a line with nothing to paint.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["count", "color"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer", "minimum": 1 },
+          "color": { "description": "1-based index into palette.", "type": "integer", "minimum": 1, "maximum": 8 }
+        }
+      }
+    }
+  },
+  "properties": {
+    "palette": {
+      "description": "The puzzle's colors, as printed in its clues.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["black", "red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "gray"]
+      }
+    },
+    "rowClues": { "description": "One clue per row, top to bottom.", "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/clue" } },
+    "colClues": { "description": "One clue per column, left to right.", "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/clue" } }
+  }
+}

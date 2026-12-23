@@ -138,6 +138,7 @@ enum class AuthoringType(
     COUNTRY_ROAD("Country Road", "カントリーロード", CountryRoadAuthoring.PUZZLE_TYPE),
     PICTURESQUE_MAZE("Picturesque Maze", "浮き出しメイロ", PicturesqueMazeAuthoring.PUZZLE_TYPE),
     IRREGULAR_NONOGRAM("Irregular Nonogram", "変形ロジック", IrregularNonogramAuthoring.PUZZLE_TYPE),
+    COLOR_NONOGRAM("Color Nonogram", "カラーロジック", ColorNonogramAuthoring.PUZZLE_TYPE),
     HALF_FULL_PAINT("Half-Full Paint", "半全ペイント", HalfFullPaintAuthoring.PUZZLE_TYPE),
     CHAIN_BLOCK("Chain Block", "チェンブロ", ChainBlockAuthoring.PUZZLE_TYPE),
     ZIGZAG_SUDOKU("Zigzag Sudoku", "ジグザグ数独", ZigzagSudokuAuthoring.PUZZLE_TYPE),

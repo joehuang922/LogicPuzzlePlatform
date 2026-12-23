@@ -111,6 +111,7 @@ object PuzzleEngines {
         CountryRoadEngine,
         PicturesqueMazeEngine,
         IrregularNonogramEngine,
+        ColorNonogramEngine,
         YajilixEngine,
         MajorityYajilixEngine,
         HalfFullPaintEngine,
