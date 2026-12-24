@@ -60,6 +60,7 @@ import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
+import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
 import calcSudokuSchema from "../../../../schemas/canon/calc-sudoku.json";
 import diagonalSudokuSchema from "../../../../schemas/canon/diagonal-sudoku.json";
 import chainSudokuSchema from "../../../../schemas/canon/chain-sudoku.json";
@@ -140,6 +141,7 @@ const validators: Record<number, ValidateFunction> = {
   63: ajv.compile(diagonalSudokuSchema),
   64: ajv.compile(jointSudokuSchema),
   65: ajv.compile(framedSudokuSchema),
+  72: ajv.compile(arrowSudokuSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -619,6 +621,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // frontend/src/components/framedSudokuRules.ts.
   65: (data: { hints: number[][]; sums: number[][]; edges: { h: number[][]; v: number[][] } }) =>
     checkFramedSudoku(data),
+  // Arrow sudoku: arrows step between neighbouring cells, and no cell is used twice.
+  // Mirrors arrowSudokuFormatProblems in frontend/src/components/arrowSudokuRules.ts.
+  72: (data: { arrows: number[][][] }) => checkArrowSudoku(data),
   // Chain sudoku: shapes, digits 1..N and the chain format rules.
   53: (data: { hints: number[][]; links: { h: number[][]; v: number[][]; dr: number[][]; dl: number[][] } }) =>
     checkChainSudoku(data),
@@ -1288,6 +1293,25 @@ function checkTilePaint(data: TilePaintCanonData): void {
       }
     }
   }
+}
+
+function checkArrowSudoku(data: { arrows: number[][][] }): void {
+  const owner = new Map<string, number>();
+  data.arrows.forEach((arrow, i) => {
+    arrow.forEach(([r, c], j) => {
+      const at = `R${r + 1}C${c + 1}`;
+      if (j > 0) {
+        const [pr, pc] = arrow[j - 1];
+        if (Math.max(Math.abs(pr - r), Math.abs(pc - c)) !== 1) {
+          throw new Error(`Invalid arrow sudoku: arrow ${i + 1} jumps from R${pr + 1}C${pc + 1} to ${at}`);
+        }
+      }
+      const other = owner.get(at);
+      if (other === i) throw new Error(`Invalid arrow sudoku: arrow ${i + 1} visits ${at} twice`);
+      if (other !== undefined) throw new Error(`Invalid arrow sudoku: arrows ${other + 1} and ${i + 1} share ${at}`);
+      owner.set(at, i);
+    });
+  });
 }
 
 /** Room id of every cell: cells joined across edges without a wall (h / v as in checkRoomWalls). */

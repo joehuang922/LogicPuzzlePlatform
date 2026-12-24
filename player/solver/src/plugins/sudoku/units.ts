@@ -47,8 +47,9 @@ export interface Geometry {
   /** Per cell, its pair relations (signs, joints, apart pairs) with the cell across. */
   relations?: Relation[][];
   /**
-   * Cages (framed sudoku): groups of cells whose digits add up to `sum`. Set with
-   * {@link withCages}, together with {@link cellCage}.
+   * Cages (framed sudoku): groups of cells whose digits add up to `sum`; and arrows
+   * (arrow sudoku), whose sum is their circle's digit. Set with {@link withCages} /
+   * {@link withArrows}, together with {@link cellCage}.
    */
   cages?: Cage[];
   /** Per cell, the index of its cage in {@link cages}, or -1. */
@@ -63,6 +64,11 @@ export interface Cage {
   cells: number[];
   sum: number;
   peer: boolean[][];
+  /**
+   * Arrow sudoku: `cells` is an arrow from its circle to its head, and the circle's digit
+   * (cells[0]) is the sum of the other cells. `sum` is unused.
+   */
+  arrow?: boolean;
 }
 
 /**
@@ -135,15 +141,43 @@ export function withCages(geo: Geometry, cages: { cells: number[]; sum: number }
   return { ...geo, cages: full, cellCage };
 }
 
+/** `geo` with arrows (cell ids, circle first): each circle's digit is the sum of the rest. */
+export function withArrows(geo: Geometry, arrows: number[][]): Geometry {
+  const cellCage = new Array<number>(geo.size).fill(-1);
+  const peerSets = geo.peers.map((p) => new Set(p));
+  const cages: Cage[] = arrows.map((cells, k) => {
+    for (const id of cells) cellCage[id] = k;
+    return { cells, sum: 0, arrow: true, peer: cells.map((a) => cells.map((b) => a !== b && peerSets[a].has(b))) };
+  });
+  return { ...geo, cages, cellCage };
+}
+
 /**
  * The digits each cage cell can still take in some completion of the cage: per cell, a
  * mask (bit v = digit v) of the digits used by any assignment from `dom` (each cell's
- * candidate mask) that adds up to the sum, with different digits in cells that share a
- * unit. Null when no assignment fits.
+ * candidate mask) that adds up to the sum (on an arrow, to the circle's digit), with
+ * different digits in cells that share a unit. Null when no assignment fits.
  */
 export function cageSupport(cage: Cage, dom: number[]): number[] | null {
-  const k = cage.cells.length;
   const masks = cage.cells.map((id) => dom[id]);
+  if (!cage.arrow) return sumSupport(masks, cage.peer, cage.sum);
+  // An arrow: every digit the circle can hold is a sum the rest may reach.
+  const peer = cage.peer.slice(1).map((row) => row.slice(1));
+  const support = new Array<number>(masks.length).fill(0);
+  for (let m = masks[0]; m !== 0; m &= m - 1) {
+    const b = m & -m;
+    const rest = masks.slice(1).map((mask, i) => (cage.peer[0][i + 1] ? mask & ~b : mask));
+    const fit = sumSupport(rest, peer, 31 - Math.clz32(b));
+    if (!fit) continue;
+    support[0] |= b;
+    fit.forEach((f, i) => (support[i + 1] |= f));
+  }
+  return support[0] === 0 ? null : support;
+}
+
+/** {@link cageSupport} on plain masks: the digits used by assignments adding up to `sum`. */
+function sumSupport(masks: number[], peer: boolean[][], sum: number): number[] | null {
+  const k = masks.length;
   const chosen = new Array<number>(k).fill(0);
   // Fill the cells other than `fixed` in order; true once one assignment fits.
   const fill = (fixed: number, i: number, left: number): boolean => {
@@ -154,7 +188,7 @@ export function cageSupport(cage: Cage, dom: number[]): number[] | null {
       if (w > left) break;
       let clash = false;
       for (let j = 0; j < k && !clash; j++) {
-        if ((j < i || j === fixed) && j !== i && chosen[j] === w && cage.peer[i][j]) clash = true;
+        if ((j < i || j === fixed) && j !== i && chosen[j] === w && peer[i][j]) clash = true;
       }
       if (clash) continue;
       chosen[i] = w;
@@ -168,7 +202,7 @@ export function cageSupport(cage: Cage, dom: number[]): number[] | null {
       const v = 31 - Math.clz32(m & -m);
       chosen.fill(0);
       chosen[i] = v;
-      if (fill(i, 0, cage.sum - v)) support[i] |= 1 << v;
+      if (fill(i, 0, sum - v)) support[i] |= 1 << v;
     }
     if (support[i] === 0) return null;
   }
@@ -277,7 +311,7 @@ export class UnitBoard {
       }
       return legal;
     });
-    // Cages: keep only digits that some completion of the cage uses (the filled cells
+    // Cages and arrows: keep only digits that some completion uses (the filled cells
     // count as fixed digits).
     for (const cage of geo.cages ?? []) {
       const dom: number[] = [];

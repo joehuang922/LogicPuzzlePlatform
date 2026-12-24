@@ -516,6 +516,23 @@ export interface FramedSudokuAnswer {
   notes?: number[][][];
 }
 
+// Arrow sudoku (type 72): a standard 9x9 sudoku with arrows. An arrow's circle holds the
+// sum of its other cells; digits may repeat along it where the sudoku rules allow.
+export interface ArrowSudokuCanon {
+  // 9x9, 0 = empty, 1-9 = given
+  hints: number[][];
+  // arrows, each an ordered list of [row, col] cells from the circle to the arrowhead;
+  // steps go to any of the 8 neighbours
+  arrows: number[][][];
+}
+
+export interface ArrowSudokuAnswer {
+  // 9x9 committed answers (givens merged with the player's entries)
+  hints: number[][];
+  // 9x9 pencil-mark candidates, as in SudokuAnswer
+  notes?: number[][][];
+}
+
 export interface ZigzagSudokuAnswer {
   // 9x9 committed answers (givens merged with the player's entries)
   hints: number[][];

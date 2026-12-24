@@ -131,11 +131,11 @@ Same as sudoku:
 
 - The 9x9 sudoku board look: thin solid grid lines, thick 3x3 box lines and perimeter, white
   cells. Givens bold black, player digits grey.
-- Arrows as printed, in a mid grey from the shared neutrals so board themes recolor them:
+- Arrows as printed, in a mid grey (`#999`) from the shared neutrals so board themes recolor them:
   a circle outline (~84% of a cell wide), a thin line from the circle's edge through the
   cell centres, and a filled notched arrowhead whose tip lies past the last cell's centre.
-- Layering: highlights, arrows, grid lines, digits. Digits and notes on the line stay
-  readable because the arrow is lighter than the digits.
+- Layering: highlights, arrows, grid lines, digits. Digits get a thin paper-colored outline
+  so they stay readable on a line.
 - An arrow is a printed clue, not the player's path, so it doesn't take the line cosmetic.
 - Implementation: `ArrowSudokuBoard.tsx` is `SudokuBoard` with an arrow overlay and the sum
   checks from `arrowSudokuRules.ts`; the hint asks the solver for type 72.
@@ -148,10 +148,12 @@ Same as sudoku:
 
 `player/solver/src/plugins/arrow-sudoku/` (type 72): gate, stored solution and hints, as the
 other sudoku variants. The sudoku-family ladder over the standard 9x9 geometry plus the
-arrows as **sum constraints** whose total is the circle's digit. An arrow rung (after hidden
-singles) keeps only digits that appear in some combination where the arrow's cells add up
-to the circle, with cells that share a row, column or box distinct. `solution_repr` is
-`{ hints }`. All three samples must prove unique and play from empty to solved by hints
+arrows as **sum constraints** whose total is the circle's digit. An arrow is a framed-sudoku
+cage without a fixed sum (`withArrows` in `sudoku/units.ts`), not a rung of its own: the
+candidates, and the contradiction rung, keep only digits that appear in some combination
+where the arrow's cells add up to the circle, with cells that share a row, column or box
+distinct. `solution_repr` is
+`{ hints }` (the samples' are `arrow-sudoku-board-{1,2,3}.solution.json`). All three samples must prove unique and play from empty to solved by hints
 alone. Android's `ArrowSudokuHinter` replays the TS sequence (parity fixture
 `arrow_sudoku_hints.txt`).
 
@@ -175,27 +177,29 @@ alone. Android's `ArrowSudokuHinter` replays the TS sequence (parity fixture
 
 ## Puzzle Parser
 
-- Solid grid lines: `grid_utils.rectify_board` (flattened as every parser), then
-  `detect_grid_lines` for the 10x10 lines; the board must be 9x9. The page shows parts of
-  other boards, so the finder must take the one complete board. The straight arrow runs lie
-  on cell centres, half a cell off the grid lines; check they don't disturb the flattening
-  trace (sinkamino's long trails once did).
-- **Circles** (read first): a thin ring ~84% of a cell wide, centred in its cell, with an
-  empty middle (unless it holds a given).
+- Solid grid lines: `grid_utils.rectify_board` (flattened as every parser), then the 10x10
+  lines; the board must be 9x9. The page shows parts of other boards, so the finder must
+  take the one complete board. Straight arrow runs lie half a cell off the grid lines and
+  don't disturb the flattening trace on the samples (sinkamino's long trails once did).
+- **Circles** (read first): a thin ring ~84% of a cell wide, centred in its cell
+  (`ring_probe`).
 - **Arrow lines**: followed from each circle, one cell at a time, testing for ink toward each
-  of the 8 neighbours. A diagonal step crosses the corner where the grid lines meet, so it is
-  sampled on both sides of the corner, away from the grid and the thick box lines.
-- **Arrowhead**: the filled triangle marks the last cell and ends the trace. A line that
-  branches, or never reaches a head, is dropped and drawn by the admin in review.
+  of the 8 neighbours. The middle of a step, where it crosses the grid lines (a diagonal one
+  at their corner), is not sampled.
+- **Arrowhead**: ink to both sides of the line around the last cell's centre ends the trace;
+  a bend has it on one side only. A line that branches, or never reaches a head, is dropped
+  and drawn by the admin in review.
 - **Givens**: `cell_ocr.read_grid_clues` with `allow_multi_digits=False`, `max_value=9`, no
   zero. Rings, lines and arrowheads must not read as digits (a ring looks like a 0, a
-  straight run like a 1), so their ink is blanked first, keeping any given in the
-  cell. No sample has a given on an arrow, so that case is untested. Type 72 goes in
-  `_OCR_TYPES` and in the single-digit list in CLAUDE.md.
+  straight run like a 1), so the arrows found are erased first (`erase_arrows`): along a
+  line only ink thinner than a digit's stroke goes, and a cell on an arrow with nothing
+  digit-sized left is blanked. No sample has a given on an arrow; the tests paste digits
+  onto rings and lines instead. A given under an arrowhead is covered by it and left to the
+  review. Type 72 goes in `_OCR_TYPES` and in the single-digit list in CLAUDE.md.
 - No walls to read: the 3x3 boxes are fixed.
 - All three samples pinned in `parsers/tests/test_arrow_sudoku_parser.py` against their
-  canons (givens and arrows exactly), at full size and at the Android upload size (2000px
-  long side).
+  canons (givens and arrows exactly), at full size, at the Android upload size (2000px
+  long side) and smaller, and slightly tilted.
 
 ## Android
 
@@ -206,8 +210,9 @@ alone. Android's `ArrowSudokuHinter` replays the TS sequence (parity fixture
 - **Admin authoring**: authoring type `ARROW_SUDOKU` (`ArrowSudokuAuthoring`). A parsed photo
   becomes a draft reviewed in `ArrowSudokuEditor` on the player board, with mode chips
   *Digits* (tap a cell, pick from the digit bar) and *Arrows* (drag from the circle to the
-  arrowhead to add; tap an arrow to delete it). Format problems block creating; warnings as
-  the web editor. Mini board: arrows and givens, framed red on problems.
+  arrowhead to add; tap an arrow to delete it). Format problems are marked on the board and
+  block creating; warnings as the web editor. Mini board: arrows and givens, tinted red on
+  problems.
 - Not a picture puzzle: no thumbnail or preview.
 
 # Misc

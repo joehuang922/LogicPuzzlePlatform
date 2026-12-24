@@ -110,6 +110,7 @@ import com.puzzleplatform.player.ui.board.ComboSudokuBoard
 import com.puzzleplatform.player.ui.board.SudokuBoard
 import com.puzzleplatform.player.ui.board.UnequalSudokuBoard
 import com.puzzleplatform.player.ui.board.ZigzagSudokuBoard
+import com.puzzleplatform.player.ui.board.ArrowSudokuBoard
 import com.puzzleplatform.player.ui.board.FramedSudokuBoard
 import com.puzzleplatform.player.ui.board.DiagonalSudokuBoard
 import com.puzzleplatform.player.ui.board.DiffOneSudokuBoard
@@ -220,10 +221,10 @@ fun PlayScreen(
                         onDismiss = { vm.selectCell(null) },
                     )
                 } else {
-                    // Only the sudokus (types 1, 2, 29, 52, 53, 64, 65, 67) offer pencil-mark notes; a cell
+                    // Only the sudokus (types 1, 2, 29, 52, 53, 64, 65, 67, 72) offer pencil-mark notes; a cell
                     // that already holds a committed answer can't take notes, so disable
                     // the toggle.
-                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53 || type == 64 || type == 65 || type == 67
+                    val notesEnabled = type == 1 || type == 2 || type == 29 || type == 52 || type == 53 || type == 64 || type == 65 || type == 67 || type == 72
                     val cellHasAnswer = (state.userValues[selected] ?: 0) > 0
                     // A sudoku takes digits up to N (an unequal sudoku mini 1-6, a big
                     // sudoku up to 30); above 9 the bar becomes a
@@ -454,6 +455,18 @@ fun PlayScreen(
                                 65 -> {
                                     val h = state.hint
                                     FramedSudokuBoard(
+                                        puzzle = puzzle,
+                                        userValues = state.userValues,
+                                        liveValidate = state.liveValidate,
+                                        selectedCell = state.selectedCell,
+                                        onSelectCell = vm::selectCell,
+                                        hintCell = (h as? HintView.NextCell)?.key,
+                                    )
+                                    HintControls(hint = h, onRequest = vm::requestHint, onApply = vm::applyHint, onClear = vm::clearHint, onShowCells = {})
+                                }
+                                72 -> {
+                                    val h = state.hint
+                                    ArrowSudokuBoard(
                                         puzzle = puzzle,
                                         userValues = state.userValues,
                                         liveValidate = state.liveValidate,

@@ -23,6 +23,8 @@ import com.puzzleplatform.player.puzzle.SudokuHinter
 import com.puzzleplatform.player.puzzle.UnequalSudokuEngine
 import com.puzzleplatform.player.puzzle.UnequalSudokuHinter
 import com.puzzleplatform.player.puzzle.ZigzagSudokuEngine
+import com.puzzleplatform.player.puzzle.ArrowSudokuEngine
+import com.puzzleplatform.player.puzzle.ArrowSudokuHinter
 import com.puzzleplatform.player.puzzle.FramedSudokuEngine
 import com.puzzleplatform.player.puzzle.FramedSudokuHinter
 import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
@@ -215,7 +217,7 @@ class PlayViewModel(
 
     /**
      * Compute and show the next offline hint for Sudoku (type 1), combo sudoku (type 2),
-     * unequal sudoku (type 29), zigzag sudoku (type 52), framed sudoku (type 65), chain sudoku (type 53), diagonal sudoku (type 63), joint sudoku (type 64), diff-1 sudoku (type 67) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
+     * unequal sudoku (type 29), zigzag sudoku (type 52), framed sudoku (type 65), chain sudoku (type 53), diagonal sudoku (type 63), joint sudoku (type 64), diff-1 sudoku (type 67), arrow sudoku (type 72) or Nonogram (type 6). The sudokus highlight the next cell whose digit can be worked
      * out (never the digit); Nonogram points at a line. No-op for types without a hinter.
      */
     fun requestHint() {
@@ -234,6 +236,7 @@ class PlayViewModel(
             UnequalSudokuEngine.puzzleType -> UnequalSudokuEngine
             ZigzagSudokuEngine.puzzleType -> ZigzagSudokuEngine
             FramedSudokuEngine.puzzleType -> FramedSudokuEngine
+            ArrowSudokuEngine.puzzleType -> ArrowSudokuEngine
             DiagonalSudokuEngine.puzzleType -> DiagonalSudokuEngine
             JointSudokuEngine.puzzleType -> JointSudokuEngine
             DiffOneSudokuEngine.puzzleType -> DiffOneSudokuEngine
@@ -250,6 +253,7 @@ class PlayViewModel(
             ComboSudokuEngine -> ComboSudokuEngine.findConflicts(puzzle, values)
             ZigzagSudokuEngine -> ZigzagSudokuEngine.findConflicts(puzzle, values)
             FramedSudokuEngine -> FramedSudokuEngine.findConflicts(puzzle, values)
+            ArrowSudokuEngine -> ArrowSudokuEngine.findConflicts(puzzle, values)
             DiagonalSudokuEngine -> DiagonalSudokuEngine.findConflicts(puzzle, values)
             JointSudokuEngine -> JointSudokuEngine.findConflicts(puzzle, values)
             DiffOneSudokuEngine -> DiffOneSudokuEngine.findConflicts(puzzle, values)
@@ -272,6 +276,8 @@ class PlayViewModel(
             }
             ComboSudokuEngine -> ComboSudokuHinter.nextCell(puzzle, values)
             ZigzagSudokuEngine -> ZigzagSudokuHinter.nextPlacement(puzzle, values)?.placement
+                ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
+            ArrowSudokuEngine -> ArrowSudokuHinter.nextPlacement(puzzle, values)?.placement
                 ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }
             FramedSudokuEngine -> FramedSudokuHinter.nextPlacement(puzzle, values)?.placement
                 ?.let { SudokuHinter.cellKey(it.cell) to SudokuHinter.cellLabel(it.cell) }

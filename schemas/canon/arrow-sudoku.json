@@ -1,0 +1,35 @@
+{
+  "title": "Arrow Sudoku Canonical Representation",
+  "description": "9x9 sudoku with 3x3 boxes and arrows. Each arrow starts at a circle; the circle's digit is the sum of the digits in the arrow's other cells (repeats allowed where row, column and box rules allow them).",
+  "type": "object",
+  "required": ["hints", "arrows"],
+  "additionalProperties": false,
+  "properties": {
+    "hints": {
+      "description": "hints[row][col]: 0 = empty, 1-9 = given.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "minItems": 9,
+        "maxItems": 9
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "arrows": {
+      "description": "Each arrow is an ordered list of [row, col] cells from the circle to the arrowhead. Consecutive cells are neighbours, straight or diagonal; a cell is on at most one arrow.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 8 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2
+      }
+    }
+  }
+}

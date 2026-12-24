@@ -500,3 +500,29 @@ describe("color nonogram canon (type 71)", () => {
     expect(() => validateCanon(71, { ...good, rowClues: [[run(0, 1)], good.rowClues[1]] })).toThrow();
   });
 });
+
+describe("arrow sudoku canon (type 72)", () => {
+  const arrowSample = (i: number) =>
+    JSON.parse(
+      readFileSync(join(__dirname, `../../../../docs/arrow-sudoku/arrow-sudoku-board-${i}.canon.json`), "utf8")
+    );
+  const withArrows = (...arrows: number[][][]) => ({ hints: zeros(9, 9), arrows });
+
+  it("accepts the three samples and a board with no arrows", () => {
+    for (const i of [1, 2, 3]) expect(() => validateCanon(72, arrowSample(i))).not.toThrow();
+    expect(() => validateCanon(72, withArrows())).not.toThrow();
+  });
+
+  it("accepts two arrows crossing between cells", () => {
+    expect(() => validateCanon(72, withArrows([[0, 0], [1, 1]], [[0, 1], [1, 0]]))).not.toThrow();
+  });
+
+  it("rejects a lone circle, a jump, a repeat, a shared cell and a cell off the board", () => {
+    expect(() => validateCanon(72, withArrows([[0, 0]]))).toThrow();
+    expect(() => validateCanon(72, withArrows([[0, 0], [0, 2]]))).toThrow(/jumps from R1C1 to R1C3/);
+    expect(() => validateCanon(72, withArrows([[0, 0], [0, 0]]))).toThrow(/jumps/);
+    expect(() => validateCanon(72, withArrows([[0, 0], [0, 1], [0, 0]]))).toThrow(/visits R1C1 twice/);
+    expect(() => validateCanon(72, withArrows([[0, 0], [0, 1]], [[1, 1], [0, 1]]))).toThrow(/arrows 1 and 2 share R1C2/);
+    expect(() => validateCanon(72, withArrows([[8, 8], [9, 8]]))).toThrow();
+  });
+});

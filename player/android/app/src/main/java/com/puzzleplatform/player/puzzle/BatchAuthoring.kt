@@ -148,6 +148,7 @@ enum class AuthoringType(
     DIAGONAL_SUDOKU("Diagonal Sudoku", "対角線数独", DiagonalSudokuAuthoring.PUZZLE_TYPE),
     JOINT_SUDOKU("Joint Sudoku", "ジョイント数独", JointSudokuAuthoring.PUZZLE_TYPE),
     DIFF_ONE_SUDOKU("Diff-1 Sudoku", "一差ナンプレ", DiffOneSudokuAuthoring.PUZZLE_TYPE),
+    ARROW_SUDOKU("Arrow Sudoku", "アローナンプレ", ArrowSudokuAuthoring.PUZZLE_TYPE),
     CALC_SUDOKU("Calc Sudoku", "演算ナンプレ", CalcSudokuAuthoring.PUZZLE_TYPE),
     WHIMSICAL_KNIGHT("Whimsical Knight", "気まぐれナイト", WhimsicalKnightAuthoring.PUZZLE_TYPE, incubating = true),
     OMINO_TREE("Omino Tree", "オミノツリー", OminoTreeAuthoring.PUZZLE_TYPE, incubating = true),

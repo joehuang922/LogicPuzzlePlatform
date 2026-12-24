@@ -70,6 +70,8 @@ export { diffOneSudokuPlugin, DiffOneSudokuModel, diffOneGeometry } from "./plug
 export type { DiffOneSudokuCanon } from "./plugins/diff-one-sudoku";
 export { framedSudokuPlugin, FramedSudokuModel, framedGeometry, framedCages, framedCageList } from "./plugins/framed-sudoku";
 export type { FramedSudokuCanon } from "./plugins/framed-sudoku";
+export { arrowSudokuPlugin, ArrowSudokuModel, arrowGeometry } from "./plugins/arrow-sudoku";
+export type { ArrowSudokuCanon } from "./plugins/arrow-sudoku";
 export {
   chainSudokuPlugin,
   ChainSudokuModel,

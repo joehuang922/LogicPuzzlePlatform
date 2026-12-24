@@ -98,6 +98,7 @@ object PuzzleEngines {
         UnequalSudokuEngine,
         ZigzagSudokuEngine,
         FramedSudokuEngine,
+        ArrowSudokuEngine,
         DiagonalSudokuEngine,
         JointSudokuEngine,
         DiffOneSudokuEngine,

@@ -73,7 +73,8 @@ object UnitHinter {
      * [key] maps a cell to the client's "col,row", [cellLabel]/[unitLabel] name them.
      * [less] holds inequality signs as (smaller, larger) cell pairs (unequal sudoku only);
      * [joints] neighbour pairs holding consecutive digits and [apart] pairs that don't
-     * (joint sudoku only). [cages] are framed sudoku's sum cages (see [withCages]).
+     * (joint sudoku only). [cages] are framed sudoku's sum cages (see [withCages]) or arrow
+     * sudoku's arrows (see [withArrows]).
      * [sums] / [diffs] are calc sudoku's (a, b, k) pairs: the two add up to / differ by k.
      */
     class Geometry(
@@ -146,6 +147,19 @@ object UnitHinter {
             return Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, full, sums, diffs)
         }
 
+        /** A copy of this geometry with arrows (cell ids, circle first): each circle's digit is the sum of the rest. */
+        fun withArrows(arrows: List<List<Int>>): Geometry {
+            val peerSets = peers.map { it.toHashSet() }
+            val full = arrows.map { cells ->
+                Cage(
+                    cells.toIntArray(), 0,
+                    Array(cells.size) { i -> BooleanArray(cells.size) { j -> i != j && cells[j] in peerSets[cells[i]] } },
+                    arrow = true,
+                )
+            }
+            return Geometry(size, units, kinds, key, cellLabel, unitLabel, less, joints, apart, full, sums, diffs)
+        }
+
         /** Per cell, the index of its cage in [cages], or -1. */
         val cellCage: IntArray = IntArray(size) { -1 }.also { cc ->
             cages.forEachIndexed { k, cage -> for (id in cage.cells) cc[id] = k }
@@ -167,19 +181,41 @@ object UnitHinter {
 
     /**
      * A sum cage: its cells (ascending ids) and their total; `peer[i][j]` says cells i
-     * and j share a unit (so must differ). The TS `Cage`.
+     * and j share a unit (so must differ). The TS `Cage`. On an [arrow] (arrow sudoku)
+     * the cells run from the circle to the head, the circle's digit (cells[0]) is the sum
+     * of the other cells, and [sum] is unused.
      */
-    class Cage(val cells: IntArray, val sum: Int, val peer: Array<BooleanArray>)
+    class Cage(val cells: IntArray, val sum: Int, val peer: Array<BooleanArray>, val arrow: Boolean = false)
 
     /**
      * The digits each cage cell can still take in some completion of the cage (TS
      * cageSupport): per cell, a mask (bit v = digit v) of the digits used by any
-     * assignment from [dom] (each cell's candidate mask) that adds up to the sum, with
-     * different digits in cells that share a unit. Null when no assignment fits.
+     * assignment from [dom] (each cell's candidate mask) that adds up to the sum
+     * (on an arrow, to the circle's digit), with different digits in cells that share a
+     * unit. Null when no assignment fits.
      */
     fun cageSupport(cage: Cage, dom: IntArray): IntArray? {
-        val k = cage.cells.size
-        val masks = IntArray(k) { dom[cage.cells[it]] }
+        val masks = IntArray(cage.cells.size) { dom[cage.cells[it]] }
+        if (!cage.arrow) return sumSupport(masks, cage.peer, cage.sum)
+        // An arrow: every digit the circle can hold is a sum the rest may reach.
+        val n = masks.size - 1
+        val peer = Array(n) { i -> BooleanArray(n) { j -> cage.peer[i + 1][j + 1] } }
+        val support = IntArray(n + 1)
+        var m = masks[0]
+        while (m != 0) {
+            val b = m and -m
+            m = m and (m - 1)
+            val rest = IntArray(n) { i -> if (cage.peer[0][i + 1]) masks[i + 1] and b.inv() else masks[i + 1] }
+            val fit = sumSupport(rest, peer, Integer.numberOfTrailingZeros(b)) ?: continue
+            support[0] = support[0] or b
+            for (i in 0 until n) support[i + 1] = support[i + 1] or fit[i]
+        }
+        return support.takeIf { it[0] != 0 }
+    }
+
+    /** [cageSupport] on plain masks: the digits used by assignments adding up to [sum]. */
+    private fun sumSupport(masks: IntArray, peer: Array<BooleanArray>, sum: Int): IntArray? {
+        val k = masks.size
         val chosen = IntArray(k)
         // Fill the cells other than `fixed` in order; true once one assignment fits.
         fun fill(fixed: Int, i: Int, left: Int): Boolean {
@@ -192,7 +228,7 @@ object UnitHinter {
                 if (w > left) break
                 var clash = false
                 for (j in 0 until k) {
-                    if ((j < i || j == fixed) && j != i && chosen[j] == w && cage.peer[i][j]) {
+                    if ((j < i || j == fixed) && j != i && chosen[j] == w && peer[i][j]) {
                         clash = true
                         break
                     }
@@ -211,7 +247,7 @@ object UnitHinter {
                 m = m and (m - 1)
                 chosen.fill(0)
                 chosen[i] = v
-                if (fill(i, 0, cage.sum - v)) support[i] = support[i] or (1 shl v)
+                if (fill(i, 0, sum - v)) support[i] = support[i] or (1 shl v)
             }
             if (support[i] == 0) return null
         }
@@ -262,7 +298,7 @@ object UnitHinter {
                         }
                     }.toIntArray()
                 }
-                // Cages: keep only digits that some completion of the cage uses (the
+                // Cages and arrows: keep only digits that some completion uses (the
                 // filled cells count as fixed digits).
                 for (cage in geo.cages) {
                     val dom = IntArray(geo.size)
@@ -544,7 +580,7 @@ object UnitHinter {
      * digit leaves its peers (naked single), a digit with one place left in a unit goes
      * there (hidden single), across a pair relation (a sign, a joint, an unjoined
      * joint-sudoku pair) each cell's candidates bound the other's, and a sum cage (framed
-     * sudoku) keeps only digits some completion of its sum uses. Worklist-driven from
+     * sudoku) or an arrow (arrow sudoku) keeps only digits some completion of its sum uses. Worklist-driven from
      * [changed]. Mutates [dom]; false on a contradiction.
      */
     private fun propagateSingles(geo: Geometry, dom: IntArray, changed: IntArray): Boolean {

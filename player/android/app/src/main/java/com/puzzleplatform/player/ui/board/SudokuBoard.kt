@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.puzzle.ArrowSudokuEngine
 import com.puzzleplatform.player.puzzle.DiagonalSudokuEngine
 import com.puzzleplatform.player.puzzle.DiffOneSudokuEngine
 import com.puzzleplatform.player.puzzle.FramedSudokuEngine
@@ -31,6 +32,9 @@ private val SELECT_FILL = Color(0x9963A4FF)
 private val PEER_FILL = Color(0x33BBDEFB)
 // Hint highlight (docs/auto-solve): the next cell to fill, in amber.
 private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
+// Arrow sudoku's review: the arrow being drawn, and cells with a format problem.
+private val DRAWING_COLOR = Color(0xFF1976D2)
+private val PROBLEM_FILL = Color(0x33D32F2F)
 
 /**
  * Compose Canvas renderer for Sudoku, the analog of
@@ -64,6 +68,12 @@ private val HINT_FOCUS_FILL: Color get() = themed(Color(0xFFFFF59D))
  * a white rounded bar outlined in ink over the grid line ([drawDoubleLines]). A pair the
  * entries break (a line between non-consecutive digits, consecutive digits without one)
  * puts both cells in conflict; the line is outlined red, a missing one shows a red dash.
+ *
+ * Arrow sudoku (type 72) passes [arrows]: each a circle, a line and a head under the grid
+ * lines ([drawSudokuArrows]). An arrow the entries already break puts its filled cells in
+ * conflict and turns red; selecting a cell also highlights its arrow, and digits get a
+ * paper outline so they read on a line. In the review, [arrowInput] takes drags and taps
+ * instead of cell selection (Arrows mode) and [problemCells] tints format problems.
  */
 @Composable
 fun SudokuBoard(
@@ -80,6 +90,9 @@ fun SudokuBoard(
     diagonals: Boolean = false,
     frames: FramedSudokuEngine.Frames? = null,
     lines: UnequalSudokuEngine.Signs? = null,
+    arrows: List<List<Pair<Int, Int>>>? = null,
+    arrowInput: ArrowInput? = null,
+    problemCells: Set<String> = emptySet(),
 ) {
     val hints = remember(puzzle.id, puzzle.canonRepr) { SudokuEngine.parseHints(puzzle) }
     val dims = remember(puzzle.id) { SudokuEngine.dims(puzzle) }
@@ -92,6 +105,7 @@ fun SudokuBoard(
         frames != null -> FramedSudokuEngine.conflicts(FramedSudokuEngine.grid(hints, userValues), frames.cages)
         lines != null -> SudokuEngine.findConflicts(puzzle, userValues) +
             UnequalSudokuEngine.cellsOf(DiffOneSudokuEngine.brokenLines(DiffOneSudokuEngine.grid(hints, userValues), lines))
+        arrows != null -> ArrowSudokuEngine.conflicts(ArrowSudokuEngine.grid(hints, userValues), arrows)
         else -> SudokuEngine.findConflicts(puzzle, userValues)
     }
     val brokenLines = if (lines != null && liveValidate) {
@@ -104,6 +118,11 @@ fun SudokuBoard(
     } else {
         emptySet()
     }
+    val brokenArrows = if (arrows != null && liveValidate) {
+        ArrowSudokuEngine.brokenArrows(arrows, ArrowSudokuEngine.grid(hints, userValues)).second
+    } else {
+        emptySet()
+    }
 
     ZoomableBoard(
         cols = n,
@@ -111,8 +130,15 @@ fun SudokuBoard(
         resetKey = puzzle.id,
         modifier = modifier,
         onTapPrecise = onTapEdge,
+        onDrawStartPrecise = arrowInput?.onStart,
+        onDrawToPrecise = arrowInput?.onMove,
+        onDrawEnd = arrowInput?.onEnd,
         onTapCell = { col, row ->
             if (onTapEdge != null) return@ZoomableBoard // walls mode: the precise tap edits
+            if (arrowInput != null) {
+                arrowInput.onTap(col, row)
+                return@ZoomableBoard
+            }
             if (hints[row][col] > 0) return@ZoomableBoard // hints are locked
             val key = "$col,$row"
             onSelectCell(if (selectedCell == key) null else key)
@@ -125,6 +151,8 @@ fun SudokuBoard(
         // reads as selected.
         hintCell?.toColRow()?.let { (c, r) -> drawCellFill(c, r, cell, HINT_FOCUS_FILL) }
 
+        for (key in problemCells) key.toColRow()?.let { (c, r) -> drawCellFill(c, r, cell, PROBLEM_FILL) }
+
         // Highlight selected cell + peers.
         selectedCell?.let { key ->
             val (selCol, selRow) = key.split(",").map { it.toInt() }
@@ -136,8 +164,15 @@ fun SudokuBoard(
                     if (frames.cageId[r][c] == id && (r != selRow || c != selCol)) drawCellFill(c, r, cell, PEER_FILL)
                 }
             }
+            for (arrow in arrows.orEmpty()) {
+                if ((selRow to selCol) !in arrow) continue
+                for ((r, c) in arrow) if (r != selRow || c != selCol) drawCellFill(c, r, cell, PEER_FILL)
+            }
             drawCellFill(selCol, selRow, cell, SELECT_FILL)
         }
+
+        if (arrows != null) drawSudokuArrows(cell, arrows, brokenArrows)
+        arrowInput?.let { if (it.drawing.isNotEmpty()) drawSudokuArrows(cell, listOf(it.drawing), color = DRAWING_COLOR) }
 
         if (diagonals) {
             val dots = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
@@ -213,7 +248,7 @@ fun SudokuBoard(
                     value = entered
                     color = if (conflicts.contains(key)) CONFLICT_COLOR else USER_COLOR
                 }
-                drawDigit(value, col, row, cell, textSize, color, bold = hint > 0)
+                drawDigit(value, col, row, cell, textSize, color, bold = hint > 0, halo = arrows != null)
             }
         }
     }
@@ -297,6 +332,7 @@ private fun DrawScope.drawDigit(
     textSize: Float,
     color: Color,
     bold: Boolean,
+    halo: Boolean = false,
 ) {
     val paint = android.graphics.Paint().apply {
         this.color = color.toArgb()
@@ -313,5 +349,14 @@ private fun DrawScope.drawDigit(
     // Vertically center: baseline offset by half the text height.
     val fm = paint.fontMetrics
     val cy = row * cell + cell / 2 - (fm.ascent + fm.descent) / 2
+    if (halo) {
+        val outline = android.graphics.Paint(paint).apply {
+            this.color = GRID_BG.toArgb()
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = cell * 0.075f
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        drawContext.canvas.nativeCanvas.drawText(value.toString(), cx, cy, outline)
+    }
     drawContext.canvas.nativeCanvas.drawText(value.toString(), cx, cy, paint)
 }

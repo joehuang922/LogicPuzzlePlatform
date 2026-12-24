@@ -23,7 +23,7 @@ _parsers: dict = {}
 # either does OCR via the Gemini vision API or has no text to read, so it must
 # not pay the ~7s EasyOCR model-load cost. Keep this in sync with the
 # ``ocr_backend=`` arguments in ``_PARSER_FACTORIES``.
-_OCR_TYPES = frozenset({1, 2, 4, 5, 7, 9, 11, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 34, 38, 39, 41, 45, 51, 52, 53, 54, 55, 57, 58, 60, 62, 63, 64, 65, 66, 67, 70, 71})
+_OCR_TYPES = frozenset({1, 2, 4, 5, 7, 9, 11, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 34, 38, 39, 41, 45, 51, 52, 53, 54, 55, 57, 58, 60, 62, 63, 64, 65, 66, 67, 70, 71, 72})
 
 
 def _get_ocr():
@@ -192,6 +192,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 70:
         from puzzle_parsers.balloon_box.parser import BalloonBoxParser
         return BalloonBoxParser(ocr_backend=ocr)
+    if puzzle_type == 72:
+        from puzzle_parsers.arrow_sudoku.parser import ArrowSudokuParser
+        return ArrowSudokuParser(ocr_backend=ocr)
     if puzzle_type == 71:
         from puzzle_parsers.color_nonogram.parser import ColorNonogramParser
         return ColorNonogramParser(ocr_backend=ocr)

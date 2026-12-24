@@ -8,6 +8,8 @@ import { conflictCells as findConflicts, peerMap as buildPeerMap } from "./sudok
 import { useTypedNumber } from "../hooks/useTypedNumber";
 import { brokenCages, framedCageList } from "./framedSudokuRules";
 import FramedCageLayer, { sumFont } from "./FramedCageLayer";
+import { brokenArrows } from "./arrowSudokuRules";
+import SudokuArrowLayer from "./SudokuArrowLayer";
 import { diffOneSudokuConflicts } from "./diffOneSudokuRules";
 import DoubleLineLayer from "./DoubleLineLayer";
 
@@ -31,6 +33,9 @@ interface SudokuBoardProps {
   // edge right of each cell; down: 8x9, the edge below it (1 = double line). Cells across
   // a line differ by 1, every other neighbouring pair by 2 or more.
   joints?: { right: number[][]; down: number[][] };
+  // Arrow sudoku (type 72): arrows on the standard 9x9, each a list of [row, col] cells
+  // from its circle, whose digit is the sum of the other cells.
+  arrows?: number[][][];
   initialUserValues?: Record<string, number>;
   // Pencil-mark candidates keyed by "col,row"; each an ascending digit list.
   initialNotes?: Record<string, number[]>;
@@ -66,7 +71,7 @@ function notesFromInitial(initial: Record<string, number[]> | undefined, max: nu
   return map;
 }
 
-export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, cages, joints, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
+export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edges, diagonals, cages, joints, arrows, initialUserValues, initialNotes, onValuesChange, onComplete, liveValidate, readonly }: SudokuBoardProps) {
   const isMobile = useIsMobile();
   const n = roomWidth * roomHeight;
   const rooms = useMemo(() => (edges ? zigzagRooms(edges) : undefined), [edges]);
@@ -109,16 +114,20 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
 
   const peerMap = useMemo(() => buildPeerMap(dims), [dims]);
   const cageList = useMemo(() => (cages ? framedCageList(cages) : undefined), [cages]);
-  // Framed sudoku: each cell's cage, and the cells that carry a sum.
+  // Framed sudoku: each cell's cage. Arrow sudoku: each cell's arrow.
   const cageOf = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const cage of cageList ?? []) for (const key of cage.cells) map.set(key, cage.cells);
+    for (const arrow of arrows ?? []) {
+      const keys = arrow.map(([r, c]) => `${c},${r}`);
+      for (const key of keys) map.set(key, keys);
+    }
     return map;
-  }, [cageList]);
+  }, [cageList, arrows]);
 
   // Diff-1 sudoku: the edges whose pair the board already breaks ("r:row,col" /
   // "d:row,col"), filled in with the conflicts below.
-  const { conflictCells, brokenJoints } = useMemo(() => {
+  const { conflictCells, brokenJoints, brokenArrowIds } = useMemo(() => {
     const fullGrid: number[][] = Array.from({ length: n }, (_, row) =>
       Array.from({ length: n }, (_, col) => {
         const hint = hints[row]?.[col] ?? 0;
@@ -128,14 +137,16 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     );
     const found = findConflicts(dims, fullGrid);
     if (cageList) for (const key of brokenCages(cageList, fullGrid).cells) found.add(key);
+    const arrowCheck = arrows && brokenArrows(arrows, fullGrid);
+    for (const key of arrowCheck?.cells ?? []) found.add(key);
     let broken = new Set<string>();
     if (joints) {
       const pairs = diffOneSudokuConflicts(fullGrid, { hints, right: joints.right, down: joints.down });
       for (const key of pairs.cells) found.add(key);
       broken = pairs.gaps;
     }
-    return { conflictCells: found, brokenJoints: broken };
-  }, [dims, n, hints, userValues, cageList, joints]);
+    return { conflictCells: found, brokenJoints: broken, brokenArrowIds: arrowCheck?.arrows };
+  }, [dims, n, hints, userValues, cageList, joints, arrows]);
 
   // Framed sudoku: the cages whose sum the board already breaks, by their head cell.
   const brokenHeads = useMemo(() => {
@@ -177,7 +188,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
       setHint({ kind: "message", text: "Fix the conflicting cells first — hints assume your entries are correct." });
       return;
     }
-    const step = joints
+    const step = arrows
+      ? nextPlacement(72, { hints, arrows }, userValues)
+      : joints
       ? nextPlacement(67, { hints, right: joints.right, down: joints.down }, userValues)
       : cages
       ? nextPlacement(65, { hints, sums: cages.sums, edges: cages.edges }, userValues)
@@ -192,7 +205,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     }
     const complete = hints.every((row, r) => row.every((v, c) => v > 0 || (userValues[`${c},${r}`] ?? 0) > 0));
     setHint({ kind: "message", text: complete ? "The board is already complete." : "No hint is available from here." });
-  }, [conflictCells, hints, joints, cages, edges, diagonals, roomWidth, roomHeight, userValues]);
+  }, [conflictCells, hints, arrows, joints, cages, edges, diagonals, roomWidth, roomHeight, userValues]);
 
   // A hint reflects a specific board; once the player changes it, drop the stale hint.
   const userValuesAtHint = useRef(userValues);
@@ -347,6 +360,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
     );
   }
 
+  // Arrow sudoku: a digit on an arrow's line gets a paper outline so it stays readable.
+  const digitHalo = arrows ? { stroke: "white", strokeWidth: 3, paintOrder: "stroke" } : {};
+
   // The number pad (mobile, or any board above 9x9) is fixed to the bottom of the
   // window; leave room so it never hides the last rows.
   const showPad = activeCell != null && (isMobile || big);
@@ -481,6 +497,9 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
             </g>
           )}
 
+          {/* Arrow sudoku: arrows under the grid lines and digits */}
+          {arrows && <SudokuArrowLayer cell={CELL_SIZE} arrows={arrows} broken={liveValidate ? brokenArrowIds : undefined} />}
+
           {/* Grid lines */}
           {gridLines}
 
@@ -512,6 +531,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
                   fontSize={20}
                   fontFamily="sans-serif"
                   fill={liveValidate && conflictCells.has(hintKey) ? "#d32f2f" : "black"}
+                  {...digitHalo}
                   pointerEvents="none"
                 >
                   {val}
@@ -610,6 +630,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
                 fontSize={20}
                 fontFamily="sans-serif"
                 fill={liveValidate && conflictCells.has(key) ? "#d32f2f" : "#888"}
+                {...digitHalo}
                 pointerEvents="none"
               >
                 {val}

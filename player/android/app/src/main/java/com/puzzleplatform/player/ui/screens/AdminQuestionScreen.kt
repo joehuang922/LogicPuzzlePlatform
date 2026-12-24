@@ -380,6 +380,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "digits or room walls, and set its title. A red tile has rooms that " +
                                         "aren't nine cells each, or givens that repeat."
+                                AuthoringType.ARROW_SUDOKU ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "digits or arrows, and set its title. A red tile has arrows that share " +
+                                        "a cell or can't add up, or givens that repeat."
                                 AuthoringType.FRAMED_SUDOKU ->
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "digits, cage walls or sums, and set its title. A red tile has cages " +
@@ -840,6 +844,10 @@ private fun ReviewScreen(
                     AuthoringType.ZIGZAG_SUDOKU ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
                             "mis-read digit, or switch to Walls and tap a cell edge to fix a room wall."
+                    AuthoringType.ARROW_SUDOKU ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
+                            "mis-read digit, or switch to Arrows: drag from a circle to the arrowhead to " +
+                            "draw an arrow, or tap an arrow to delete it."
                     AuthoringType.FRAMED_SUDOKU ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix a " +
                             "mis-read digit, or switch to Cages: tap a cell edge to fix a cage wall, or a " +
