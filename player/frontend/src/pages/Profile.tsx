@@ -507,6 +507,7 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
                 const fraction = m.puzzleProgress != null ? m.puzzleProgress : m.target > 0 ? m.progress / m.target : 0;
                 // Focus collection missions wear the focus amber; the stripe and ★ stay once completed.
                 const fromFocus = m.collectionId != null;
+                const typeLink = `/?type=${m.typeId}${fromFocus ? `&collection=${m.collectionId}` : ""}`;
                 const edge = `1px solid ${m.completed ? "#4caf50" : fromFocus ? "#f0d48a" : "#ddd"}`;
                 return (
                 <div key={m.id} style={{
@@ -535,9 +536,9 @@ function MissionsSection({ missions, error, onMissions, setBonusXp }: {
                     )}
                     {m.kind === "solve_type" && m.typeId != null ? (
                       <a
-                        href={`/?type=${m.typeId}`}
-                        title="Browse this type's puzzles"
-                        onClick={(e) => { e.preventDefault(); navigate(`/?type=${m.typeId}`); }}
+                        href={typeLink}
+                        title={fromFocus ? "Browse this type's puzzles in the collection" : "Browse this type's puzzles"}
+                        onClick={(e) => { e.preventDefault(); navigate(typeLink); }}
                       >
                         {m.description}
                       </a>

@@ -62,6 +62,8 @@ data class HomeUiState(
     val expandedTypeId: Int? = null,
     /** One-shot: scroll the type view to this type's row (opened from a mission). */
     val scrollToTypeId: Int? = null,
+    /** One-shot: open and scroll to this collection inside the open type (from a focus mission). */
+    val linkedCollectionId: Int? = null,
     val typeGroups: List<TypeCollectionGroup> = emptyList(),
     val loadingTypePuzzles: Boolean = false,
     /** The open type shows its cached puzzles while the server list is fetched. */
@@ -423,14 +425,17 @@ class HomeViewModel(
 
     /**
      * Open the type view on [typeId] and scroll to it (a "solve a <type>" mission
-     * on the Profile links here).
+     * on the Profile links here), with [collectionId] opened in it for a focus mission.
      */
-    fun openType(typeId: Int) {
+    fun openType(typeId: Int, collectionId: Int? = null) {
         _state.update { it.copy(browseMode = HomeBrowseMode.TYPE, scrollToTypeId = typeId) }
         if (_state.value.expandedTypeId != typeId) toggleType(typeId)
+        _state.update { it.copy(linkedCollectionId = collectionId) }
     }
 
     fun typeScrolled() = _state.update { it.copy(scrollToTypeId = null) }
+
+    fun linkedCollectionShown() = _state.update { it.copy(linkedCollectionId = null) }
 
     /**
      * Expand one type (collapsing any other), or collapse it if already open.
@@ -440,12 +445,13 @@ class HomeViewModel(
      */
     fun toggleType(typeId: Int) {
         if (_state.value.expandedTypeId == typeId) {
-            _state.update { it.copy(expandedTypeId = null, refreshingTypePuzzles = false) }
+            _state.update { it.copy(expandedTypeId = null, refreshingTypePuzzles = false, linkedCollectionId = null) }
             return
         }
         _state.update {
             it.copy(
                 expandedTypeId = typeId,
+                linkedCollectionId = null,
                 loadingTypePuzzles = true,
                 refreshingTypePuzzles = false,
                 typeGroups = emptyList(),

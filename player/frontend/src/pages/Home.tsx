@@ -197,6 +197,8 @@ function TypePuzzleList({
   solvedIds,
   attemptedIds,
   sealedNames,
+  linkedCollectionId,
+  onLinkedShown,
   onPuzzleClick,
 }: {
   puzzles: Puzzle[];
@@ -204,11 +206,25 @@ function TypePuzzleList({
   attemptedIds: Set<string>;
   // Names of the sealed collections: their groups get the Sealed tag.
   sealedNames: Set<string>;
+  // A collection to open and scroll to (from a focus mission's link), or null.
+  linkedCollectionId: number | null;
+  onLinkedShown: () => void;
   onPuzzleClick: (puzzle: Puzzle) => void;
 }) {
   const sort = useSort();
   // Collections start folded: a type can span many collections and hundreds of questions.
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const linkedName = linkedCollectionId == null
+    ? null
+    : puzzles.find((p) => p.srcCollection === linkedCollectionId)?.srcCollectionName ?? null;
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(linkedName != null ? [linkedName] : []));
+  const linkedRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!linkedRow.current) return;
+    linkedRow.current.scrollIntoView({ block: "start", behavior: "smooth" });
+    onLinkedShown();
+    // Once, when the linked type's puzzles first show.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function toggleGroup(name: string) {
     setOpenGroups((prev) => {
       const next = new Set(prev);
@@ -224,7 +240,7 @@ function TypePuzzleList({
         const started = solved > 0 || g.puzzles.some((p) => attemptedIds.has(p.id));
         const open = openGroups.has(g.collectionName);
         return (
-          <div key={g.collectionName} style={{ marginBottom: "0.5rem" }}>
+          <div key={g.collectionName} ref={g.collectionName === linkedName ? linkedRow : undefined} style={{ marginBottom: "0.5rem" }}>
             <div
               style={{ ...groupHeaderStyle, cursor: "pointer", userSelect: "none" }}
               onClick={() => toggleGroup(g.collectionName)}
@@ -482,13 +498,18 @@ export default function Home() {
   const [typeSolvedIds, setTypeSolvedIds] = useState<Set<string>>(new Set());
   const [typeAttemptedIds, setTypeAttemptedIds] = useState<Set<string>>(new Set());
 
-  // ?type={id} (a mission's "solve a <type>" link): open the type view on that type.
+  // The collection a focus mission's link asks to open inside the type.
+  const [linkedCollectionId, setLinkedCollectionId] = useState<number | null>(null);
+
+  // ?type={id} (a mission's "solve a <type>" link): open the type view on that type;
+  // &collection={id} (a focus mission) also opens that collection in it.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const typeId = Number(searchParams.get("type"));
     if (!Number.isInteger(typeId) || typeId <= 0) return;
     setBrowseMode("type");
     handleExpandType(typeId, true);
+    setLinkedCollectionId(Number(searchParams.get("collection")) || null);
     setSearchParams({}, { replace: true });
     // Run once per link; handleExpandType reads only its argument here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -577,6 +598,7 @@ export default function Home() {
 
   // Type-first view: one type open at a time.
   async function handleExpandType(typeId: number, fromLink = false) {
+    setLinkedCollectionId(null);
     if (fromLink) scrollToType.current = typeId;
     else if (expandedTypeId === typeId) {
       setExpandedTypeId(null);
@@ -746,6 +768,9 @@ export default function Home() {
                             solvedIds={typeSolvedIds}
                             attemptedIds={typeAttemptedIds}
                             sealedNames={new Set(collections.filter((c) => c.sealed).map((c) => c.name))}
+                            linkedCollectionId={linkedCollectionId}
+                            // The collection's row wins over scrolling to the type's.
+                            onLinkedShown={() => { scrollToType.current = null; }}
                             onPuzzleClick={handleCollectionPuzzleClick}
                           />
                         )}

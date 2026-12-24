@@ -1,5 +1,6 @@
 package com.puzzleplatform.player.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
@@ -43,11 +46,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,7 +74,7 @@ import com.puzzleplatform.player.puzzle.PuzzleThumbnail
 import com.puzzleplatform.player.ui.DIFFICULTY_LABELS
 import com.puzzleplatform.player.ui.board.SolvedThumbnail
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onOpenAttempt: (puzzleId: String, attemptId: String) -> Unit,
@@ -76,6 +82,8 @@ fun HomeScreen(
     onOpenAdmin: () -> Unit,
     /** A type to open in the type view (from a Profile mission), or null. */
     openTypeId: Int? = null,
+    /** The collection to open inside [openTypeId], or null; read when the type is opened. */
+    openTypeCollectionId: () -> Int? = { null },
     onOpenTypeHandled: () -> Unit = {},
     vm: HomeViewModel = viewModel(),
 ) {
@@ -95,7 +103,7 @@ fun HomeScreen(
     // A mission's type link: Profile hands the type id back to Home.
     LaunchedEffect(openTypeId) {
         openTypeId?.let {
-            vm.openType(it)
+            vm.openType(it, openTypeCollectionId())
             onOpenTypeHandled()
         }
     }
@@ -239,6 +247,25 @@ fun HomeScreen(
                             val expanded = state.expandedTypeId == t.id
                             // Collections under a type start folded; reopening the type folds them again.
                             var openTypeGroups by remember(t.id, expanded) { mutableStateOf(emptySet<String>()) }
+                            // A focus mission's link: unfold its collection, then bring it into view
+                            // once the scroll to the type's row is done.
+                            val linkedView = remember(t.id) { BringIntoViewRequester() }
+                            val linkedName = if (!expanded) null else state.linkedCollectionId?.let { id ->
+                                state.typeGroups.find { g -> g.puzzles.any { it.srcCollection == id } }?.collectionName
+                            }
+                            val density = LocalDensity.current
+                            LaunchedEffect(linkedName, state.scrollToTypeId) {
+                                if (linkedName == null) return@LaunchedEffect
+                                openTypeGroups = openTypeGroups + linkedName
+                                if (state.scrollToTypeId != null) return@LaunchedEffect
+                                try {
+                                    withFrameNanos {} // let the unfolded rows lay out
+                                    // The header and the first few puzzles under it.
+                                    linkedView.bringIntoView(Rect(0f, 0f, 1f, with(density) { 320.dp.toPx() }))
+                                } finally {
+                                    vm.linkedCollectionShown()
+                                }
+                            }
                             val loaded = expanded && !state.loadingTypePuzzles
                             val typePuzzleIds = if (loaded) state.typeGroups.flatMap { g -> g.puzzles.map { it.id } } else emptyList()
                             TypeRow(
@@ -264,6 +291,7 @@ fun HomeScreen(
                                     for (g in state.typeGroups) {
                                         val groupOpen = g.collectionName in openTypeGroups
                                         TypeGroupHeader(
+                                            modifier = if (g.collectionName == linkedName) Modifier.bringIntoViewRequester(linkedView) else Modifier,
                                             group = g,
                                             open = groupOpen,
                                             sealed = state.collections.any { it.sealed && it.name == g.collectionName },
@@ -435,6 +463,7 @@ private fun TypeGroupHeader(
     solved: Int,
     started: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val total = group.puzzles.size
     val (label, color) = when {
@@ -443,7 +472,7 @@ private fun TypeGroupHeader(
         else -> "Not started" to Color(0xFF9E9E9E)
     }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
             .padding(start = 16.dp, top = 8.dp, bottom = 4.dp, end = 4.dp),

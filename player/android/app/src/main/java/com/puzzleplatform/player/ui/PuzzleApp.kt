@@ -42,6 +42,9 @@ object Routes {
 /** Home's saved-state key for a type to open (set by a Profile mission link). */
 private const val OPEN_TYPE_KEY = "openTypeId"
 
+/** With [OPEN_TYPE_KEY]: the collection to open inside that type (a focus mission), or null. */
+private const val OPEN_TYPE_COLLECTION_KEY = "openTypeCollectionId"
+
 @Composable
 fun PuzzleApp() {
     val navController = rememberNavController()
@@ -53,6 +56,7 @@ fun PuzzleApp() {
                 .collectAsStateWithLifecycle()
             HomeScreen(
                 openTypeId = openTypeId,
+                openTypeCollectionId = { entry.savedStateHandle[OPEN_TYPE_COLLECTION_KEY] },
                 onOpenTypeHandled = { entry.savedStateHandle[OPEN_TYPE_KEY] = null },
                 onOpenAttempt = { puzzleId, attemptId ->
                     navController.navigate(Routes.play(puzzleId, attemptId))
@@ -86,9 +90,12 @@ fun PuzzleApp() {
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
-                onOpenType = { typeId ->
+                onOpenType = { typeId, collectionId ->
                     // Profile is always opened from Home: hand Home the type and go back.
-                    navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_TYPE_KEY, typeId)
+                    navController.previousBackStackEntry?.savedStateHandle?.let {
+                        it[OPEN_TYPE_COLLECTION_KEY] = collectionId
+                        it[OPEN_TYPE_KEY] = typeId
+                    }
                     navController.popBackStack()
                 },
                 onOpenAttempt = { puzzleId, attemptId ->

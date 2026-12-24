@@ -56,8 +56,8 @@ import com.puzzleplatform.player.data.model.TypeMastery
 fun ProfileScreen(
     onBack: () -> Unit,
     onOpenAttempt: (puzzleId: String, attemptId: String) -> Unit,
-    /** A "solve a <type>" mission was tapped: browse that type on Home. */
-    onOpenType: (typeId: Int) -> Unit = {},
+    /** A "solve a <type>" mission was tapped: browse that type on Home, in its collection for a focus mission. */
+    onOpenType: (typeId: Int, collectionId: Int?) -> Unit = { _, _ -> },
     vm: ProfileViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -472,7 +472,7 @@ private fun MissionCard(
     refreshing: Boolean,
     onPlay: (questionId: String) -> Unit,
     onRefresh: () -> Unit,
-    onOpenType: (typeId: Int) -> Unit,
+    onOpenType: (typeId: Int, collectionId: Int?) -> Unit,
 ) {
     // A type mission opens that type's puzzles on Home.
     val typeId = m.typeId.takeIf { m.kind == "solve_type" }
@@ -481,7 +481,7 @@ private fun MissionCard(
     val doneColor = if (fromFocus) FOCUS_INK else MaterialTheme.colorScheme.primary
     Card(
         Modifier.fillMaxWidth().then(
-            if (typeId != null) Modifier.clickable { onOpenType(typeId) } else Modifier
+            if (typeId != null) Modifier.clickable { onOpenType(typeId, m.collectionId) } else Modifier
         ),
         colors = if (fromFocus) CardDefaults.cardColors(containerColor = FOCUS_BOX, contentColor = Color.Black)
         else CardDefaults.cardColors(),
