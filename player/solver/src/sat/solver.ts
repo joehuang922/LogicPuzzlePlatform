@@ -178,22 +178,26 @@ export class SatSolver {
   /**
    * Search for a model. True: satisfiable (read it with {@link value}); false: not.
    * Throws {@link SearchBudgetExceeded} once `deadline` (a `Date.now()` instant) passes.
+   *
+   * `assumptions` are literals taken as true for this call only: false then means no
+   * model satisfies them (without them there may be one). What is learnt on the way holds
+   * without them, so it speeds up later calls.
    */
-  solve(deadline?: number): boolean {
+  solve(deadline?: number, assumptions: number[] = []): boolean {
     if (this.unsat) return false;
     this.cancelUntil(0);
     if (this.propagate() >= 0) return !(this.unsat = true);
     if (this.maxLearnts === 0) this.maxLearnts = Math.max(this.clauseCount() / 3, this.minLearnts);
     for (let restart = 0; ; restart++) {
-      const result = this.search(100 * luby(restart), deadline);
+      const result = this.search(100 * luby(restart), deadline, assumptions);
       if (result !== 0) return result === 1;
     }
   }
 
   // -- search -------------------------------------------------------------------
 
-  /** 1 sat, -1 unsat, 0 restart. */
-  private search(conflictLimit: number, deadline: number | undefined): number {
+  /** 1 sat, -1 unsat (under the assumptions), 0 restart. */
+  private search(conflictLimit: number, deadline: number | undefined, assumptions: number[]): number {
     let conflictsHere = 0;
     for (;;) {
       const confl = this.propagate();
@@ -229,6 +233,14 @@ export class SatSolver {
         return 0;
       }
       if (this.learnts.length - this.trailSize >= this.maxLearnts) this.reduceLearnts();
+      // Assumptions are the first decisions, one level each (an empty one when already true).
+      if (this.trailLim.length < assumptions.length) {
+        const l = assumptions[this.trailLim.length];
+        if (this.val[l] === -1) return -1;
+        this.trailLim.push(this.trailSize);
+        if (this.val[l] === 0) this.enqueue(l, -1);
+        continue;
+      }
       const v = this.pickBranch();
       if (v < 0) return 1; // every variable assigned, no conflict
       this.trailLim.push(this.trailSize);

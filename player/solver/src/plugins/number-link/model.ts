@@ -236,7 +236,7 @@ export class NumberLinkModel implements ConstraintModel<NumberLinkSolution> {
       for (let w = 0; w < words; w++) {
         const ca = colours[a * words + w];
         const cb = colours[b * words + w];
-        const both = ca & cb;
+        const both = (ca & cb) >>> 0; // unsigned like the array, or bit 31 never compares equal
         any |= both;
         if (both !== ca) changedA = true;
         if (both !== cb) changedB = true;

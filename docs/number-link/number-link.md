@@ -133,24 +133,53 @@ Every pair of matching numbers is connected by exactly one continuous non-branch
   are cut lazily ("some edge leaving this loop's cells is ON", true in every solution,
   as those cells' paths reach endpoints outside); none were needed on the production
   set. Uniqueness: block the found answer's ON edges and solve again.
+- **Swaps** (`swaps.ts`, 2026-12-26). Many answers and near-answers differ only by local
+  swaps: toggling a short loop of edges that are ON and OFF by turns (a path hands its
+  two-cell bump to the path beside it). The search met the same dead ends once per
+  combination. The answers are put in a fixed order, every swap that goes down in it is
+  forbidden by a clause (53 patterns, loops up to 12 edges, plus one for a path running
+  the same way along two sides of a unit square). At least one answer survives if there
+  is any, but the surviving one being alone doesn't make the board unique: the gate also
+  checks that no swap leads into it (`swapsInto`; without that check about a third of
+  random small boards got a wrong verdict).
+- **Touching answers last.** Printed answers have no path running beside itself. The
+  rules allow it, so the gate can't assume it, but it looks for answers without it first
+  (as SAT assumptions) and then for one with it. A second answer without touching settles
+  a misread board as `multiple` within seconds even at 25x25.
 - `solution_repr` is `{ edges: { h, v } }`, which drives the on-track check on web and
   Android (a drawn segment must be in it; a cleared one says nothing).
 
-**Results on the 45 production boards** (laptop, single thread), checked against an
-independent CP-SAT model (directed arcs with a position counter along each path; its
-solutions are in `fixtures.json`): every board up to 10x10 (32) proves unique in at
-most 150 ms. Of the 13 15x15s, 10 prove unique within the 15 s create budget (most in
-1-3 s, one in 11.5 s) and the other three take 21 s, 28 s and 35 s; every answer matches
-CP-SAT's. (Before the solver and encoding work of 2026-12: 8 under 8 s, the rest
-21 s to over 180 s.) CP-SAT on its own model takes 2-9 s single-threaded on the hard
-ones, CaDiCaL on our encoding 1-19 s, so there is still room (CaDiCaL needs ~3x fewer
-conflicts than us: inprocessing, better phase and restart heuristics). A 15x15 over the create-time budget is rejected with the "Override solver timeout"
-option; saved that way it is stored as `unknown` and retried in the background with a
-300 s budget (`settleLater.ts`). Production's Lambda (one vCPU) runs this solver about
-5x slower than the laptop these times come from (measured from the first backfill's
-logs), so 15 s there is about 3 s here: roughly 4 of the 13 production 15x15s would need
-the override, and all of them settle within the background retry's 300 s. `SLOW=1 npx vitest run src/plugins/number-link`
-runs the 15x15s in the tests.
+**Results on the 45 production boards** (single thread), checked against an independent
+CP-SAT model (directed arcs with a position counter along each path; its solutions are in
+`fixtures.json`): every board is unique and every answer matches. Over the solver seeds
+tried, 11 of the 13 15x15s take 0.3-4 s nearly always and the other two 4 s to over 7 s;
+the run time of one board varies about 2x with the seed. Before swaps, in the same 7 s
+cap, 4 of 13 timed out. Production's Lambda (one vCPU) runs this solver about 5x slower,
+so the 15 s create budget there is about 3 s here. A board over that budget is rejected
+with the "Override solver timeout" option; saved that way it is stored as `unknown` and
+retried in the background with a 300 s budget (`settleLater.ts`).
+`SLOW=1 npx vitest run src/plugins/number-link` runs the 15x15s in the tests.
+
+**The printed 25x25 giants** (21-37 pairs, `giants.json`) are still the limit. On all five
+the gate finds an answer without touching, and shows it is the only such answer, in 1-8 s.
+Ruling out touching answers is the hard part: one board (37 pairs) is proven unique in
+19-45 s, depending on the seed, and the other four were still open after 4-7 minutes, so
+they end as `unknown`. The two boards with 37 pairs used to hang the gate whatever its
+budget: a signed `&` compared with an unsigned colour word never matched from the 32nd
+pair on.
+
+What was tried on the giants and not kept:
+
+- More probing, one touch or U-turn at a time (2.8k of 3.3k candidates still open after
+  90 s).
+- Proving instead that no answer leaves cells empty (every touching answer could be
+  shortened into one): much slower, also on 15x15s.
+- A height per grid corner, stating the black/white balance of each top-left rectangle
+  (true of every full board, and hard for clause learning to find): no gain on the proof.
+- Loosening step by step. "No other answer without a U-turn (three sides of a unit
+  square)" takes 0.3 s, so the ban was lifted row by row, reusing what was learnt. It got
+  one board to its last row in 2 minutes, then stalled for 5.
+- A row-by-row dynamic program: over 2.5 million states halfway down a 15x15.
 
 # Misc
 

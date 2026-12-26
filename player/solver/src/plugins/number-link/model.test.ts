@@ -15,6 +15,11 @@ const FIXTURES: { id: string; cells: number[][]; cpSat: NumberLinkSolution["edge
   readFileSync(fileURLToPath(new URL("./fixtures.json", import.meta.url)), "utf8")
 );
 
+/** Five printed 25x25 "giants" (21-37 pairs), transcribed by hand. */
+const GIANTS: { id: string; cells: number[][] }[] = JSON.parse(
+  readFileSync(fileURLToPath(new URL("./giants.json", import.meta.url)), "utf8")
+);
+
 /** Every pair joined by one path, every cell on exactly one path, no loops. */
 function valid(cells: number[][], { edges }: NumberLinkSolution): boolean {
   const rows = cells.length;
@@ -200,6 +205,26 @@ describe("number link gate", () => {
     expect(Date.now() - t).toBeLessThan(4_000);
     expect(["unique", "unknown"]).toContain(verdict);
   });
+
+  it("stays inside its budget on every giant, also with more than 32 pairs", () => {
+    // Colour sets are words of 32 pairs. With a 32nd pair a signed AND never equalled the
+    // unsigned word it was compared with, so propagation re-queued the cell for ever and
+    // no deadline was looked at: the two boards with 37 pairs hung the gate.
+    for (const { id, cells } of GIANTS) {
+      const t = Date.now();
+      const verdict = gate(17, { cells }, { deadline: Date.now() + 1_000 })!.verdict;
+      expect(Date.now() - t, id).toBeLessThan(3_000);
+      expect(["unique", "unknown"], id).toContain(verdict);
+    }
+  }, 20_000);
+
+  // The other four stay unknown after minutes (see docs/number-link).
+  it.skipIf(!process.env.SLOW)("proves a 25x25 with 37 pairs unique", () => {
+    const { cells } = GIANTS[2];
+    const result = classifyNumberLink({ cells }, { deadline: Date.now() + 300_000 });
+    expect(result.verdict).toBe("unique");
+    expect(valid(cells, result.solution!)).toBe(true);
+  }, 320_000);
 
   it("an empty corridor is ambiguous unless the path must fill it", () => {
     // 2x3, 1s at the left corners: the path can only run round the far side.

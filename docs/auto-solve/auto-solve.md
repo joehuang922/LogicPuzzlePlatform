@@ -186,6 +186,12 @@ level, so it was not kept. What remains is CaDiCaL's core search (its focused mo
 VMTF decisions, EMA restarts, reason-side bumping, clause shrinking, tiered learnts),
 ~2.2x / 1.7x fewer conflicts than ours on those boards.
 
+Third round (2026-12-26): symmetry. Forbidding local swaps between answers roughly halved
+the 15x15s' time where engine tuning had stalled (see `docs/number-link`). For another
+type with many interchangeable answers: order the answers, forbid the swaps that go down,
+and check at the end that no swap leads into the one left. `solve` also takes assumptions
+(literals true for one call), to look for the likely answers first.
+
 ### 4.2 Sudoku plugin (pilot)
 
 - `buildModel`: 81 variables, domain 1–9, constraints = 9 rows + 9 cols + 9 boxes all-different.

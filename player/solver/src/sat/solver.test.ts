@@ -160,6 +160,19 @@ describe("SatSolver", () => {
     expect(s.value(0)).toBe(true);
   });
 
+  it("solves under assumptions without keeping them", () => {
+    // x0 -> x1 -> ... -> x9, and x9 -> not x5.
+    const s = new SatSolver();
+    s.newVars(10);
+    for (let v = 0; v < 9; v++) s.addClause([lit(v, true), lit(v + 1)]);
+    s.addClause([lit(9, true), lit(5, true)]);
+    expect(s.solve(undefined, [lit(5)])).toBe(false);
+    expect(s.solve(undefined, [lit(6), lit(5, true)])).toBe(true);
+    expect([5, 6, 9].map((v) => s.value(v))).toEqual([false, true, true]);
+    expect(s.solve(undefined, [lit(2), lit(2, true)])).toBe(false);
+    expect(s.solve()).toBe(true);
+  });
+
   it("throws the budget error past its deadline", () => {
     const s = new SatSolver();
     const P = 11;
