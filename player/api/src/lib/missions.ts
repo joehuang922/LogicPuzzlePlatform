@@ -9,7 +9,8 @@ import { loadMissionFocus } from "./campaigns";
  * no missions is asked for (GET /profile/missions):
  * - day: solve a puzzle of type A, of type B, of type C (three distinct
  *   non-incubating types, each drawn with odds proportional to the player's
- *   unsolved puzzles of that type), and one Hard+ puzzle;
+ *   unsolved puzzles of that type, BIG/GIANT ones left out: a type with only
+ *   those left is too long for a day), and one Hard+ puzzle;
  * - week: solve 20 puzzles, 10 Hard+ puzzles, and three assigned unsolved BIG
  *   puzzles;
  * - month: two assigned unsolved GIANT puzzles, one of them a nonogram (a BIG
@@ -33,8 +34,9 @@ import { loadMissionFocus } from "./campaigns";
  * - month: one assigned GIANT puzzle of it.
  * They carry `collectionId`, and only solves from that collection count. They
  * pay mission XP, but the period's set bonus needs the normal missions only. A
- * giant book (mostly BIG/GIANT puzzles) adds one assigned puzzle a week and
- * nothing else, and the normal draw leaves its puzzles out. An assigned focus
+ * giant book (mostly BIG/GIANT puzzles), or any book with only BIG/GIANT
+ * puzzles left to solve, adds one assigned puzzle a week and nothing else, and
+ * the normal draw leaves its puzzles out. An assigned focus
  * puzzle already started is picked again first, so a long solve carries over.
  *
  * Progress is never stored: it is counted from player_attempt.finished_at
@@ -197,9 +199,11 @@ function sample<T>(rng: () => number, xs: T[], k: number): T[] {
 }
 
 /**
- * Up to k distinct types of the non-incubating open puzzles, drawn without
- * replacement with odds proportional to each type's open puzzle count, so a
- * type with many unsolved puzzles comes up more often than one with a few.
+ * Up to k distinct types for daily missions, from the non-incubating open
+ * puzzles without a BIG/GIANT size pill (those are for weekly and monthly
+ * missions). Drawn without replacement with odds proportional to each type's
+ * count of such puzzles, so a type with many unsolved puzzles comes up more
+ * often than one with a few.
  * Types in `exclude` are never drawn.
  */
 export function sampleTypesByOpenCount(
@@ -211,7 +215,7 @@ export function sampleTypesByOpenCount(
   const skip = new Set(exclude);
   const counts = new Map<number, number>();
   for (const p of open) {
-    if (p.incubating || skip.has(p.typeId)) continue;
+    if (p.incubating || p.size !== null || skip.has(p.typeId)) continue;
     counts.set(p.typeId, (counts.get(p.typeId) ?? 0) + 1);
   }
   const out: number[] = [];
@@ -350,9 +354,12 @@ export function generateMissions(
   focus: MissionFocus | null = null
 ): MissionDraft[] {
   const inFocus = (p: OpenPuzzle) => focus !== null && p.collection === focus.collectionId;
+  const book = open.filter(inFocus);
+  // With only BIG/GIANT puzzles left, any book is asked for like a giant one.
+  if (focus && book.every((p) => p.size !== null)) focus = { ...focus, giant: true };
   // A giant book is asked for once a week only, so the normal draw skips it.
   const normal = normalMissions(period, focus?.giant ? open.filter((p) => !inFocus(p)) : open, rng);
-  const extra = focus ? focusMissions(period, open.filter(inFocus), focus, normal, rng) : [];
+  const extra = focus ? focusMissions(period, book, focus, normal, rng) : [];
   return [
     ...normal.map((m, i) => ({ slot: i, ...m })),
     ...extra.map((m, i) => ({ slot: FOCUS_SLOT + i, ...m })),
@@ -364,8 +371,8 @@ export const REFRESHABLE_KINDS: MissionKind[] = ["solve_type", "solve_assigned"]
 
 /**
  * Fresh params for a refreshed mission, or null when there's nothing to swap
- * to. A type mission takes another non-incubating type with an open puzzle
- * (weighted by its open puzzle count, as at generation), not one of the period's other type missions nor one already solved in the
+ * to. A type mission takes another non-incubating type with an open puzzle that
+ * isn't BIG/GIANT (weighted by their count, as at generation), not one of the period's other type missions nor one already solved in the
  * window. An assigned puzzle takes another open puzzle of the same size, a
  * nonogram for a nonogram when one is left, never one already assigned this
  * period nor one of the same type as the period's other assigned puzzles

@@ -246,9 +246,10 @@ describe("focus collection", () => {
       const { normal, extra } = split(generateMissions("day", open, Math.random, focus));
       expect(extra.map((m) => [m.slot, m.kind, m.target])).toEqual([[FOCUS_SLOT, "solve_type", 1], [FOCUS_SLOT + 1, "solve_type", 1]]);
       const types = extra.map((m) => m.params.typeId!);
-      expect(types.every((t) => [10, 11, 12, 13].includes(t))).toBe(true);
+      // 13 only has a BIG puzzle: not for a day.
+      expect(types.every((t) => [10, 11, 12].includes(t))).toBe(true);
       expect(new Set(types).size).toBe(2);
-      const free = [10, 11, 12, 13].filter((t) => !normal.some((m) => m.params.typeId === t));
+      const free = [10, 11, 12].filter((t) => !normal.some((m) => m.params.typeId === t));
       expect(types.filter((t) => free.includes(t))).toHaveLength(Math.min(2, free.length));
     }));
 
@@ -310,6 +311,27 @@ describe("focus collection", () => {
       expect(byId(started).get(mine.params.questionId!)!.started).toBe(true);
     }));
   });
+
+  it("day: never asks for a type with only BIG/GIANT puzzles left, refreshes included", () => repeat(() => {
+    const focus = { collectionId: BOOK, giant: false };
+    const open = [P(10, 1, null, BOOK), P(11, 1, null, BOOK), P(11, 1, "BIG", BOOK), P(12, 1, "BIG", BOOK), P(13, 1, "GIANT", BOOK)];
+    const types = generateMissions("day", open, Math.random, focus).filter((m) => m.kind === "solve_type").map((m) => m.params.typeId);
+    expect(types.length).toBeGreaterThan(0);
+    expect(types.every((t) => t === 10 || t === 11)).toBe(true);
+    const daily = { kind: "solve_type" as const, params: { typeId: 10, collectionId: BOOK } };
+    expect(rerollMission(daily, [], open)?.typeId).toBe(11);
+    expect(rerollMission(daily, [], open.filter((p) => p.typeId !== 11))).toBeNull();
+  }));
+
+  it("a normal book with only BIG/GIANT puzzles left asks for one a week", () => repeat(() => {
+    const focus = { collectionId: BOOK, giant: false };
+    const open = [...elsewhere, P(40, 3, "BIG", BOOK), P(41, 3, "BIG", BOOK), P(42, 3, "GIANT", BOOK)];
+    const extra = (period: "day" | "week" | "month") =>
+      generateMissions(period, open, Math.random, focus).filter((m) => m.slot >= FOCUS_SLOT);
+    expect(extra("day")).toEqual([]);
+    expect(extra("week").map((m) => [m.kind, m.target])).toEqual([["solve_assigned", 1]]);
+    expect(extra("month")).toEqual([]);
+  }));
 
   it("without a focus, draws as before", () => repeat(() => {
     const d = generateMissions("week", elsewhere);

@@ -73,13 +73,15 @@ collection manifest and solved set, `solveXp`, and stateless cosmetics.
 - The focus **adds** missions to the normal set (`lib/missions.ts`); it never
   replaces one. (Changed 2026-12-23: v1 first filled the normal slots from the
   book, which left a player with nothing but collection missions.)
-  - day: two `solve_type` missions of the book's types;
+  - day: two `solve_type` missions of the book's types (types with only
+    BIG/GIANT puzzles left are never drawn, in the normal set either);
   - week: `solve_count` of 5 from the book, and one of its BIG puzzles;
   - month: one of its GIANT puzzles;
   - they carry a `collectionId` param (only solves from the collection count),
     are labelled "from <collection>", and sit in slots ≥ 10 (`FOCUS_SLOT`);
   - they pay mission XP, but the period's set bonus needs the normal set only.
-- **Giant books** (≥ half of the live puzzles carry a BIG/GIANT size tag):
+- **Giant books** (≥ half of the live puzzles carry a BIG/GIANT size tag), and
+  any book once only BIG/GIANT puzzles are left to solve:
   - **one extra weekly mission** from the book (an assigned puzzle), nothing
     more;
   - the normal draw leaves the book's puzzles out, so it isn't asked for twice;
