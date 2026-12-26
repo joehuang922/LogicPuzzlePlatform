@@ -107,6 +107,12 @@ settled by deduction alone (45x31 in ~0.35 s), the 17x17 needs some search (~2 s
 misread board is usually proven impossible, and propagation names where it breaks,
 which is how the 45x31 photo's parser errors were found.
 
+Trying every room took over 20 s on two later 45x31s, so the gate itself is a SAT encoding
+(`sat.ts`, on the shared `src/sat/` solver) after one round of propagation: a variable per
+room, one parent per white cell (the white cells are a tree rooted at S), and a marked
+route from S to G that holds every circle and no triangle. A white loop is cut only when a
+model closes one. All production samples take under 0.1 s and the two giants 0.1-0.3 s.
+
 The stored solution also backs the on-track check (web and Android, off by default, a
 toggle beside Undo/Redo): "✓ On track" while every painted room is black in the
 solution and every marked room white, "✗ Off track" otherwise, never saying which.

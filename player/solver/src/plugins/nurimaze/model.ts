@@ -299,14 +299,15 @@ export class NurimazeModel implements ConstraintModel<number[][]> {
     private dead: boolean
   ) {}
 
-  static fromCanon(canon: NurimazeCanon): NurimazeModel {
+  /** `probe: false` stops at plain propagation (all the SAT gate needs). */
+  static fromCanon(canon: NurimazeCanon, { probe = true } = {}): NurimazeModel {
     const layout = new Layout(canon);
     const model = new NurimazeModel(layout, new Int8Array(layout.roomCells.length).fill(UNKNOWN), false);
     if (layout.start < 0 || layout.goal < 0) {
       model.fail({ rule: "path", cells: [], detail: "the board has no S or no G" });
       return model;
     }
-    if (model.propagate([...layout.forcedWhite].map((room) => [room, WHITE] as [number, number]))) model.probe();
+    if (model.propagate([...layout.forcedWhite].map((room) => [room, WHITE] as [number, number])) && probe) model.probe();
     return model;
   }
 
