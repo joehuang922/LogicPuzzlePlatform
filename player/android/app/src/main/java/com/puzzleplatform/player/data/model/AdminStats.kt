@@ -19,6 +19,8 @@ data class AdminStats(
     val emptyCollectionCount: Int,
     /** Live questions in no collection. */
     val uncollectedCount: Int,
+    /** Live BIG / GIANT questions; null when the API didn't send them. */
+    val sizeCounts: SizeCounts?,
 )
 
 /**
@@ -30,6 +32,7 @@ fun computeAdminStats(
     puzzleTypes: List<PuzzleType>,
     collections: List<Collection>,
     uncollectedCount: Int = 0,
+    sizeCounts: SizeCounts? = null,
     topN: Int = 3,
 ): AdminStats {
     val counts = puzzleTypes.map { it to (it.puzzleCount ?: 0) }
@@ -50,5 +53,6 @@ fun computeAdminStats(
         sealedQuestionCount = sealed.sumOf { it.puzzleCount },
         emptyCollectionCount = collections.count { it.puzzleCount == 0 },
         uncollectedCount = uncollectedCount,
+        sizeCounts = sizeCounts,
     )
 }

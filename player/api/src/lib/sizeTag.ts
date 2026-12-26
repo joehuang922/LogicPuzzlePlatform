@@ -20,6 +20,12 @@ export interface SizedRow {
   hintRows: number | null;
 }
 
+/** Live puzzles by size pill. */
+export interface SizeCounts {
+  big: number;
+  giant: number;
+}
+
 function tagFor(value: number, big: number, giant: number): SizeTag | null {
   if (value >= giant) return "GIANT";
   if (value >= big) return "BIG";
@@ -43,4 +49,15 @@ export function sizeTag(p: SizedRow): SizeTag | null {
     default:
       return tagFor(cells, 1000, 2000);
   }
+}
+
+/** Total BIG and GIANT puzzles, from rows that each stand for `n` puzzles of one size. */
+export function countSizes(rows: (SizedRow & { n: number })[]): SizeCounts {
+  const counts: SizeCounts = { big: 0, giant: 0 };
+  for (const row of rows) {
+    const tag = sizeTag(row);
+    if (tag === "BIG") counts.big += row.n;
+    if (tag === "GIANT") counts.giant += row.n;
+  }
+  return counts;
 }

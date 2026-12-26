@@ -1,4 +1,4 @@
-import type { Collection, PuzzleType } from "../api/client";
+import type { Collection, PuzzleType, SizeCounts } from "../api/client";
 
 export interface TypeCount {
   type: PuzzleType;
@@ -22,6 +22,8 @@ export interface AdminStats {
   emptyCollectionCount: number;
   /** Live questions in no collection. */
   uncollectedCount: number;
+  /** Live BIG / GIANT questions; null when the API didn't send them. */
+  sizeCounts: SizeCounts | null;
 }
 
 /** The API may send counts as numbers or numeric strings, and flags as 0/1. */
@@ -37,6 +39,7 @@ export function computeAdminStats(
   puzzleTypes: PuzzleType[],
   collections: Collection[],
   uncollectedCount = 0,
+  sizeCounts: SizeCounts | null = null,
   topN = 3
 ): AdminStats {
   const counts = puzzleTypes.map((type) => ({ type, count: num(type.puzzleCount) }));
@@ -59,5 +62,6 @@ export function computeAdminStats(
     sealedQuestionCount: sealed.reduce((sum, c) => sum + num(c.puzzleCount), 0),
     emptyCollectionCount: collections.filter((c) => num(c.puzzleCount) === 0).length,
     uncollectedCount: num(uncollectedCount),
+    sizeCounts,
   };
 }

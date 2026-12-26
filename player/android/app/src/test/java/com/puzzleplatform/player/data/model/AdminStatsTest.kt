@@ -18,6 +18,7 @@ class AdminStatsTest {
             listOf(type(1, 10), type(2, 30), type(3, null, true), type(4, 20), type(5, 5)),
             listOf(coll(1, 40), coll(2, 15, true), coll(3, 0, true), coll(4, 0)),
             uncollectedCount = 10,
+            sizeCounts = SizeCounts(big = 7, giant = 2),
         )
         assertEquals(65, s.questionCount)
         assertEquals(5, s.typeCount)
@@ -28,6 +29,7 @@ class AdminStatsTest {
         assertEquals(15, s.sealedQuestionCount)
         assertEquals(2, s.emptyCollectionCount)
         assertEquals(10, s.uncollectedCount)
+        assertEquals(SizeCounts(big = 7, giant = 2), s.sizeCounts)
     }
 
     @Test

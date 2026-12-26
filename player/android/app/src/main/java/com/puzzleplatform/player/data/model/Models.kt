@@ -284,7 +284,15 @@ data class PuzzleType(
 fun List<PuzzleType>.inTypeOrder(): List<PuzzleType> = sortedWith(compareBy({ it.incubating }, { it.id }))
 
 @Serializable
-data class PuzzleTypeListResponse(val puzzleTypes: List<PuzzleType>)
+data class PuzzleTypeListResponse(
+    val puzzleTypes: List<PuzzleType>,
+    // Only when asked for with ?sizes=1 (the admin dashboard).
+    val sizeCounts: SizeCounts? = null,
+)
+
+/** Live puzzles by size pill, over all types. */
+@Serializable
+data class SizeCounts(val big: Int, val giant: Int)
 
 @Serializable
 data class Attempt(

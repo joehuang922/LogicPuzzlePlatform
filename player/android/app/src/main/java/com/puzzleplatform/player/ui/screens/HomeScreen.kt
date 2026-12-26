@@ -522,7 +522,7 @@ private fun TitleWithSizeTag(
 }
 
 @Composable
-private fun SizePill(tag: SizeTag) {
+internal fun SizePill(tag: SizeTag) {
     val color = when (tag) {
         SizeTag.BIG -> Color(0xFFEF6C00)
         SizeTag.GIANT -> Color(0xFFC62828)

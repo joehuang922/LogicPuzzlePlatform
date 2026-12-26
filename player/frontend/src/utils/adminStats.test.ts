@@ -12,7 +12,8 @@ describe("computeAdminStats", () => {
     const s = computeAdminStats(
       [type(1, 10), type(2, 30), type(3, 0, 1), type(4, "20"), type(5, 5)],
       [coll(1, 40), coll(2, "15", 1), coll(3, 0, true), coll(4, 0)],
-      10
+      10,
+      { big: 7, giant: 2 }
     );
     expect(s.questionCount).toBe(65);
     expect(s.typeCount).toBe(5);
@@ -23,6 +24,7 @@ describe("computeAdminStats", () => {
     expect(s.sealedQuestionCount).toBe(15);
     expect(s.emptyCollectionCount).toBe(2);
     expect(s.uncollectedCount).toBe(10);
+    expect(s.sizeCounts).toEqual({ big: 7, giant: 2 });
   });
 
   it("ranks the top three types by count, ties by id", () => {
@@ -35,6 +37,7 @@ describe("computeAdminStats", () => {
     const s = computeAdminStats([type(1, 0), type(2, 0)], []);
     expect(s.questionCount).toBe(0);
     expect(s.topTypes).toEqual([]);
+    expect(s.sizeCounts).toBeNull();
     expect(s.sealedCollectionCount).toBe(0);
   });
 });

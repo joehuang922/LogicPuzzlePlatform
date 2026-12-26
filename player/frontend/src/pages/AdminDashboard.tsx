@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { listCollections, listPuzzleTypes } from "../api/client";
+import { listCollections, listPuzzleTypesWithSizes } from "../api/client";
 import { AdminStats, computeAdminStats } from "../utils/adminStats";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { cardStyle, errorStyle } from "../styles/admin";
@@ -44,8 +44,8 @@ export default function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([listPuzzleTypes(), listCollections()])
-      .then(([pt, c]) => setStats(computeAdminStats(pt.puzzleTypes, c.collections, c.uncollectedCount)))
+    Promise.all([listPuzzleTypesWithSizes(), listCollections()])
+      .then(([pt, c]) => setStats(computeAdminStats(pt.puzzleTypes, c.collections, c.uncollectedCount, pt.sizeCounts)))
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load"));
   }, []);
 
@@ -73,6 +73,12 @@ export default function AdminDashboard() {
                 value={<>{fmt(t.count)} <span style={{ color: "#888" }}>({pct(t.share)})</span></>}
               />
             ))}
+            {stats.sizeCounts && (
+              <>
+                <Row label="BIG" value={fmt(stats.sizeCounts.big)} />
+                <Row label="GIANT" value={fmt(stats.sizeCounts.giant)} />
+              </>
+            )}
             <Row label="Not in a collection" value={fmt(stats.uncollectedCount)} />
           </Tile>
           <Tile label="Puzzle types" value={stats.typeCount}>

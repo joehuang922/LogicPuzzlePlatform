@@ -65,6 +65,10 @@ interface PuzzleApi {
     @GET("puzzle-types")
     suspend fun listPuzzleTypes(): PuzzleTypeListResponse
 
+    /** The types plus the BIG / GIANT totals, for the admin dashboard. */
+    @GET("puzzle-types?sizes=1")
+    suspend fun listPuzzleTypesWithSizes(): PuzzleTypeListResponse
+
     @GET("collections")
     suspend fun listCollections(): CollectionListResponse
 

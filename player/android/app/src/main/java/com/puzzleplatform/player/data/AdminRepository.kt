@@ -68,9 +68,15 @@ class AdminRepository(
 
     /** The dashboard's figures, always from the server. */
     suspend fun adminStats(): AdminStats = coroutineScope {
-        val types = async { api.listPuzzleTypes().puzzleTypes }
+        val types = async { api.listPuzzleTypesWithSizes() }
         val collections = api.listCollections()
-        computeAdminStats(types.await(), collections.collections, collections.uncollectedCount)
+        val typeList = types.await()
+        computeAdminStats(
+            typeList.puzzleTypes,
+            collections.collections,
+            collections.uncollectedCount,
+            typeList.sizeCounts,
+        )
     }
 
     /**

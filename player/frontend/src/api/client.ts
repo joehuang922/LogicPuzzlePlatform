@@ -312,6 +312,17 @@ export function sortPuzzleTypes(types: PuzzleType[]): PuzzleType[] {
   return [...types].sort(comparePuzzleTypes);
 }
 
+/** Live puzzles by size pill, over all types. */
+export interface SizeCounts {
+  big: number;
+  giant: number;
+}
+
+/** The types plus the BIG / GIANT totals, for the admin dashboard. */
+export function listPuzzleTypesWithSizes() {
+  return request<{ puzzleTypes: PuzzleType[]; sizeCounts?: SizeCounts }>("/puzzle-types?sizes=1");
+}
+
 export function listPuzzleTypes() {
   return request<{ puzzleTypes: PuzzleType[] }>("/puzzle-types");
 }
