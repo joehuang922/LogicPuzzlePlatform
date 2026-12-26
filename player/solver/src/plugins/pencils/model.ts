@@ -17,9 +17,9 @@ export interface PencilsSolution {
 }
 
 // Edge values, as bits of an edge's domain.
-const NONE = 1;
-const BODY = 2;
-const TRAIL = 4;
+export const NONE = 1;
+export const BODY = 2;
+export const TRAIL = 4;
 const ALL = NONE | BODY | TRAIL;
 
 // Sides of a cell, in table order.
@@ -27,9 +27,9 @@ const UP = 0;
 const DOWN = 1;
 const LEFT = 2;
 const RIGHT = 3;
-const OPPOSITE = [DOWN, UP, RIGHT, LEFT];
+export const OPPOSITE = [DOWN, UP, RIGHT, LEFT];
 /** Canon head code -> the side the head points to. */
-const HEAD_SIDE: Record<number, number> = { [-1]: UP, [-2]: DOWN, [-3]: LEFT, [-4]: RIGHT };
+export const HEAD_SIDE: Record<number, number> = { [-1]: UP, [-2]: DOWN, [-3]: LEFT, [-4]: RIGHT };
 const SIDE_HEAD = [-1, -2, -3, -4];
 
 /**
@@ -229,16 +229,23 @@ function buildSpec(canon: PencilsCanon): Spec {
  */
 export class PencilsModel implements ConstraintModel<PencilsSolution> {
   private constructor(
-    private readonly spec: Spec,
-    private readonly dom: Int8Array, // per edge: bits of NONE | BODY | TRAIL
+    readonly spec: Spec,
+    readonly dom: Int8Array, // per edge: bits of NONE | BODY | TRAIL
     private readonly dead: boolean,
   ) {}
 
-  static fromCanon(canon: PencilsCanon): PencilsModel {
+  /** `probe: false` stops at plain propagation (the SAT gate gains nothing from probing). */
+  static fromCanon(canon: PencilsCanon, { probe = true } = {}): PencilsModel {
     const spec = buildSpec(canon);
     const model = new PencilsModel(spec, new Int8Array(spec.edgeCount).fill(ALL), false);
     if (spec.cellCount < 2 || spec.tables.some((t) => t.length === 0)) return model.toDead();
-    return model.propagate().probe();
+    const root = model.propagate();
+    return probe ? root.probe() : root;
+  }
+
+  /** The same board with every edge decided as given (the SAT gate's answer, to check and read out). */
+  withLinks(links: Int8Array): PencilsModel {
+    return new PencilsModel(this.spec, links, false);
   }
 
   isDead(): boolean {

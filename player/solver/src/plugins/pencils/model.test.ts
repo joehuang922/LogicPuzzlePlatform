@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
 import { PencilsModel, PencilsCanon, PencilsSolution } from "./model";
+import { classifyPencils } from "./sat";
 import boards from "./fixtures.json";
+import giants from "./giants.json";
 
 const model = (c: PencilsCanon) => PencilsModel.fromCanon(c);
 const DIRS: Record<number, [number, number]> = { [-1]: [-1, 0], [-2]: [1, 0], [-3]: [0, -1], [-4]: [0, 1] };
@@ -191,6 +193,9 @@ describe("agrees with brute force on random small boards", () => {
       expect({ c, got }).toEqual({ c, got: expected });
       verdicts[expected as 0 | 1 | 2]++;
       if (expected === 1) expect(isValidSolution(c, solve(model(c))!)).toBe(true);
+      const sat = classifyPencils(c);
+      expect({ c, sat: sat.verdict }).toEqual({ c, sat: ["none", "unique", "multiple"][expected] });
+      if (sat.solution) expect(isValidSolution(c, sat.solution)).toBe(true);
     }
     expect(verdicts[0]).toBeGreaterThan(0);
     expect(verdicts[1]).toBeGreaterThan(0);
@@ -207,6 +212,103 @@ describe("sample boards (docs/pencils)", () => {
     }, 120_000);
   }
 });
+
+describe("the SAT gate", () => {
+  // mulberry32: the LCG above loses low bits in a double and soon repeats its boards.
+  let seed = 4711;
+  const rand = () => {
+    let t = (seed = (seed + 0x6d2b79f5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+
+  it("agrees with the native model on 400 boards (cut from the samples, or built from an answer)", () => {
+    const all = [...Object.values(boards), ...Object.values(giants)] as unknown as PencilsCanon[];
+    const verdicts: Record<string, number> = {};
+    for (let i = 0; i < 400; i++) {
+      // Mostly boards built from an answer (else nearly all have none).
+      let c = i % 4 === 0 ? crop(all[Math.floor(rand() * all.length)], rand) : null;
+      while (!c) c = tiled(rand);
+      const native = classify(model(c));
+      const sat = classifyPencils(c);
+      expect({ c, sat: sat.verdict }).toEqual({ c, sat: native });
+      if (sat.solution) {
+        expect(isValidSolution(c, sat.solution)).toBe(true);
+        expect(sat.solution).toEqual(solve(model(c)));
+      }
+      verdicts[native] = (verdicts[native] ?? 0) + 1;
+    }
+    expect(verdicts.unique).toBeGreaterThan(20);
+    expect(verdicts.multiple).toBeGreaterThan(20);
+    expect(verdicts.none).toBeGreaterThan(20);
+  }, 120_000);
+
+  for (const [name, b] of Object.entries({ ...boards, ...giants } as unknown as Record<string, PencilsCanon>)) {
+    it(`proves the ${name} board unique`, () => {
+      const { verdict, solution } = classifyPencils(b);
+      expect(verdict).toBe("unique");
+      expect(isValidSolution(b, solution!)).toBe(true);
+    }, 120_000);
+  }
+
+  it("proves the first giant as first parsed (four heads misread) has no answer", () => {
+    const cells = giants.giant1.cells.map((row) => [...row]);
+    cells[41][15] = cells[43][17] = cells[44][12] = -4;
+    cells[43][30] = -2;
+    expect(classifyPencils({ cells }).verdict).toBe("none");
+  }, 120_000);
+
+  it("gives up as unknown at the deadline", () => {
+    expect(classifyPencils(giants.giant1, { deadline: Date.now() }).verdict).toBe("unknown");
+  }, 120_000);
+});
+
+/** A small window of a sample board (usually unsolvable: its pencils are cut off). */
+function crop(b: PencilsCanon, rand: () => number): PencilsCanon {
+  const h = 3 + Math.floor(rand() * 3);
+  const w = 3 + Math.floor(rand() * 3);
+  const r0 = Math.floor(rand() * (b.cells.length - h));
+  const c0 = Math.floor(rand() * (b.cells[0].length - w));
+  return { cells: b.cells.slice(r0, r0 + h).map((row) => row.slice(c0, c0 + w)) };
+}
+
+/** A solvable board up to 5x5: random pencils placed until it is full (null when that fails), some shown as clues. */
+function tiled(rand: () => number): PencilsCanon | null {
+  const rows = 3 + Math.floor(rand() * 3);
+  const cols = 3 + Math.floor(rand() * 3);
+  const cells = Array.from({ length: rows }, () => new Array(cols).fill(0));
+  const used = Array.from({ length: rows }, () => new Array(cols).fill(false));
+  let steps = 0;
+  const fill = (): boolean => {
+    const r = used.findIndex((row) => row.includes(false));
+    if (r < 0) return true;
+    const k = used[r].indexOf(false);
+    // Random pencils over the first free cell, undone when the rest can't be filled.
+    for (let t = 0; t < 60 && steps < 5000; t++, steps++) {
+      const n = 1 + Math.floor(rand() * 3);
+      const code = -1 - Math.floor(rand() * 4);
+      const pencil: [number, number][] = [[0, 0]];
+      for (let i = 0; i < n; i++) {
+        const [a, b] = DIRS[-1 - Math.floor(rand() * 4)];
+        pencil.push([pencil[i][0] + a, pencil[i][1] + b]);
+      }
+      for (let i = 1; i <= n; i++) pencil.push([-i * DIRS[code][0], -i * DIRS[code][1]]);
+      const [ar, ak] = pencil[Math.floor(rand() * pencil.length)];
+      const all = pencil.map(([a, b]) => [a - ar + r, b - ak + k]);
+      if (new Set(all.map(String)).size !== all.length || !all.every(([a, b]) => used[a]?.[b] === false)) continue;
+      for (const [a, b] of all) used[a][b] = true;
+      if (fill()) {
+        if (rand() < 0.7) cells[all[0][0]][all[0][1]] = code;
+        for (const [a, b] of all.slice(n + 1)) if (rand() < 0.5) cells[a][b] = n;
+        return true;
+      }
+      for (const [a, b] of all) used[a][b] = false;
+    }
+    return false;
+  };
+  return fill() ? { cells } : null;
+}
 
 describe("gate()", () => {
   it("returns the PencilsAnswer shape for a unique puzzle", () => {

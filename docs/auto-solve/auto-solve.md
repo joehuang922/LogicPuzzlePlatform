@@ -143,7 +143,8 @@ Generic drivers:
 runs out). Number Link uses it: its rules force little before guessing, and
 backtracking re-explores the same dead ends in every branch, so even a strong native
 model (`plugins/number-link/model.ts`) didn't finish the 15x15s. Its `classify` takes
-the native model's root deductions and hands the rest to a SAT encoding.
+the native model's root deductions and hands the rest to a SAT encoding. Pencils does the
+same for its 45x31 giants (`plugins/pencils/sat.ts`).
 
 The SAT solver is `player/solver/src/sat/solver.ts`: a small CDCL solver with no
 dependencies, built like MiniSat 2.2 (two watched literals with blocker literals, all

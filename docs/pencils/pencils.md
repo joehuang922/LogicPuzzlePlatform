@@ -99,6 +99,15 @@ trail and a number on a trail. Failed-literal probing over every (edge, value) r
 construction and every search node, with propagation re-running only the rules on changed
 edges. 10x10 ~35ms (no search), 17x17 ~0.2s, 45x31 ~1.4s (a short search).
 
+That search doesn't finish every 45x31, so the gate itself is a SAT encoding (`sat.ts`, on
+the shared `src/sat/` solver) after one round of plain propagation. Each cell takes one of
+twelve roles (body with its head on side d, head pointing to d, trail cell coming from d)
+and an order-encoded count: up from 1 along the body, copied by the head, down to 0 along
+the trail. That states "trail as long as the body" and rules out loops. The two "Pencils the
+Giant" 45x31s take 1-3s on a laptop-class machine (~50k variables, 2-20k conflicts).
+"none" on a printed puzzle means a misread clue; on the first giant it was four heads read
+as pointing the opposite way.
+
 ## Puzzle Player
 
 ### Interactions
