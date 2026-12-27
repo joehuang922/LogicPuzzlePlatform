@@ -15,9 +15,17 @@ export interface DoubleChocoSolution {
   grids: { h: number[][]; v: number[][] };
 }
 
+/** The borders of a full board, from the room id of each cell. */
+export function bordersOf(owner: Int32Array, rows: number, cols: number): DoubleChocoSolution {
+  return {
+    grids: {
+      h: Array.from({ length: rows - 1 }, (_, r) => Array.from({ length: cols }, (_, c) => (owner[r * cols + c] !== owner[(r + 1) * cols + c] ? 1 : 0))),
+      v: Array.from({ length: rows }, (_, r) => Array.from({ length: cols - 1 }, (_, c) => (owner[r * cols + c] !== owner[r * cols + c + 1] ? 1 : 0))),
+    },
+  };
+}
+
 const FREE = -1;
-/** A free cell outside the area being solved (see `restrict`). */
-const BLOCKED = -2;
 
 /** The first step budget for one cell's room enumeration (see `selectBranch`). */
 const ENUM_STEPS = 1_000_000;
@@ -116,18 +124,11 @@ class RoomList {
     return this.rooms.filter((_, i) => this.alive[i]);
   }
 
-  /** This list without the one room `room` (a list entry). */
-  drop(room: Int32Array): RoomList {
-    const i = this.rooms.indexOf(room);
-    if (i < 0 || !this.alive[i]) return this;
-    const alive = this.alive.slice();
-    alive[i] = 0;
-    return new RoomList(this.rooms, this.byCell, alive, this.count - 1);
-  }
 }
 
 /**
- * Native solver for Double Choco (puzzle type 4). The variables are rooms: a branch picks
+ * Room-by-room search for Double Choco (puzzle type 4). The gate uses the faster lists.ts;
+ * this one stays as the plugin's model and as the reference its tests compare with. The variables are rooms: a branch picks
  * the room of one cell from every room it could still belong to, and a room is a
  * connected half of the cell's colour plus a congruent (rotated / reflected) half of the
  * other colour next to it, with every clue in it equal to the half size.
@@ -226,113 +227,7 @@ export class DoubleChocoModel implements ConstraintModel<DoubleChocoSolution> {
   }
 
   solution(): DoubleChocoSolution {
-    return this.solutionFor(this.owner);
-  }
-
-  /** The borders of a full room assignment (`owner`: room id per cell). */
-  solutionFor(o: Int32Array): DoubleChocoSolution {
-    const { rows, cols } = this.spec;
-    return {
-      grids: {
-        h: Array.from({ length: rows - 1 }, (_, r) => Array.from({ length: cols }, (_, c) => (o[r * cols + c] !== o[(r + 1) * cols + c] ? 1 : 0))),
-        v: Array.from({ length: rows }, (_, r) => Array.from({ length: cols - 1 }, (_, c) => (o[r * cols + c] !== o[r * cols + c + 1] ? 1 : 0))),
-      },
-    };
-  }
-
-  /**
-   * Failed-room probing: place each candidate room of every clue cell with at most
-   * `maxRooms` left, and drop the rooms whose placement propagates to a contradiction; a
-   * cell left with one room places it. Repeats until nothing changes.
-   */
-  probe(maxRooms: number): DoubleChocoModel {
-    let m: DoubleChocoModel = this;
-    for (let changed = true; changed && !m.dead; ) {
-      changed = false;
-      for (let x = 0; x < m.spec.cellCount && !m.dead; x++) {
-        const list = m.cands[x];
-        if (m.owner[x] !== FREE || !list || list.count > maxRooms) continue;
-        for (const room of list.live()) {
-          m.checkDeadline();
-          const child = m.copy();
-          if (child.apply(room) && !child.propagate().dead) continue;
-          const next = m.copy();
-          next.cands[x] = next.cands[x]!.drop(room);
-          m = next.propagate();
-          changed = true;
-          if (m.dead || m.owner[x] !== FREE) break;
-        }
-      }
-    }
-    return m;
-  }
-
-  /** The room id per cell; free cells are -1. */
-  owners(): Int32Array {
-    return this.owner;
-  }
-
-  /** The connected areas of free cells. */
-  freeAreas(): number[][] {
-    const { owner } = this;
-    const { cellCount, neighbours } = this.spec;
-    const seen = new Uint8Array(cellCount);
-    const areas: number[][] = [];
-    for (let s = 0; s < cellCount; s++) {
-      if (owner[s] !== FREE || seen[s]) continue;
-      const area = [s];
-      seen[s] = 1;
-      for (let i = 0; i < area.length; i++) {
-        for (const y of neighbours[area[i]]) {
-          if (owner[y] === FREE && !seen[y]) {
-            seen[y] = 1;
-            area.push(y);
-          }
-        }
-      }
-      areas.push(area);
-    }
-    return areas;
-  }
-
-  /**
-   * This board with only `area` left to fill: the other free cells are blocked. Rooms never
-   * cross placed rooms, so each area is solved on its own.
-   */
-  restrict(area: number[]): DoubleChocoModel {
-    const owner = Int32Array.from(this.owner);
-    const cands = this.cands.slice();
-    const keep = new Uint8Array(owner.length);
-    for (const x of area) keep[x] = 1;
-    for (let x = 0; x < owner.length; x++) {
-      if (owner[x] === FREE && !keep[x]) {
-        owner[x] = BLOCKED;
-        cands[x] = null;
-      }
-    }
-    return new DoubleChocoModel(this.spec, owner, this.roomCount, false, cands).propagate();
-  }
-
-  /**
-   * Every room that can still be placed on this board, each listed once (from its first
-   * cell), for the exact cover in cover.ts. Complete: a room is left out only when it
-   * takes a placed cell or leaves a free area unbalanced, which no answer can do. Null
-   * once there are more than `maxRooms`; throws past the deadline.
-   */
-  allRooms(maxRooms: number): Int32Array[] | null {
-    const out: Int32Array[] = [];
-    for (let x = 0; x < this.spec.cellCount; x++) {
-      if (this.owner[x] !== FREE) continue;
-      const rooms = this.roomsOf(x, true, maxRooms - out.length, Infinity)!;
-      if (out.length + rooms.length > maxRooms) return null;
-      for (const room of rooms) out.push(room);
-    }
-    return out;
-  }
-
-  /** Update the deadline checked inside propagation and room enumerations. */
-  setDeadline(deadline: number | undefined): void {
-    this.spec.deadline = deadline;
+    return bordersOf(this.owner, this.spec.rows, this.spec.cols);
   }
 
   /** Throw once the search budget's deadline has passed. */

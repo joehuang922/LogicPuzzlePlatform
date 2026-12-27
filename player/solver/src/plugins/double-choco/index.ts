@@ -1,6 +1,6 @@
 import { SolverPlugin } from "../../types";
 import { DoubleChocoModel, DoubleChocoCanon, DoubleChocoSolution } from "./model";
-import { classifyDoubleChoco } from "./search";
+import { classifyDoubleChoco } from "./lists";
 
 /**
  * Double Choco (type 4). The solution is the room borders, stored in the answer shape
@@ -9,7 +9,7 @@ import { classifyDoubleChoco } from "./search";
 export const doubleChocoPlugin: SolverPlugin<DoubleChocoCanon, unknown, DoubleChocoSolution> = {
   puzzleType: 4,
   buildModel: (canon) => DoubleChocoModel.fromCanon(canon),
-  // Per-area search with the deadline also checked inside room enumerations (search.ts).
+  // Complete room lists, smallest rooms first (lists.ts).
   classify: (canon, budget) => classifyDoubleChoco(canon, budget),
   serializeSolution: (solution) => solution,
 };

@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
-import { coverDoubleChoco } from "./cover";
+import { classifyDoubleChoco } from "./lists";
 import { DoubleChocoModel, DoubleChocoCanon, DoubleChocoSolution } from "./model";
 import boards from "./fixtures.json";
 
 const model = (c: DoubleChocoCanon) => DoubleChocoModel.fromCanon(c);
+const production = boards as unknown as Record<string, DoubleChocoCanon>;
 
 /** A board from rows of "w" / "g" cells, with clues as { "r,c": n }. */
 function board(rows: string[], clues: Record<string, number> = {}): DoubleChocoCanon {
@@ -135,6 +136,42 @@ function bruteForce(c: DoubleChocoCanon): { count: number; first: number[] | nul
   return { count, first };
 }
 
+/** A board tiled with random valid rooms of up to `max` cells a half; each clue shown with chance `density`. Needs an even number of cells. */
+function randomRooms(rows: number, cols: number, max: number, density: number, rand: () => number): DoubleChocoCanon {
+  const pick = <T>(list: T[]) => list[Math.floor(rand() * list.length)];
+  const inside = ([r, c]: [number, number]) => r >= 0 && c >= 0 && r < rows && c < cols;
+  for (;;) {
+    const cells: ([number, number] | null)[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => null));
+    const open = (p: [number, number], half: [number, number][]) => inside(p) && !cells[p[0]][p[1]] && !half.some(([r, c]) => r === p[0] && c === p[1]);
+    const sides = ([r, c]: [number, number]): [number, number][] => [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]];
+    let stuck = false;
+    for (let x = 0; x < rows * cols && !stuck; x++) {
+      const start: [number, number] = [Math.floor(x / cols), x % cols];
+      if (cells[start[0]][start[1]]) continue;
+      let ok = false;
+      for (let tries = 0; tries < 200 && !ok; tries++) {
+        const size = tries > 150 ? 1 : 1 + Math.floor(rand() * max);
+        const half: [number, number][] = [start];
+        for (let s = 0; s < 50 && half.length < size; s++) {
+          const p = pick(sides(pick(half)));
+          if (open(p, half)) half.push(p);
+        }
+        const [mr, mc] = pick(sides(pick(half)));
+        const [pr, pc] = pick(half);
+        const [f, g, swap] = [rand() < 0.5 ? 1 : -1, rand() < 0.5 ? 1 : -1, rand() < 0.5];
+        const mate = half.map(([r, c]): [number, number] => (swap ? [mr + f * (c - pc), mc + g * (r - pr)] : [mr + f * (r - pr), mc + g * (c - pc)]));
+        if (!mate.every((p) => open(p, half))) continue;
+        const white = rand() < 0.5 ? 0 : 1;
+        for (const [r, c] of half) cells[r][c] = [white, rand() < density ? half.length : 0];
+        for (const [r, c] of mate) cells[r][c] = [1 - white, rand() < density ? half.length : 0];
+        ok = true;
+      }
+      stuck = !ok;
+    }
+    if (!stuck) return { cells: cells as [number, number][][] };
+  }
+}
+
 describe("small boards", () => {
   it("a white-grey domino is one room", () => {
     const c = board(["wg"]);
@@ -197,14 +234,7 @@ describe("agrees with brute force on random small boards", () => {
   }, 120_000);
 });
 
-describe("exact cover (cover.ts)", () => {
-  const cover = (c: DoubleChocoCanon) => {
-    // Probed first, as classifyDoubleChoco does before falling back to the cover.
-    const m = model(c).probe(50);
-    const r = coverDoubleChoco(m, undefined);
-    return { verdict: r.verdict, solution: r.owner ? m.solutionFor(r.owner) : null };
-  };
-
+describe("room lists (lists.ts)", () => {
   it("matches the exhaustive count on 400 random boards", () => {
     let seed = 777;
     const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
@@ -224,7 +254,7 @@ describe("exact cover (cover.ts)", () => {
         }
       }
       const expected = ["none", "unique", "multiple"][bruteForce(c).count];
-      const got = cover(c);
+      const got = classifyDoubleChoco(c);
       expect({ c, got: got.verdict }).toEqual({ c, got: expected });
       verdicts[expected]++;
       if (expected === "unique") expect(isValidSolution(c, got.solution!)).toBe(true);
@@ -234,42 +264,63 @@ describe("exact cover (cover.ts)", () => {
     expect(verdicts.multiple).toBeGreaterThan(0);
   }, 120_000);
 
-  for (const [name, b] of Object.entries(boards as unknown as Record<string, DoubleChocoCanon & { expect?: string }>)) {
-    if (b.expect === "skip") continue;
-    const want = b.expect ?? "unique";
-    it(`agrees with the search on the ${b.cells.length}x${b.cells[0].length} '${name}' board`, () => {
-      const r = cover(b);
-      expect(r.verdict).toBe(want);
-      if (want === "unique") expect(isValidSolution(b, r.solution!)).toBe(true);
-    }, 20_000);
-  }
+  it("agrees with the room-by-room search on 150 boards made from random rooms", () => {
+    let seed = 99;
+    const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+    const verdicts = { none: 0, unique: 0, multiple: 0 } as Record<string, number>;
+    for (let i = 0; i < 150; i++) {
+      const c = randomRooms(4 + Math.floor(rand() * 4), 4 + 2 * Math.floor(rand() * 2), 5, 0.3 + 0.7 * rand(), rand);
+      if (rand() < 0.15) c.cells[0][0][1] += 1;
+      const expected = classify(model(c));
+      const got = classifyDoubleChoco(c);
+      expect({ c, got: got.verdict }).toEqual({ c, got: expected });
+      verdicts[expected]++;
+      if (expected === "unique") {
+        expect(isValidSolution(c, got.solution!)).toBe(true);
+        expect(got.solution).toEqual(solve(model(c)));
+      }
+    }
+    expect(verdicts.none).toBeGreaterThan(0);
+    expect(verdicts.unique).toBeGreaterThan(0);
+    expect(verdicts.multiple).toBeGreaterThan(0);
+  }, 60_000);
 
-  it("settles the 50x64 Nikoli 192 board the search can't finish (~30s)", () => {
-    const giant = (boards as unknown as Record<string, DoubleChocoCanon>)["195d2e83"];
-    const r = gate(4, giant, { deadline: Date.now() + 150_000 })!;
-    expect(r.verdict).toBe("unique");
-    expect(isValidSolution(giant, r.solution as DoubleChocoSolution)).toBe(true);
-  }, 180_000);
+  it("finds the second answer of a giant with every tenth clue removed", () => {
+    const c = structuredClone(production["giant-3"]);
+    let seen = 0;
+    for (const cell of c.cells.flat()) if (cell[1] > 0 && ++seen % 10 === 0) cell[1] = 0;
+    expect(classifyDoubleChoco(c, { deadline: Date.now() + 50_000 }).verdict).toBe("multiple");
+  }, 60_000);
+
+  it("has no answer for giant 2 with the clues as first misread (13 as 1, 1 and 12)", () => {
+    const c = structuredClone(production["giant-2"]);
+    c.cells[35][8][1] = 1;
+    c.cells[38][11][1] = 1;
+    c.cells[41][8][1] = 12;
+    expect(classifyDoubleChoco(c)).toEqual({ verdict: "none", solution: null });
+  }, 60_000);
+
+  it("stops at maxNodes with the same verdict every run", () => {
+    expect(classifyDoubleChoco(production["39e618ef"], { maxNodes: 10 })).toEqual({ verdict: "unknown", solution: null });
+  });
 });
 
 describe("production boards", () => {
-  for (const [name, b] of Object.entries(boards as unknown as Record<string, DoubleChocoCanon & { expect?: string }>)) {
-    if (b.expect === "skip") continue;
-    const want = b.expect ?? "unique";
-    it(`classifies the ${b.cells.length}x${b.cells[0].length} '${name}' board as ${want}`, () => {
-      const r = gate(4, b, { deadline: Date.now() + 10_000 })!;
-      expect(r.verdict).toBe(want);
-      if (want === "unique") expect(isValidSolution(b, r.solution as DoubleChocoSolution)).toBe(true);
-    }, 20_000);
+  for (const [name, b] of Object.entries(production)) {
+    // The giants take 1-5 s on a laptop; the rest a few milliseconds.
+    it(`proves the ${b.cells.length}x${b.cells[0].length} '${name}' board unique`, () => {
+      const r = gate(4, b, { deadline: Date.now() + 50_000 })!;
+      expect(r.verdict).toBe("unique");
+      expect(isValidSolution(b, r.solution as DoubleChocoSolution)).toBe(true);
+    }, 60_000);
   }
 });
 
 describe("deadline", () => {
   it("stops the 50x64 board close to its deadline (the API request must finish in time)", () => {
-    const giant = (boards as unknown as Record<string, DoubleChocoCanon>)["195d2e83"];
     const start = Date.now();
-    expect(gate(4, giant, { deadline: start + 2_000 })!.verdict).toBe("unknown");
-    expect(Date.now() - start).toBeLessThan(3_000);
+    expect(gate(4, production["195d2e83"], { deadline: start + 500 })!.verdict).toBe("unknown");
+    expect(Date.now() - start).toBeLessThan(1_500);
   }, 20_000);
 });
 

@@ -95,35 +95,38 @@ At least one thick border exists AND all rules above are satisfied for every roo
 
 `player/solver/src/plugins/double-choco` proves uniqueness at create/edit (the auto-solve
 gate) and stores the solution (the borders, as the answer's `{grids: {h, v}}`) for the
-on-track check. It searches over rooms, not cells or edges:
+on-track check. It works on rooms, not cells or edges, by building complete room lists,
+smallest rooms first (`lists.ts`):
 
-- **Rooms.** A cell's candidate rooms are a connected half of its colour plus a congruent
-  half (any of the 8 rotations / reflections) of the other colour touching it, every clue
-  in either half equal to the half size. The halves grow in lockstep: for each symmetry
-  and each possible image of the cell, a cell joins one half only together with its image
-  in the other, so a shape with no mate is cut early (`model.ts`, `roomsOf`).
-- **Lists.** Every clue cell keeps its list of rooms, enumerated once (capped at a
-  million steps, so a big clue in a big one-colour area waits until the board around it
-  fills in) and inherited by each child minus the rooms that overlap the placed one,
-  through a cell-to-room index. A list with one room places it, an empty one is a
-  contradiction. The first free cell in reading order gets a list too (of rooms after it),
-  so unclued areas are covered.
-- **Areas.** Every connected area of free cells must hold as many white as grey cells and
-  at least N of each for a clue N in it; a room that would leave an unbalanced area next to
-  it never enters a list.
-- **Search** (`search.ts`): failed-room probing at every node (each clue cell with at most
-  50 rooms tries each room and drops the ones that propagate to a contradiction), then
-  each connected free area is solved on its own and the counts multiplied; inside one
-  area, branch on the cell with the shortest list.
+- **Rooms.** A room is a connected half of one colour plus a congruent half (any of the 8
+  rotations / reflections) of the other colour touching it, every clue in either half equal
+  to the half size. The halves grow in lockstep: for each symmetry and shift, a cell joins
+  one half only together with its image in the other, so a shape with no mate is cut early.
+- **Rooms with a clue** come first, by clue size, the most confined clue cell first. Their
+  size is known, so each clue cell gets the complete list of its rooms.
+- **Rooms without a clue** follow by size 1, 2, 3, ... Before each size, a cell that no
+  room of that size or more can still reach is closed: its list is complete too. Listing
+  them all at once is what never ends on a giant board; in this order the board is mostly
+  filled in by the time the big sizes come up. When only one more unlisted room fits, it
+  must hold every cell that has no room yet, so the sizes below that are skipped.
+- **Deductions on complete lists**, after each step: one room left places it and none left
+  is a contradiction; a cell found in all rooms of another cell shares its list; a room (or
+  a half-grown one) that overlaps every room of a cell outside it is dropped; so is a room
+  that would leave an area with unequal white and grey, or too small for a clue in it.
+- **The rest** is an exact cover solved by the shared SAT solver (`src/sat`), with one
+  answer blocked to look for a second.
+
+`model.ts` is an older room-by-room search. It is the plugin's model and the reference the
+tests compare with; the gate doesn't use it.
 
 Verified against brute force (every partition into valid rooms) on 400 random boards of
-up to 12 cells. The 13 production boards up to 16x16 are all unique: the 10x10s in under
-0.1 s, the 16x16s in under 0.2 s except `39e618ef` (several 15 and 17 clues, about 1.4 s:
-its clue cells hold up to 19,000 rooms each). The 50x64 magazine board (`195d2e83`) is
-not settled: deduction and probing fill about two thirds of it and every small area
-left solves at once, but one area of about 850 cells still runs past 10 minutes, so it
-stays "unknown" (it may also hold a misread clue). The deadline is checked inside room
-enumeration, probing and propagation, so the gate stops on time on such a board.
+up to 12 cells, and against the older search on about 41,000 random boards of up to 8x8
+with no difference. All production boards are unique. Laptop times: up to 16x16 under
+0.1 s; the four 44x30 "Double Choco the Giant" boards 0.7, 2.1, 1.2 and 4.5 s; the 50x64
+(`195d2e83`) 3.3 s. The Lambda is 3.5-5x slower, so the slowest of these can miss the 15 s
+create budget and settle in the 300 s background retry. A big board with
+few clues, or a large region without any (12 blank rows of a 44x30), can still end as
+"unknown".
 
 # Misc
 
