@@ -176,11 +176,28 @@ export class HeyawakeModel implements ConstraintModel<number[][]> {
     private readonly dead: boolean,
   ) {}
 
-  static fromCanon(canon: HeyawakeCanon): HeyawakeModel {
+  /** `probe: false` stops after one round of propagation (sat.ts takes it from there). */
+  static fromCanon(canon: HeyawakeCanon, { probe = true } = {}): HeyawakeModel {
     const spec = buildSpec(canon);
     const model = new HeyawakeModel(spec, new Int8Array(spec.cellCount).fill(UNDECIDED), false);
     if (spec.cellCount === 0) return model.toDead();
-    return model.propagate([], true).probe();
+    const root = model.propagate([], true);
+    return probe ? root.probe() : root;
+  }
+
+  /** The board's rooms, windows and neighbours. */
+  get layout(): Readonly<Spec> {
+    return this.spec;
+  }
+
+  /** 1 shaded, 0 white, -1 undecided. */
+  cellState(x: number): number {
+    return this.state[x];
+  }
+
+  /** A numbered room's shadings that fit the board so far; null when it isn't listed. */
+  livePatterns(room: Room): number[] | null {
+    return room.patterns && this.alivePatterns(room);
   }
 
   isDead(): boolean {

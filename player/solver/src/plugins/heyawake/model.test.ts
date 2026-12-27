@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
 import { HeyawakeModel, HeyawakeCanon, listPatterns } from "./model";
+import { classifyHeyawake } from "./sat";
 import boards from "./fixtures.json";
+import giants from "./giants.json";
 
 const model = (c: HeyawakeCanon) => HeyawakeModel.fromCanon(c);
 
@@ -160,6 +162,10 @@ describe("agrees with brute force on random small boards", () => {
       const expected = bruteForce(c);
       const got = countSolutions(model(c), 2);
       expect({ c, got }).toEqual({ c, got: expected });
+      // The gate's SAT encoding agrees too.
+      const sat = classifyHeyawake(c);
+      expect({ c, sat: sat.verdict }).toEqual({ c, sat: ["none", "unique", "multiple"][expected] });
+      if (expected === 1) expect(isValidSolution(c, sat.solution!)).toBe(true);
       verdicts[expected as 0 | 1 | 2]++;
       if (expected === 1) expect(isValidSolution(c, solve(model(c))!)).toBe(true);
     }
@@ -178,6 +184,32 @@ describe("sample boards (docs/heyawake and three 45x31 giants)", () => {
       expect(isValidSolution(b, solve(model(b))!)).toBe(true);
     }, 30_000);
   }
+});
+
+describe("the gate's SAT encoding (sat.ts)", () => {
+  for (const [name, b] of Object.entries({ ...boards, ...giants } as unknown as Record<string, HeyawakeCanon>)) {
+    it(`proves the ${name} board unique`, () => {
+      const r = classifyHeyawake(b, { deadline: Date.now() + 20_000 });
+      expect(r.verdict).toBe("unique");
+      expect(isValidSolution(b, r.solution!)).toBe(true);
+    }, 30_000);
+  }
+
+  it("finds the second answer once the 64x50 loses its numbers in one corner", () => {
+    const b = structuredClone(giants["64x50"]) as HeyawakeCanon;
+    for (const room of b.rooms) if (room.r < 12 && room.c < 12) room.clue = null;
+    expect(classifyHeyawake(b, { deadline: Date.now() + 20_000 }).verdict).toBe("multiple");
+  }, 30_000);
+
+  it("counts in a room with too many shadings to list", () => {
+    const room = (clue: number): HeyawakeCanon => ({ width: 6, height: 5, rooms: [{ r: 0, c: 0, w: 6, h: 5, clue }] });
+    expect(classifyHeyawake(room(8)).verdict).toBe("multiple");
+    expect(classifyHeyawake(room(16)).verdict).toBe("none");
+  });
+
+  it("is unknown past the deadline", () => {
+    expect(gate(21, giants["64x50"], { deadline: Date.now() - 1 })).toEqual({ verdict: "unknown", solution: null });
+  });
 });
 
 describe("gate()", () => {

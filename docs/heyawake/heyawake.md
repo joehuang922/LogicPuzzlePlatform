@@ -155,7 +155,21 @@ the player assigns it any state (black = 1 or white-marked = 2). Unset cells
 ## Solver
 
 `player/solver/src/plugins/heyawake` proves uniqueness at create/edit (the auto-solve
-gate) and stores the solution for the on-track check. One shaded/white variable per cell:
+gate) and stores the solution for the on-track check.
+
+The gate (`sat.ts`) runs one round of the native model's propagation (below), then the
+shared SAT solver: a variable per open cell, a variable per remaining shading of each
+numbered room (a counter when there are over 200), and a clause per three-room window.
+White connectivity is cut lazily: when the white cells of a SAT answer fall apart, each
+closed chain of shaded cells between two parts gets the clause "one of these is white",
+which holds on any board since both sides of a chain are always white. Then the answer is
+blocked and a second one sought. It matches brute force on 400 random boards (in the
+tests) and the native search on about 140,000 of up to 14x14. The 64x50 "Super Giant"
+(`giants.json`) proves unique in about 0.6s on a laptop, where the native search was still
+open after 40s; the 45x31s take 0.1-0.3s.
+
+The native model (`model.ts`) is the reference the tests compare with. One shaded/white
+variable per cell:
 a shaded cell whitens its neighbours, an undecided cell that alone links white cells is
 white, and the three-room rule becomes windows (a room's stretch of a row or column plus
 the cell either side) that each need a shaded cell.
