@@ -231,6 +231,13 @@ object SinkaminoEngine : ShadeMarkEngine {
         }
     }
 
+    /** Every placed square and mark agrees with the stored solution's `states`. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val grid = parse(puzzle)
+        val states = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), grid.rows, grid.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(states, "", SQUARE, MARKED, rowFirst = false))
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val grid = parse(puzzle)
         return SinkaminoRules.isSolved(grid, squares(grid, userValues))

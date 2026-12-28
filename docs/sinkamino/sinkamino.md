@@ -105,6 +105,16 @@ Like the shade/mark puzzles (Nurikabe), with a square instead of a black fill:
 - **Accuracy bar:** grid size, black cells and given squares must be right. Trails should be right on the samples, but admin authoring (arrow mode) is the fallback.
 - Validates the canon shape: rectangular `cells` with values 0–2, every trail in bounds with adjacent steps and no black cells.
 
+## Solver
+
+`player/solver/src/plugins/sinkamino` proves uniqueness at create/edit (the auto-solve gate)
+and stores the squares for the on-track check. An island can be any size, so it doesn't list
+shapes but uses the SAT solver (`src/sat/`). Each island is named after the one trail cell it
+sits on; for two islands in a row along an arrow, the later is the earlier moved by some
+offset plus one new cell. Islands that come out in pieces are cut off lazily. As of
+2026-12-28 every production board (17, 10x10 and 12x10) settles in under 1 s: 10 are unique,
+and 7 have no answer or several as stored, most likely from misread squares or arrows.
+
 # Misc
 
 ## Coordinate convention

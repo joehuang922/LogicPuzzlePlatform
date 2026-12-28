@@ -197,6 +197,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `sinkamino squares and marks against the stored grid`() {
+        val canon = """{"cells":[[2,0,0],[1,0,2]],"arrows":[[[0,0],[0,1],[0,2]]]}"""
+        val p = puzzle(31, canon, """{"states":[[0,0,1],[0,0,0]]}""")
+        assertEquals(true, SinkaminoEngine.matchesSolution(p, mapOf("2,0" to 1, "1,0" to 2)))
+        assertEquals(false, SinkaminoEngine.matchesSolution(p, mapOf("1,1" to 1)))
+        assertEquals(false, SinkaminoEngine.matchesSolution(p, mapOf("2,0" to 2)))
+        assertNull(SinkaminoEngine.matchesSolution(puzzle(31, canon, """{"states":[[0,0,1]]}"""), emptyMap()))
+    }
+
+    @Test
     fun `ripple effect numbers must match the stored grid`() {
         val p = puzzle(25, """{"cells":[[0,0,0]],"edges":{"h":[],"v":[[0,1]]}}""", """{"numbers":[[1,2,1]]}""")
         assertEquals(true, RippleEffectEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2)))

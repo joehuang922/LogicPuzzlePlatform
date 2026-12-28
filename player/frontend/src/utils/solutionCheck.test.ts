@@ -310,6 +310,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(20, { ...canon, width: 4 }, solution), {})).toBeNull();
   });
 
+  it("sinkamino: placed squares and marks against the stored grid", () => {
+    const canon = { cells: [[2, 0, 0], [1, 0, 2]], arrows: [[[0, 0], [0, 1], [0, 2]]] };
+    const p = puzzle(31, canon, { states: [[0, 0, 1], [0, 0, 0]] });
+    expect(matchesSolution(p, { "2,0": 1, "1,0": 2 })).toBe(true);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "2,0": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(31, canon, { states: [[0, 0, 1]] }), {})).toBeNull();
+  });
+
   it("ripple effect: entered numbers must match the stored grid", () => {
     const p = puzzle(25, { cells: [[0, 0, 0]] }, { numbers: [[1, 2, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);

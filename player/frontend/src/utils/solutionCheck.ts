@@ -407,6 +407,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     if (!height || !width) return null;
     return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
   },
+  // Sinkamino: { states: rows x cols of 0/1 }; "col,row" -> 1 a placed square, 2 marked none.
+  31: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const sol = grid(s.states, cells.length, cells[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // Tentai Show: { edges: { h: (rows-1) x cols, v: rows x (cols-1) } } region walls;
   // "h:row,col" / "v:row,col" -> 1 a wall. Double Choco's grids and keys.
   20: (canon, s) => {
