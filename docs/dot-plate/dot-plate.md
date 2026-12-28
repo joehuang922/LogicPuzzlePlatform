@@ -158,6 +158,17 @@ rectangle, so it scores 0.
   web editor's (format problems plus the "No dots" warning); problem points are ringed.
 - No thumbnail: not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/dot-plate` proves uniqueness at create/edit (the auto-solve
+gate) and stores the lines for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per line. Every point inside the board has two lines or more (no 2x2 square),
+  and no strip one cell wide is a block (no rectangle).
+- That a line parts two blocks is enforced lazily: a clause is added when an answer has one
+  that ends inside a block.
+- As of 2026-12-28 no board is in production; the 3 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention

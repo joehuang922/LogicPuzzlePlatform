@@ -482,6 +482,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
   });
 
+  it("dot plate: lines and crosses against the stored answer", () => {
+    const p = puzzle(59, { dots: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], grids: { h: [[0, 0]], v: [[0], [0]] } }, { grids: { h: [[1, 0]], v: [[1], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 2, "v:0,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "v:1,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,0": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

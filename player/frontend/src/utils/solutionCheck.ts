@@ -680,6 +680,14 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, board.length, board[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Dot Plate: { grids: { h, v } }; "h:row,col" / "v:row,col" -> 1 a line, 2 a cross.
+  59: (canon, s) => {
+    const dots = canon.dots as unknown[][] | undefined;
+    if (!Array.isArray(dots) || !Array.isArray(dots[0])) return null;
+    const [rows, cols] = [dots.length - 1, dots[0].length - 1];
+    const sol = s.grids as Json | undefined;
+    return layered({ "h:": grid(sol?.h, rows - 1, cols), "v:": grid(sol?.v, rows, cols - 1) });
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

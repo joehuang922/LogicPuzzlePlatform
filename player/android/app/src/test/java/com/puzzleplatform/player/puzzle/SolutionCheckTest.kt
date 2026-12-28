@@ -397,6 +397,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `dot plate lines and crosses against the stored answer`() {
+        val canon = """{"dots":[[0,0,0],[0,0,0],[0,0,0]],"grids":{"h":[[0,0]],"v":[[0],[0]]}}"""
+        val p = puzzle(59, canon, """{"grids":{"h":[[1,0]],"v":[[1],[0]]}}""")
+        assertEquals(true, DotPlateEngine.matchesSolution(p, mapOf("h:0,0" to 1, "h:0,1" to 2, "v:0,0" to 1)))
+        assertEquals(false, DotPlateEngine.matchesSolution(p, mapOf("v:1,0" to 1)))
+        assertEquals(false, DotPlateEngine.matchesSolution(p, mapOf("h:0,0" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")
