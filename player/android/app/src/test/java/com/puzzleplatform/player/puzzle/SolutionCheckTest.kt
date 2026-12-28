@@ -370,6 +370,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `three-way road shaded cells and dots against the stored grid`() {
+        val canon = """{"width":3,"height":2,"triangles":[],"circles":[]}"""
+        val p = puzzle(56, canon, """{"states":[[1,1,0],[1,1,0]]}""")
+        assertEquals(true, ThreeWayRoadEngine.matchesSolution(p, mapOf("0,0" to 1, "2,0" to 2, "1,1" to 1)))
+        assertEquals(false, ThreeWayRoadEngine.matchesSolution(p, mapOf("2,1" to 1)))
+        assertEquals(false, ThreeWayRoadEngine.matchesSolution(p, mapOf("0,1" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

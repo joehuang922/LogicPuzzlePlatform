@@ -242,6 +242,16 @@ Listed in `AuthoringType` as incubating, with `jp_label` サンサロード.
 
 None (not a picture puzzle).
 
+## Solver
+
+`player/solver/src/plugins/three-way-road` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per cell; the ways on from each white cell are counted.
+- That the road hangs together is enforced lazily: a clause is added when an answer falls
+  apart.
+- As of 2026-12-28 no board is in production; the 5 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention

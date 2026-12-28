@@ -659,6 +659,8 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       })
     );
   },
+  // Three-way Road: Tetro Chain K's answer and keys.
+  56: (canon, s) => CHECKS[50](canon, s),
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
