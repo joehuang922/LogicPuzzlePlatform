@@ -299,6 +299,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `balloon box strings and walls against the stored answer`() {
+        val canon = """{"cells":[[1,-1,-1,1]]}"""
+        val p = puzzle(70, canon, """{"lines":{"h":[[1,0,1]],"v":[]},"walls":{"h":[],"v":[[0,1,0]]}}""")
+        assertEquals(true, BalloonBoxEngine.matchesSolution(p, mapOf("h:0,0" to 1, "wv:0,1" to 1)))
+        assertEquals(false, BalloonBoxEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+        assertEquals(false, BalloonBoxEngine.matchesSolution(p, mapOf("wv:0,0" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

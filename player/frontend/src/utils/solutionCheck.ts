@@ -123,6 +123,22 @@ function segmentsAndMarks(canon: Json, s: Json): Expect | null {
   return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
 }
 
+/** Marks on several grids: "<prefix>row,col" -> 1 must be 1 in that prefix's grid, 2 must be 0. */
+function layered(layers: Record<string, number[][] | null>): Expect | null {
+  const checks: Expect[] = [];
+  for (const [prefix, sol] of Object.entries(layers)) {
+    if (!sol) return null;
+    checks.push(onOff(sol, prefix, 1, 2, true));
+  }
+  return (key, value) => {
+    for (const check of checks) {
+      const verdict = check(key, value);
+      if (verdict !== null) return verdict;
+    }
+    return null;
+  };
+}
+
 const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   // Sudoku: { hints: N x N }, N = room_width * room_height (default 3x3).
   1: (canon, s) => {
@@ -565,6 +581,21 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   50: (canon, s) => {
     const sol = grid(s.states, Number(canon.height), Number(canon.width));
     return sol && onOff(sol, "", 1, 2, false);
+  },
+  // Balloon Box: { lines: { h, v }, walls: { h, v } }; "h:row,col" / "v:row,col" -> 1 a string's
+  // segment, "wh:row,col" / "wv:row,col" -> 1 a wall between balloons.
+  70: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const lines = s.lines as Json | undefined;
+    const walls = s.walls as Json | undefined;
+    return layered({
+      "h:": grid(lines?.h, rows, cols - 1),
+      "v:": grid(lines?.v, rows - 1, cols),
+      "wh:": grid(walls?.h, rows - 1, cols),
+      "wv:": grid(walls?.v, rows, cols - 1),
+    });
   },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {

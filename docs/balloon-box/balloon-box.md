@@ -264,6 +264,15 @@ Mode chips above the board:
 
 Not a picture puzzle: no live preview and no solved thumbnail.
 
+## Solver
+
+`player/solver/src/plugins/balloon-box` proves uniqueness at create/edit (the auto-solve
+gate) and stores the strings and walls for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per rectangle of grey cells as large as some number, and one per direction
+  along every segment. A string carries its number to the balloon it ends in.
+- Rings of plain cells are cut out lazily: a clause is added when an answer has one.
+- As of 2026-12-28 the 4 production boards are all unique and settle in under 0.1 s.
+
 # Misc
 
 ## Coordinate convention

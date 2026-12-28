@@ -406,6 +406,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
   });
 
+  it("balloon box: strings and walls against the stored answer", () => {
+    const p = puzzle(70, { cells: [[1, -1, -1, 1]] }, { lines: { h: [[1, 0, 1]], v: [] }, walls: { h: [], v: [[0, 1, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "wv:0,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "wv:0,0": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

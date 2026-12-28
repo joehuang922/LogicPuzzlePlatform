@@ -145,3 +145,25 @@ export function joined(cnf: Cnf, within: number[], near: number[][]): boolean {
   });
   return false;
 }
+
+/**
+ * The same for a loop: "the lines hang together", where line s joins the nodes `ends[s]` and
+ * `used[x]` says a line touches node x. At least one line must be drawn.
+ */
+export function oneLoop(cnf: Cnf, ends: [number, number][], line: number[], used: number[]): boolean {
+  const near: number[][] = used.map(() => []);
+  ends.forEach(([a, b], s) => {
+    if (!cnf.on(line[s])) return;
+    near[a].push(b);
+    near[b].push(a);
+  });
+  const loops = groupsOf(near.flatMap((to, x) => (to.length > 0 ? [x] : [])), (x) => near[x]);
+  if (loops.length < 2) return true;
+  loops.forEach((loop, i) => {
+    const inside = new Set(loop);
+    const leaving = line.filter((_, s) => inside.has(ends[s][0]) !== inside.has(ends[s][1]));
+    const other = used[loops[(i + 1) % loops.length][0]];
+    for (const x of loop) cnf.clause(used[x] ^ 1, other ^ 1, ...leaving);
+  });
+  return false;
+}
