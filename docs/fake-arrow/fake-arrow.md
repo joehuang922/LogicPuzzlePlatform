@@ -228,6 +228,16 @@ mode. Problem rooms / walls are outlined red.
   problems.
 - No thumbnail: not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/fake-arrow` proves uniqueness at create/edit (the auto-solve
+gate) and stores the loop and the painted arrows for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per segment and per way along it, and one per arrow. An arrow is true exactly
+  when the loop comes in from behind it and goes on ahead.
+- That there is one loop is enforced lazily: a clause is added when an answer has several.
+- As of 2026-12-28 no board is in production; the 5 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention

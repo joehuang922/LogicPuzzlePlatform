@@ -703,6 +703,20 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       })
     );
   },
+  // Fake Arrow: { edges: { h, v }, fakes: rows x cols }; segments as above, "m:row,col" -> 1 a
+  // painted arrow or a plain cell off the loop, 2 a true arrow or a plain cell on it.
+  61: (canon, s) => {
+    const drawn = segments(canon, s);
+    const cells = canon.cells as number[][];
+    const fakes = drawn && grid(s.fakes, cells.length, cells[0].length);
+    if (!fakes) return null;
+    const { h, v } = s.edges as { h: number[][]; v: number[][] };
+    const off = cells.map((row, r) =>
+      row.map((arrow, c) => (arrow ? fakes[r][c] : h[r][c - 1] || h[r][c] || v[r - 1]?.[c] || v[r]?.[c] ? 0 : 1)),
+    );
+    const marks = onOff(off, "m:", 1, 2, true);
+    return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

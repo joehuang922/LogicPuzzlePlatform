@@ -497,6 +497,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
   });
 
+  it("fake arrow: segments and marks against the stored answer", () => {
+    const p = puzzle(61, { cells: [[0, 2, 0, 0], [0, 3, 0, 1]], grids: { h: [[0, 0, 0, 0]], v: [[0, 0, 0], [0, 0, 0]] } }, { edges: { h: [[1, 1, 0], [1, 1, 0]], v: [[1, 0, 1, 0]] }, fakes: [[0, 0, 0, 0], [0, 1, 0, 0]] });
+    expect(matchesSolution(p, { "h:0,0": 1, "m:0,1": 2, "m:1,1": 1, "m:0,0": 2, "m:0,3": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,2": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:1,1": 2 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,3": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

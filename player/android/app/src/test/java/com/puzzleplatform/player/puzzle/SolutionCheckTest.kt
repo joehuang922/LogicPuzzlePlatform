@@ -416,6 +416,18 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `fake arrow segments and marks against the stored answer`() {
+        val canon = """{"cells":[[0,2,0,0],[0,3,0,1]],"grids":{"h":[[0,0,0,0]],"v":[[0,0,0],[0,0,0]]}}"""
+        val p = puzzle(61, canon, """{"edges":{"h":[[1,1,0],[1,1,0]],"v":[[1,0,1,0]]},"fakes":[[0,0,0,0],[0,1,0,0]]}""")
+        assertEquals(true, FakeArrowEngine.matchesSolution(p, mapOf("h:0,0" to 1, "m:0,1" to 2, "m:1,1" to 1, "m:0,0" to 2, "m:0,3" to 1)))
+        assertEquals(false, FakeArrowEngine.matchesSolution(p, mapOf("h:0,2" to 1)))
+        assertEquals(false, FakeArrowEngine.matchesSolution(p, mapOf("m:0,1" to 1)))
+        assertEquals(false, FakeArrowEngine.matchesSolution(p, mapOf("m:1,1" to 2)))
+        assertEquals(false, FakeArrowEngine.matchesSolution(p, mapOf("m:0,0" to 1)))
+        assertEquals(false, FakeArrowEngine.matchesSolution(p, mapOf("m:0,3" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

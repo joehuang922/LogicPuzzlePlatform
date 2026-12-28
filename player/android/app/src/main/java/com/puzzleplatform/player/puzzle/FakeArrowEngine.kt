@@ -220,6 +220,22 @@ object FakeArrowEngine : ShadeMarkEngine {
         return out
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val fakes = SolutionCheck.grid(puzzle.solutionRepr?.get("fakes"), board.rows, board.cols) ?: return null
+        // On an arrow a mark says whether it is painted; elsewhere, as in Country Road, × or • for the loop.
+        val loop = userValues.mapValues { (key, value) ->
+            val (r, c) = SolutionCheck.pair(key, "m:") ?: return@mapValues value
+            if (board.cells.getOrNull(r)?.getOrNull(c) == 0) value else 0
+        }
+        val onLoop = CountryRoadEngine.matchesLoop(puzzle, board.rows, board.cols, loop) ?: return null
+        return onLoop && SolutionCheck.matches(userValues) { key, value ->
+            val (r, c) = SolutionCheck.pair(key, "m:") ?: return@matches null
+            if ((board.cells.getOrNull(r)?.getOrNull(c) ?: 0) == 0 || (value != SHADED && value != DOT)) return@matches null
+            fakes[r][c] == (if (value == SHADED) 1 else 0)
+        } == true
+    }
+
     /** Cells touched by a segment, painted or marked, over all cells (web: fakeArrowProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
