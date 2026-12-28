@@ -265,6 +265,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `minus room numbers must match the stored grid`() {
+        val canon = """{"rows":2,"cols":2,"max":3,"cells":[[0,0],[1,0]],"edges":{"h":[[1,0]],"v":[[0],[1]]},"circles":[]}"""
+        val p = puzzle(39, canon, """{"numbers":[[3,3],[1,3]]}""")
+        assertEquals(true, MinusRoomEngine.matchesSolution(p, mapOf("0,0" to 3, "1,1" to 3)))
+        assertEquals(false, MinusRoomEngine.matchesSolution(p, mapOf("0,0" to 3, "1,0" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

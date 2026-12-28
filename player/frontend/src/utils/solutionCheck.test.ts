@@ -385,6 +385,12 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(25, { cells: [[0, 0]] }, { numbers: [[1, 2, 1]] }), {})).toBeNull();
   });
 
+  it("minus room: entered numbers must match the stored grid", () => {
+    const p = puzzle(39, { rows: 2, cols: 2, max: 3, cells: [[0, 0], [1, 0]] }, { numbers: [[3, 3], [1, 3]] });
+    expect(matchesSolution(p, { "0,0": 3, "1,1": 3 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 3, "1,0": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);
