@@ -326,6 +326,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `whimsical knight segments against the stored answer`() {
+        val canon = """{"rows":3,"cols":3,"gray":[[0,0],[0,0]],"circles":[],"squares":[]}"""
+        val p = puzzle(37, canon, """{"segments":[[[0,0],[0,1]],[[0,0],[1,0]],[[0,1],[1,0]]]}""")
+        assertEquals(true, WhimsicalKnightEngine.matchesSolution(p, mapOf("s:0,0,0,1" to 1, "s:0,0,1,0" to 1)))
+        assertEquals(false, WhimsicalKnightEngine.matchesSolution(p, mapOf("s:0,0,1,2" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

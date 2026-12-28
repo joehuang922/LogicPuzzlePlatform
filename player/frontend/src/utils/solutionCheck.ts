@@ -618,6 +618,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       return want === null || want === undefined || value < 1 ? null : value <= want;
     };
   },
+  // Whimsical Knight: { segments: [[r1, c1], [r2, c2]][] }, smaller dot first;
+  // "s:r1,c1,r2,c2" -> 1 a segment.
+  37: (_canon, s) => {
+    if (!Array.isArray(s.segments)) return null;
+    const drawn = new Set(s.segments.map((ends) => `s:${ends}`));
+    return (key, value) => (key.startsWith("s:") && value === 1 ? drawn.has(key) : null);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

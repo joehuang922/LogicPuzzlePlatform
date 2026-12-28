@@ -138,6 +138,15 @@ Every dot has 0 or 2 segments; the segments form one connected loop; no two segm
 - `WhimsicalKnightEngine` ports extraction, progress and the completion check (same `s:` keys). `WhimsicalKnightBoard` draws one dot per `ZoomableBoard` cell centre and takes drag-to-draw (dot to dot, orthogonal or knight) through `ZoomableBoard`'s fractional drag callbacks (`onDrawStartPrecise` / `onDrawToPrecise`), tap-to-erase, and live validation. Not a picture puzzle, so no preview or solved thumbnail.
 - Admin review (`WhimsicalKnightAuthoring`, `WhimsicalKnightEditor`): a tap snaps to the nearest lattice point — between four dots toggles a gray square, a dot cycles circle → square → none, between two dots toggles a circle; rows and columns of dots are added or removed at the edge.
 
+## Solver
+
+`player/solver/src/plugins/whimsical-knight` proves uniqueness at create/edit (the auto-solve
+gate) and stores the loop for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per segment; segments that cross exclude each other, and every dot has two or
+  none.
+- That there is one loop is enforced lazily: a clause is added when an answer has several.
+- As of 2026-12-28 the 3 production boards are all unique and settle in about 20 ms.
+
 # Misc
 
 ## Coordinate convention

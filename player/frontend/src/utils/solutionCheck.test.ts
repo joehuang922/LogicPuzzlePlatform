@@ -427,6 +427,12 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "v:0,2": 1 })).toBe(false);
   });
 
+  it("whimsical knight: segments against the stored answer", () => {
+    const p = puzzle(37, { rows: 3, cols: 3, gray: [[0, 0], [0, 0]], circles: [], squares: [] }, { segments: [[[0, 0], [0, 1]], [[0, 0], [1, 0]], [[0, 1], [1, 0]]] });
+    expect(matchesSolution(p, { "s:0,0,0,1": 1, "s:0,0,1,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "s:0,0,1,2": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

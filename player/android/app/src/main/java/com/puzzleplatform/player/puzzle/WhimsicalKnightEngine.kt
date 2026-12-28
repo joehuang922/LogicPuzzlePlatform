@@ -181,6 +181,15 @@ object WhimsicalKnightEngine : PuzzleEngine {
         return JsonObject(mapOf("segments" to JsonArray(segs.map { JsonArray(listOf(dot(it.a), dot(it.b))) })))
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val segments = puzzle.solutionRepr?.get("segments") as? JsonArray ?: return null
+        val drawn = segments.map { ends ->
+            val (a, b) = SolutionCheck.grid(ends, 2, 2) ?: return null
+            key(segment(Dot(a[0], a[1]), Dot(b[0], b[1])))
+        }.toSet()
+        return SolutionCheck.matches(userValues) { key, value -> if (key.startsWith("s:") && value == 1) key in drawn else null }
+    }
+
     /** Satisfied clues / all clues * 100. Mirrors frontend/src/progress/whimsicalKnight.ts. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
