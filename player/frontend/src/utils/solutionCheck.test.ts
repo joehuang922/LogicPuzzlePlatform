@@ -489,6 +489,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "h:0,0": 2 })).toBe(false);
   });
 
+  it("staring arrows 2: arrows and dots against the stored answer", () => {
+    const p = puzzle(60, { cells: [[-1, -1, -1], [-1, -1, -1]] }, { arrows: [[2, 0, 4], [0, 0, 0]] });
+    expect(matchesSolution(p, { "0,0": 2, "0,1": 5, "0,2": 4 })).toBe(true);
+    expect(matchesSolution(p, { "0,2": 2 })).toBe(false);
+    expect(matchesSolution(p, { "0,0": 5 })).toBe(false);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

@@ -207,6 +207,16 @@ object StaringArrows2Engine : PuzzleEngine {
         return (covered.size * 100.0 / white).roundToInt().toDouble()
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val arrows = SolutionCheck.grid(puzzle.solutionRepr?.get("arrows"), board.rows, board.cols) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            val (r, c) = SolutionCheck.pair(key) ?: return@matches null
+            val want = arrows.getOrNull(r)?.getOrNull(c) ?: return@matches null
+            if (value == EMPTY) null else want == (if (value == DOT) 0 else value)
+        }
+    }
+
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
         return progress(board, grid(board, userValues))

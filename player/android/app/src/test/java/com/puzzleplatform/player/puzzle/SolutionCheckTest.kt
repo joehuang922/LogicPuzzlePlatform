@@ -406,6 +406,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `staring arrows 2 arrows and dots against the stored answer`() {
+        val canon = """{"cells":[[-1,-1,-1],[-1,-1,-1]]}"""
+        val p = puzzle(60, canon, """{"arrows":[[2,0,4],[0,0,0]]}""")
+        assertEquals(true, StaringArrows2Engine.matchesSolution(p, mapOf("0,0" to 2, "0,1" to 5, "0,2" to 4)))
+        assertEquals(false, StaringArrows2Engine.matchesSolution(p, mapOf("0,2" to 2)))
+        assertEquals(false, StaringArrows2Engine.matchesSolution(p, mapOf("0,0" to 5)))
+        assertEquals(false, StaringArrows2Engine.matchesSolution(p, mapOf("1,1" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

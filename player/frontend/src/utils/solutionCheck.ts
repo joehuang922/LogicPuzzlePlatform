@@ -688,6 +688,21 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = s.grids as Json | undefined;
     return layered({ "h:": grid(sol?.h, rows - 1, cols), "v:": grid(sol?.v, rows, cols - 1) });
   },
+  // Staring Arrows 2: { arrows: rows x cols, 1-4 or 0 }; "row,col" -> 1-4 an arrow, 5 a dot.
+  60: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const sol = grid(s.arrows, rows, cols);
+    return (
+      sol &&
+      ((key, value) => {
+        const rc = pair(key);
+        const want = rc ? sol[rc[0]]?.[rc[1]] : undefined;
+        return want === undefined || value < 1 || value > 5 ? null : want === value % 5;
+      })
+    );
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

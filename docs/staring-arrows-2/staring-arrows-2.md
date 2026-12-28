@@ -159,6 +159,16 @@ covers 10 of 13 white cells), and completion shows as solved anyway.
   list matches the web editor's; problem cells are framed red.
 - No thumbnail: not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/staring-arrows-2` proves uniqueness at create/edit (the auto-solve
+gate) and stores the arrows for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per pair of cells that could hold two facing arrows, and one per cell.
+- That the free white cells hang together is enforced lazily: a clause is added when an
+  answer falls apart.
+- As of 2026-12-28 no board is in production; the 3 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention
