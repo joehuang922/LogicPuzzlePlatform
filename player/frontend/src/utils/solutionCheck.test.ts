@@ -453,6 +453,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "v:0,0": 1 })).toBe(false);
   });
 
+  it("heyamaru: circles and dots against the stored answer", () => {
+    const p = puzzle(55, { width: 3, height: 1, rooms: [{ r: 0, c: 0, w: 3, h: 1, clue: 3 }] }, { states: [[2, 0, 1]] });
+    expect(matchesSolution(p, { "0,0": 2, "1,0": 3, "2,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "2,0": 3 })).toBe(false);
+    expect(matchesSolution(p, { "1,0": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

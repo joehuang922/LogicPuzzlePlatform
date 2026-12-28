@@ -646,6 +646,19 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = s.grids as Json | undefined;
     return layered({ "h:": grid(sol?.h, rows - 1, cols), "v:": grid(sol?.v, rows, cols - 1) });
   },
+  // Heyamaru: { states: height x width, 1 a circle, 2 a double one }; "col,row" -> 1 or 2 a
+  // circle, 3 a dot.
+  55: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return (
+      sol &&
+      ((key, value) => {
+        const cr = pair(key);
+        const want = cr ? sol[cr[1]]?.[cr[0]] : undefined;
+        return want === undefined || value < 1 || value > 3 ? null : want === value % 3;
+      })
+    );
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

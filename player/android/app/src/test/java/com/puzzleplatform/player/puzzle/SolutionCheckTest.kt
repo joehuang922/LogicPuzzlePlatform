@@ -360,6 +360,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `heyamaru circles and dots against the stored answer`() {
+        val canon = """{"width":3,"height":1,"rooms":[{"r":0,"c":0,"w":3,"h":1,"clue":3}]}"""
+        val p = puzzle(55, canon, """{"states":[[2,0,1]]}""")
+        assertEquals(true, HeyamaruEngine.matchesSolution(p, mapOf("0,0" to 2, "1,0" to 3, "2,0" to 1)))
+        assertEquals(false, HeyamaruEngine.matchesSolution(p, mapOf("0,0" to 1)))
+        assertEquals(false, HeyamaruEngine.matchesSolution(p, mapOf("2,0" to 3)))
+        assertEquals(false, HeyamaruEngine.matchesSolution(p, mapOf("1,0" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

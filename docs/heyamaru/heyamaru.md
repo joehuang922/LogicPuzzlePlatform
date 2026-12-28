@@ -143,6 +143,15 @@ This is the Heyawake editor.
   - the problems list (format problems as on the web, plus the "No clues" warning).
 - No thumbnail: this isn't a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/heyamaru` proves uniqueness at create/edit (the auto-solve
+gate) and stores the circles for the on-track check. It uses the SAT solver (`src/sat/`).
+- Two variables per cell: a circle, and that it is a double one.
+- That the plain cells hang together is enforced lazily: a clause is added when an answer
+  falls apart.
+- As of 2026-12-28 the 2 production boards are both unique and settle in about 10 ms.
+
 # Misc
 
 ## Coordinate convention
