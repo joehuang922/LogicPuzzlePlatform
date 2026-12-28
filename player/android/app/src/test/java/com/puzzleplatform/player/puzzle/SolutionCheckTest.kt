@@ -308,6 +308,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `mannequin gate 2 shaded cells and dots against the stored grid`() {
+        val canon = """{"rows":2,"cols":3,"lines":[]}"""
+        val p = puzzle(43, canon, """{"shaded":[[1,1,0],[1,1,0]]}""")
+        assertEquals(true, MannequinGate2Engine.matchesSolution(p, mapOf("c:0,0" to 1, "c:2,0" to 2, "c:1,1" to 1)))
+        assertEquals(false, MannequinGate2Engine.matchesSolution(p, mapOf("c:2,1" to 1)))
+        assertEquals(false, MannequinGate2Engine.matchesSolution(p, mapOf("c:0,1" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

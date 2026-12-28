@@ -200,6 +200,12 @@ object MannequinGate2Engine : ShadeMarkEngine {
         }
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val shaded = SolutionCheck.grid(puzzle.solutionRepr?.get("shaded"), board.rows, board.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(shaded, "c:", ShadeCycle.SHADED, ShadeCycle.MARKED, rowFirst = false))
+    }
+
     /** Lines holding exactly two shaded cells / all lines * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

@@ -178,6 +178,16 @@ User values: key `"c:col,row"`, value `1` shaded or `2` marked. Empty cells are 
 - **Not a picture puzzle:** no thumbnail and no preview.
 - **Release:** the port ships with the next `/cut-release`.
 
+## Solver
+
+`player/solver/src/plugins/mannequin-gate-2` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per line and gate size; lines that cross share no size.
+- That the unshaded cells hang together is enforced lazily: a clause is added when an
+  answer falls apart.
+- As of 2026-12-28 3 of the 4 production boards are unique and settle in a few ms; the fourth has
+  no answer (its lines were entered with one that isn't printed). CP-SAT agrees on all four.
+
 # Misc
 
 ## Coordinate convention

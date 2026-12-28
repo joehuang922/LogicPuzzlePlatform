@@ -413,6 +413,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "wv:0,0": 1 })).toBe(false);
   });
 
+  it("mannequin gate 2: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(43, { rows: 2, cols: 3, lines: [] }, { shaded: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "c:0,0": 1, "c:2,0": 2, "c:1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "c:2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "c:0,1": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

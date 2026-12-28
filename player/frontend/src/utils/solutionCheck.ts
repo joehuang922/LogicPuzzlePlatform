@@ -597,6 +597,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       "wv:": grid(walls?.v, rows, cols - 1),
     });
   },
+  // Mannequin Gate 2: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
+  43: (canon, s) => {
+    const sol = grid(s.shaded, Number(canon.rows), Number(canon.cols));
+    return sol && onOff(sol, "c:", 1, 2, false);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
