@@ -3,6 +3,57 @@ import { SatOptions, SatSolver, lit } from "../../sat/solver";
 import { LoopSolution, loopsOf, noneOrTwo, toEdges } from "../loop/segments";
 import { LRingCanon, isAnswer, readBoard } from "./model";
 
+/** A literal, or a constant where the border settles it. */
+type Term = number | boolean;
+const not = (q: Term): Term => (typeof q === "boolean" ? !q : q ^ 1);
+
+/** "The line runs straight from cell x in direction d for more than k segments". */
+export function armLengths(
+  rays: number[][][],
+  line: number[],
+  clause: (...parts: Term[]) => void,
+  fresh: () => number,
+): (x: number, d: number, k: number) => Term {
+  const run = rays.map((byDir) =>
+    byDir.map((ray) => {
+      const longer: number[] = [];
+      for (const s of ray) {
+        const before = longer[longer.length - 1];
+        if (before === undefined) {
+          longer.push(line[s]);
+          continue;
+        }
+        const q = fresh();
+        clause(q ^ 1, before);
+        clause(q ^ 1, line[s]);
+        clause(q, before ^ 1, line[s] ^ 1);
+        longer.push(q);
+      }
+      return longer;
+    }),
+  );
+  return (x, d, k) => run[x][d][k] ?? false;
+}
+
+/** The line turns at the arrow in cell x, and its arm that way, `a`, is one longer than the other. */
+export function longerArm(
+  byDir: number[][],
+  x: number,
+  a: number,
+  longer: (x: number, d: number, k: number) => Term,
+  clause: (...parts: Term[]) => void,
+): void {
+  clause(longer(x, a, 0));
+  clause(not(longer(x, (a + 2) % 4, 0)));
+  for (const d of [(a + 1) % 4, (a + 3) % 4]) {
+    const side = longer(x, d, 0);
+    for (let k = 0; k <= Math.max(byDir[a].length, byDir[d].length); k++) {
+      clause(not(side), not(longer(x, a, k + 1)), longer(x, d, k));
+      clause(not(side), longer(x, a, k + 1), not(longer(x, d, k)));
+    }
+  }
+}
+
 /**
  * The gate of L-Ring and Perfect L-Ring, a SAT encoding with a variable per segment, two of
  * them or none at every cell. `run[x][d][k]` says the line runs straight from x in direction
@@ -29,48 +80,19 @@ export function classifyLRing(
   const solver = new SatSolver(satOptions);
   let ok = true;
   /** Add a clause of literals and constants: true drops it, false drops the literal. */
-  const clause = (...parts: (number | boolean)[]) => {
+  const clause = (...parts: Term[]) => {
     if (!ok || parts.includes(true)) return;
     ok = solver.addClause(parts.filter((q): q is number => typeof q === "number"));
   };
-  const not = (q: number | boolean): number | boolean => (typeof q === "boolean" ? !q : q ^ 1);
   const line = segments.map(() => lit(solver.newVars(1)));
 
-  const run = rays.map((byDir) =>
-    byDir.map((ray) => {
-      const longer: number[] = [];
-      for (const s of ray) {
-        const before = longer[longer.length - 1];
-        if (before === undefined) {
-          longer.push(line[s]);
-          continue;
-        }
-        const q = lit(solver.newVars(1));
-        clause(q ^ 1, before);
-        clause(q ^ 1, line[s]);
-        clause(q, before ^ 1, line[s] ^ 1);
-        longer.push(q);
-      }
-      return longer;
-    }),
-  );
-  /** Is the arm from x in direction d longer than k? */
-  const longer = (x: number, d: number, k: number): number | boolean => run[x][d][k] ?? false;
+  const longer = armLengths(rays, line, clause, () => lit(solver.newVars(1)));
 
   rays.forEach((byDir, x) => {
     const touching = byDir.filter((ray) => ray.length > 0).map((ray) => line[ray[0]]);
     noneOrTwo(clause, touching);
-    const a = arrow[x];
-    if (a >= 0) {
-      clause(longer(x, a, 0));
-      clause(not(longer(x, (a + 2) % 4, 0)));
-      for (const d of [(a + 1) % 4, (a + 3) % 4]) {
-        const side = longer(x, d, 0);
-        for (let k = 0; k <= Math.max(byDir[a].length, byDir[d].length); k++) {
-          clause(not(side), not(longer(x, a, k + 1)), longer(x, d, k));
-          clause(not(side), longer(x, a, k + 1), not(longer(x, d, k)));
-        }
-      }
+    if (arrow[x] >= 0) {
+      longerArm(byDir, x, arrow[x], longer, clause);
     } else if (perfect) {
       for (const d of [0, 1, 2, 3]) {
         for (const e of [(d + 1) % 4, (d + 3) % 4]) {

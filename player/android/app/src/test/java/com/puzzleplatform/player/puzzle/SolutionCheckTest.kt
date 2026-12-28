@@ -428,6 +428,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `double l-ring segments against the stored answer`() {
+        val canon = """{"cells":[[0,0,0],[0,0,0]]}"""
+        val p = puzzle(68, canon, """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
+        assertEquals(true, DoubleLRingEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1)))
+        assertEquals(false, DoubleLRingEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

@@ -144,6 +144,10 @@ object DoubleLRingEngine : PuzzleEngine {
     override fun restoreUserValues(puzzle: Puzzle, answer: JsonObject): Map<String, Int> =
         LRingEngine.restoreUserValues(puzzle, answer)
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        return LRingEngine.matchesSolution(puzzle, userValues)
+    }
+
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double =
         LRingEngine.computeProgress(puzzle, userValues)
 

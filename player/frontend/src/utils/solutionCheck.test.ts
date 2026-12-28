@@ -507,6 +507,12 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "m:0,3": 2 })).toBe(false);
   });
 
+  it("double l-ring: segments against the stored answer", () => {
+    const p = puzzle(68, { cells: [[0, 0, 0], [0, 0, 0]] }, { edges: { h: [[1, 0], [1, 0]], v: [[1, 1, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

@@ -717,6 +717,8 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const marks = onOff(off, "m:", 1, 2, true);
     return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
   },
+  // Double L-Ring: L-Ring's answer and keys.
+  68: segments,
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
