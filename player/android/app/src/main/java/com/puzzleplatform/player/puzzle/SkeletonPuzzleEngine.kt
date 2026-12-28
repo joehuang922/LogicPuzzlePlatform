@@ -198,6 +198,26 @@ object SkeletonRules {
         }
     }
 
+    /**
+     * The on-track check for both skeleton types: [answer]'s placements fill every slot, each
+     * naming its [list] index under [entry]. Compared as written on the board, so either copy
+     * of a repeated entry is right.
+     */
+    internal fun expected(cells: List<List<Int>>, list: List<String>, answer: JsonObject?, entry: String): SolutionCheck.Expect? {
+        val placements = answer?.get("placements") as? JsonArray ?: return null
+        val at = placements.mapNotNull { it as? JsonObject }.associate { p ->
+            fun int(name: String) = (p[name] as? JsonPrimitive)?.intOrNull
+            Triple(int("r"), int("c"), (p["dir"] as? JsonPrimitive)?.contentOrNull) to int(entry)?.let(list::getOrNull)
+        }
+        val want = findSlots(cells).map { at[Triple(it.r, it.c, it.dir.json)] ?: return null }
+        return SolutionCheck.Expect { key, value ->
+            if (!key.startsWith("p:")) return@Expect null
+            val slot = key.drop(2).toIntOrNull()?.let(want::getOrNull) ?: return@Expect null
+            val text = list.getOrNull(value - 1) ?: return@Expect null
+            text == slot
+        }
+    }
+
     private val HINTED = Regex("^(.*?)\\s*[（(](.*)[)）]\\s*$")
 
     /** Parse the editor's word text: one word per line, optional "(hint)" (full- or half-width). */
@@ -261,6 +281,13 @@ object SkeletonPuzzleEngine : PuzzleEngine {
         val slots = SkeletonRules.findSlots(board.cells)
         val placed = SkeletonRules.placements(userValues, slots.size, board.words.size)
         return (SkeletonRules.filledCells(board, slots, placed).toDouble() / total * 100.0).coerceAtMost(100.0)
+    }
+
+    /** Every placed word is the stored solution's in that slot. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parse(puzzle)
+        val words = board.words.map { SkeletonRules.boardLetters(it.word).joinToString("") }
+        return SolutionCheck.matches(userValues, SkeletonRules.expected(board.cells, words, puzzle.solutionRepr, "word"))
     }
 
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {

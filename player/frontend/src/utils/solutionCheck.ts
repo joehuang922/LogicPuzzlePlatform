@@ -1,4 +1,5 @@
 import { PuzzleDefinition } from "../types/puzzle";
+import { boardLetters, findSlots } from "../components/skeletonPuzzleRules";
 
 /**
  * The "on track" check, the web twin of Android's PuzzleEngine.matchesSolution: true
@@ -68,6 +69,22 @@ function onOff(sol: number[][], prefix: string, on: number, off: number, rowFirs
     const want = sol[r]?.[c];
     if (want === undefined) return null;
     return want === (value === on ? 1 : 0);
+  };
+}
+
+/**
+ * Skeleton Puzzle and Number Skeleton: { placements } fill every slot; "p:<slot>" -> list
+ * index + 1. Compared as written on the board, so either copy of a repeated entry is right.
+ */
+function placed(canon: Json, solution: Json, list: string[], entry: "word" | "number"): Expect | null {
+  if (!Array.isArray(canon.cells) || !Array.isArray(solution.placements)) return null;
+  const at = new Map((solution.placements as Json[]).map((p) => [`${p.r},${p.c},${p.dir}`, list[p[entry] as number]]));
+  const want = findSlots(canon.cells as number[][]).map((s) => at.get(`${s.r},${s.c},${s.dir}`));
+  if (want.includes(undefined)) return null;
+  return (key, value) => {
+    const m = /^p:(\d+)$/.exec(key);
+    const text = list[value - 1];
+    return m && text !== undefined && want[Number(m[1])] !== undefined ? text === want[Number(m[1])] : null;
   };
 }
 
@@ -407,6 +424,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     if (!height || !width) return null;
     return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
   },
+  // Skeleton Puzzle: { placements: [{ word, r, c, dir }] }.
+  35: (canon, s) => {
+    const words = canon.words as { word: string }[] | undefined;
+    return Array.isArray(words) ? placed(canon, s, words.map((w) => boardLetters(w.word).join("")), "word") : null;
+  },
+  // Number Skeleton: { placements: [{ number, r, c, dir }] }.
+  69: (canon, s) => (Array.isArray(canon.numbers) ? placed(canon, s, canon.numbers as string[], "number") : null),
   // Sinkamino: { states: rows x cols of 0/1 }; "col,row" -> 1 a placed square, 2 marked none.
   31: (canon, s) => {
     const cells = canon.cells as unknown[][] | undefined;

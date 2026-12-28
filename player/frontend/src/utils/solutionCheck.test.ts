@@ -310,6 +310,25 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(20, { ...canon, width: 4 }, solution), {})).toBeNull();
   });
 
+  it("skeleton puzzle: placed words against the stored placements", () => {
+    const canon = { cells: [[1, 1, 1], [0, 0, 1], [0, 0, 1]], words: [{ word: "サクラ" }, { word: "ラッパ" }] };
+    const across = { word: 0, r: 0, c: 0, dir: "across" };
+    const p = puzzle(35, canon, { placements: [across, { word: 1, r: 0, c: 2, dir: "down" }] });
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "p:0": 1, "p:1": 2 })).toBe(true);
+    expect(matchesSolution(p, { "p:0": 0 })).toBe(true); // cleared
+    expect(matchesSolution(p, { "p:0": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(35, canon, { placements: [across] }), {})).toBeNull();
+  });
+
+  it("number skeleton: either copy of a repeated number is right", () => {
+    const canon = { cells: [[1, 1, 0, 1, 1], [0, 0, 0, 0, 0], [1, 1, 0, 0, 0]], numbers: ["12", "12", "34"] };
+    const at = (number: number, r: number, c: number) => ({ number, r, c, dir: "across" });
+    const p = puzzle(69, canon, { placements: [at(0, 0, 0), at(1, 0, 3), at(2, 2, 0)] });
+    expect(matchesSolution(p, { "p:0": 2, "p:1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "p:0": 1, "p:2": 2 })).toBe(false);
+  });
+
   it("sinkamino: placed squares and marks against the stored grid", () => {
     const canon = { cells: [[2, 0, 0], [1, 0, 2]], arrows: [[[0, 0], [0, 1], [0, 2]]] };
     const p = puzzle(31, canon, { states: [[0, 0, 1], [0, 0, 0]] });

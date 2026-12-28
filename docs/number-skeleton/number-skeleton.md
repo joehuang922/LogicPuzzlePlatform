@@ -181,6 +181,10 @@ Implemented in `parsers/src/puzzle_parsers/number_skeleton/`. Grid lines are **s
 
 Not a picture puzzle: no live preview and no solved thumbnail.
 
+## Solver
+
+Shared with Skeleton Puzzle: see [its Solver section](../skeleton-puzzle/skeleton-puzzle.md#solver).
+
 # Misc
 
 ## Coordinate convention

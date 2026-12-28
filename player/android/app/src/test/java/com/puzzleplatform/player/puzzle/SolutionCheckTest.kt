@@ -197,6 +197,27 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `skeleton puzzle words against the stored placements`() {
+        val canon = """{"cells":[[1,1,1],[0,0,1],[0,0,1]],"words":[{"word":"サクラ"},{"word":"ラッパ"}]}"""
+        val across = """{"word":0,"r":0,"c":0,"dir":"across"}"""
+        val p = puzzle(35, canon, """{"placements":[$across,{"word":1,"r":0,"c":2,"dir":"down"}]}""")
+        assertEquals(true, SkeletonPuzzleEngine.matchesSolution(p, emptyMap()))
+        assertEquals(true, SkeletonPuzzleEngine.matchesSolution(p, mapOf("p:0" to 1, "p:1" to 2)))
+        assertEquals(true, SkeletonPuzzleEngine.matchesSolution(p, mapOf("p:0" to 0)))
+        assertEquals(false, SkeletonPuzzleEngine.matchesSolution(p, mapOf("p:0" to 2)))
+        assertNull(SkeletonPuzzleEngine.matchesSolution(puzzle(35, canon, """{"placements":[$across]}"""), emptyMap()))
+    }
+
+    @Test
+    fun `number skeleton takes either copy of a repeated number`() {
+        val canon = """{"cells":[[1,1,0,1,1],[0,0,0,0,0],[1,1,0,0,0]],"numbers":["12","12","34"]}"""
+        fun at(n: Int, r: Int, c: Int) = """{"number":$n,"r":$r,"c":$c,"dir":"across"}"""
+        val p = puzzle(69, canon, """{"placements":[${at(0, 0, 0)},${at(1, 0, 3)},${at(2, 2, 0)}]}""")
+        assertEquals(true, NumberSkeletonEngine.matchesSolution(p, mapOf("p:0" to 2, "p:1" to 1)))
+        assertEquals(false, NumberSkeletonEngine.matchesSolution(p, mapOf("p:0" to 1, "p:2" to 2)))
+    }
+
+    @Test
     fun `sinkamino squares and marks against the stored grid`() {
         val canon = """{"cells":[[2,0,0],[1,0,2]],"arrows":[[[0,0],[0,1],[0,2]]]}"""
         val p = puzzle(31, canon, """{"states":[[0,0,1],[0,0,0]]}""")

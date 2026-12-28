@@ -177,6 +177,12 @@ object NumberSkeletonEngine : PuzzleEngine {
         return (NumberSkeletonRules.filledCells(board, slots, placed).toDouble() / total * 100.0).coerceAtMost(100.0)
     }
 
+    /** Every placed number is the stored solution's in that slot. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parse(puzzle)
+        return SolutionCheck.matches(userValues, SkeletonRules.expected(board.cells, board.numbers, puzzle.solutionRepr, "number"))
+    }
+
     override fun isComplete(puzzle: Puzzle, userValues: Map<String, Int>): Boolean {
         val board = parse(puzzle)
         val slots = NumberSkeletonRules.findSlots(board.cells)
