@@ -661,6 +661,18 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   },
   // Three-way Road: Tetro Chain K's answer and keys.
   56: (canon, s) => CHECKS[50](canon, s),
+  // Dumbbell: { dumbbells: [r1, c1, r2, c2][] }; "d:r1,c1,r2,c2" -> 1 a dumbbell, "x:r,c" -> 1 a
+  // cell without one.
+  57: (_canon, s) => {
+    if (!Array.isArray(s.dumbbells)) return null;
+    const placed = s.dumbbells as number[][];
+    return (key, value) => {
+      if (value !== 1) return null;
+      if (key.startsWith("d:")) return placed.some((d) => key === `d:${d}`);
+      const rc = pair(key, "x:");
+      return rc && !placed.some(([r1, c1, r2, c2]) => r1 <= rc[0] && rc[0] <= r2 && c1 <= rc[1] && rc[1] <= c2);
+    };
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

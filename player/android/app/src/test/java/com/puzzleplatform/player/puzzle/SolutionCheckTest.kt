@@ -379,6 +379,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `dumbbell dumbbells and marks against the stored answer`() {
+        val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
+        val p = puzzle(57, canon, """{"dumbbells":[[0,0,0,2]]}""")
+        assertEquals(true, DumbbellEngine.matchesSolution(p, mapOf("d:0,0,0,2" to 1, "x:1,1" to 1)))
+        assertEquals(false, DumbbellEngine.matchesSolution(p, mapOf("d:1,0,1,2" to 1)))
+        assertEquals(false, DumbbellEngine.matchesSolution(p, mapOf("x:0,1" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

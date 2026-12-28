@@ -199,6 +199,19 @@ object DumbbellEngine : PuzzleEngine {
         return out
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val placed = (puzzle.solutionRepr?.get("dumbbells") as? JsonArray ?: return null).map { d ->
+            val (r1, c1, r2, c2) = SolutionCheck.grid(JsonArray(listOf(d)), 1, 4)?.first() ?: return null
+            Dumbbell(r1, c1, r2, c2)
+        }
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (value != 1) return@matches null
+            if (key.startsWith("d:")) return@matches placed.any { it.key == key }
+            val cell = SolutionCheck.pair(key, "x:") ?: return@matches null
+            placed.none { d -> d.cells()?.contains(cell) == true }
+        }
+    }
+
     /** Rooms holding exactly two circles, over all rooms (web: dumbbellProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

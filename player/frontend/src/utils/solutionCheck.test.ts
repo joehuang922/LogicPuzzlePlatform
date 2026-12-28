@@ -468,6 +468,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
   });
 
+  it("dumbbell: dumbbells and marks against the stored answer", () => {
+    const p = puzzle(57, { cells: [[0, 0, 0], [0, 0, 0]], grids: { h: [[0, 0, 0]], v: [[0, 0], [0, 0]] } }, { dumbbells: [[0, 0, 0, 2]] });
+    expect(matchesSolution(p, { "d:0,0,0,2": 1, "x:1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "d:1,0,1,2": 1 })).toBe(false);
+    expect(matchesSolution(p, { "x:0,1": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);
