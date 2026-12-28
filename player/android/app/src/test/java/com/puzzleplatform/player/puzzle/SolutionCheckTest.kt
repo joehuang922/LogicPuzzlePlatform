@@ -281,6 +281,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `omino tree placed walls against the stored walls`() {
+        val canon = """{"rows":2,"cols":2,"numbers":[[1,0],[0,0]],"arrows":[{"r":0,"c":0,"dir":"right"}]}"""
+        val p = puzzle(38, canon, """{"grids":{"h":[[1,0]],"v":[[1],[0]]}}""")
+        assertEquals(true, OminoTreeEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,0" to 1, "v:1,0" to 0)))
+        assertEquals(false, OminoTreeEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+        assertNull(OminoTreeEngine.matchesSolution(puzzle(38, canon, """{"grids":{"h":[[1,0]]}}"""), emptyMap()))
+    }
+
+    @Test
     fun `choco banana shaded cells and banana marks against the stored grid`() {
         val p = puzzle(16, """{"cells":[[1,0],[0,0]]}""", """{"states":[[1,0],[0,0]]}""")
         assertEquals(true, ChocoBananaEngine.matchesSolution(p, mapOf("c:0,0" to 1, "c:1,0" to 2)))

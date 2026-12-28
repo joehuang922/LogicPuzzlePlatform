@@ -225,6 +225,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(4, canon, { grids: { h: [[1, 1]] } }), {})).toBeNull();
   });
 
+  it("omino tree: placed walls must be walls of the solution", () => {
+    // The top left cell on its own, the other three together.
+    const canon = { rows: 2, cols: 2, numbers: [[1, 0], [0, 0]], arrows: [{ r: 0, c: 0, dir: "right" }] };
+    const p = puzzle(38, canon, { grids: { h: [[1, 0]], v: [[1], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,0": 1, "v:1,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(38, canon, { grids: { h: [[1, 0]] } }), {})).toBeNull();
+  });
+
   it("choco banana: shaded cells on, banana marks off the stored shading", () => {
     const p = puzzle(16, { cells: [[1, 0], [0, 0]] }, { states: [[1, 0], [0, 0]] });
     expect(matchesSolution(p, { "c:0,0": 1, "c:1,0": 2, "c:0,1": 0 })).toBe(true);

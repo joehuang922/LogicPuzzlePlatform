@@ -447,6 +447,8 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, cells.length, cells[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Omino Tree: { grids: { h, v } } block walls, Double Choco's grids and keys.
+  38: (canon, s) => CHECKS[4]({ cells: canon.numbers }, s),
   // Tentai Show: { edges: { h: (rows-1) x cols, v: rows x (cols-1) } } region walls;
   // "h:row,col" / "v:row,col" -> 1 a wall. Double Choco's grids and keys.
   20: (canon, s) => {

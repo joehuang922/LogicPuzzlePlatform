@@ -129,6 +129,17 @@ The blocks are the connected components of cells joined across edges without a w
 - **Player:** `OminoTreeEngine` ports extraction, progress and the completion check (same `h:` / `v:` keys); `OminoTreeBoard` on `ZoomableBoard`: a tap snaps to the nearest interior grid line and toggles the wall there (as in Double Choco / Tentaishow); live validation as on web. Not a picture puzzle: no preview or solved thumbnail.
 - **Admin review** (`OminoTreeAuthoring`, `OminoTreeEditor`): two mode chips. *Numbers*: tap a cell to set its number with the number entry used by the clue-grid editors. *Arrows*: a tap snaps to the nearest interior edge and cycles its arrow none → right/down → left/up → none. Add / remove a row or column at the bottom / right. Problems list = the web editor's format problems plus the "no arrows" warning. `OminoTreeMiniBoard` is the batch tile (framed red with problems).
 
+## Solver
+
+`player/solver/src/plugins/omino-tree` proves uniqueness at create/edit (the auto-solve gate)
+and stores the walls for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per pair of cells says whether they share a block. Across an arrow, the end block
+  is the start block moved by some offset plus one new cell. Blocks that come out in pieces
+  are cut off lazily.
+- As of 2026-12-28 the ten production boards (5x5 to 8x8) settle in under 0.4 s. Seven are
+  unique. Vol.196's 4, 5 and 6 have no answer as stored: an arrow points into a 1, or a 1
+  touches no arrow.
+
 # Misc
 
 ## Coordinate convention

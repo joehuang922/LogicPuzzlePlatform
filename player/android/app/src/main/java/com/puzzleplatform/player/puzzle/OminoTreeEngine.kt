@@ -192,6 +192,24 @@ object OminoTreeEngine : PuzzleEngine {
         return out
     }
 
+    /** Every placed wall is one of the stored solution's. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val grids = puzzle.solutionRepr?.get("grids") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(grids["h"], board.rows - 1, board.cols) ?: return null
+        val v = SolutionCheck.grid(grids["v"], board.rows, board.cols - 1) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (value != 1) return@matches null
+            val grid = when {
+                key.startsWith("h:") -> h
+                key.startsWith("v:") -> v
+                else -> return@matches null
+            }
+            val (r, c) = SolutionCheck.pair(key, key.substring(0, 2)) ?: return@matches null
+            grid.getOrNull(r)?.getOrNull(c)?.let { it == 1 }
+        }
+    }
+
     /** (cells in valid blocks / all cells) * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val b = parseBoard(puzzle)
