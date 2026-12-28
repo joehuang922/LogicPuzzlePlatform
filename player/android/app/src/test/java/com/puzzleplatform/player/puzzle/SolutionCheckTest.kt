@@ -186,6 +186,17 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `tentai show walls against the stored walls`() {
+        val dots = """"dots":[{"dr":2,"dc":1,"color":0},{"dr":2,"dc":4,"color":1}]"""
+        val solution = """{"edges":{"h":[[0,0,0]],"v":[[1,0],[1,0]]}}"""
+        val p = puzzle(20, """{"width":3,"height":2,$dots}""", solution)
+        assertEquals(true, TentaishowEngine.matchesSolution(p, mapOf("v:0,0" to 1, "h:0,1" to 0)))
+        assertEquals(false, TentaishowEngine.matchesSolution(p, mapOf("v:0,1" to 1)))
+        assertEquals(false, TentaishowEngine.matchesSolution(p, mapOf("h:0,2" to 1)))
+        assertNull(TentaishowEngine.matchesSolution(puzzle(20, """{"width":4,"height":2,$dots}""", solution), emptyMap()))
+    }
+
+    @Test
     fun `ripple effect numbers must match the stored grid`() {
         val p = puzzle(25, """{"cells":[[0,0,0]],"edges":{"h":[],"v":[[0,1]]}}""", """{"numbers":[[1,2,1]]}""")
         assertEquals(true, RippleEffectEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2)))

@@ -299,6 +299,17 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(19, canon, { trails: [solution.trails[0]] }), {})).toBeNull();
   });
 
+  it("tentai show: every wall drawn must be one of the stored walls", () => {
+    // 2x3: the left column is one galaxy, the 2x2 beside it another.
+    const canon = { width: 3, height: 2, dots: [{ dr: 2, dc: 1, color: 0 }, { dr: 2, dc: 4, color: 1 }] };
+    const solution = { edges: { h: [[0, 0, 0]], v: [[1, 0], [1, 0]] } };
+    const p = puzzle(20, canon, solution);
+    expect(matchesSolution(p, { "v:0,0": 1, "h:0,1": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,2": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(20, { ...canon, width: 4 }, solution), {})).toBeNull();
+  });
+
   it("ripple effect: entered numbers must match the stored grid", () => {
     const p = puzzle(25, { cells: [[0, 0, 0]] }, { numbers: [[1, 2, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);

@@ -407,6 +407,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     if (!height || !width) return null;
     return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
   },
+  // Tentai Show: { edges: { h: (rows-1) x cols, v: rows x (cols-1) } } region walls;
+  // "h:row,col" / "v:row,col" -> 1 a wall. Double Choco's grids and keys.
+  20: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return CHECKS[4]({ cells: Array.from({ length: height }, () => Array(width).fill(0)) }, { grids: s.edges });
+  },
   // Hell Golf: { trails: [{ path: [[r, c], ...] }] }, aligned with the balls; "t:ball:step"
   // -> r * cols + c + 1, the ball's step-th stop (its origin, step 0, isn't stored), which
   // must be the solution's. A move past the end of the trail is wrong too.
