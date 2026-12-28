@@ -389,6 +389,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   },
   // Minus Room: Ripple Effect's answer and keys.
   39: (canon, s) => CHECKS[25](canon, s),
+  // Half-Full Paint: { states: height x width of 0/1 }; "col,row" -> 1 shaded, 2 marked unshaded.
+  48: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // Nonogram: { cells: rows x cols of 0/1 }; "col,row" -> 1 filled, 2 crossed.
   6: (canon, s) => {
     const rows = (canon.rowClues as unknown[] | undefined)?.length ?? 0;

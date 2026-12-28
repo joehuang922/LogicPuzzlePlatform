@@ -1,4 +1,5 @@
 import { SearchBudget, SearchBudgetExceeded, Verdict } from "../../drivers";
+import { moreThan } from "../../sat/counter";
 import { SatOptions, SatSolver, lit } from "../../sat/solver";
 import { LoopSolution, loopsOf, noneOrTwo, toEdges } from "../loop/segments";
 import { KINDS, Kind, YajilixCanon, isAnswer, readBoard } from "./model";
@@ -55,25 +56,8 @@ export function classifyYajilix(
     return kinds;
   });
 
-  /** Literals for "more than k of these are true", k from 0 up. */
-  const moreThan = (lits: number[]): number[] =>
-    lits.reduce<number[]>((before, q, seen) => {
-      const now: number[] = [];
-      for (let k = 0; k <= seen; k++) {
-        const sum = fresh();
-        now.push(sum);
-        // sum = before[k] or (q and before[k - 1]), where before[-1] is true.
-        const [same, less] = [before[k], before[k - 1]];
-        clause(sum, q ^ 1, ...(k > 0 ? [less ^ 1] : []));
-        if (same !== undefined) clause(sum, same ^ 1);
-        clause(sum ^ 1, q, ...(same !== undefined ? [same] : []));
-        if (k > 0) clause(sum ^ 1, less, ...(same !== undefined ? [same] : []));
-      }
-      return now;
-    }, []);
-
   for (const clue of clues) {
-    const count = (kind: Kind) => moreThan(clue.line.map((x) => is[x][kind]));
+    const count = (kind: Kind) => moreThan(clue.line.map((x) => is[x][kind]), fresh, clause);
     const own = count(clue.kind);
     if (clue.num !== undefined) {
       if (clue.num > own.length) clause();

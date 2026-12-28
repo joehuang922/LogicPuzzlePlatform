@@ -1,4 +1,5 @@
 import { Branch, ConstraintModel } from "../../types";
+import { Rooms, roomsOf } from "../shading/rooms";
 
 /** Canonical Minus Room (schemas/canon/minus-room.json). */
 export interface MinusRoomCanon {
@@ -15,14 +16,10 @@ export interface MinusRoomCanon {
 }
 
 /** The board flattened to cell ids (row * cols + col). */
-export interface Board {
+export interface Board extends Rooms {
   cols: number;
   max: number;
   givens: number[];
-  /** Room -> its cells. */
-  rooms: number[][];
-  /** Cell -> the neighbouring cells with no wall between. */
-  near: number[][];
   circles: { a: number; b: number; value: number }[];
   /** The 2x2 squares. */
   squares: number[][];
@@ -31,34 +28,10 @@ export interface Board {
 /** Null when a circle isn't on an edge between two cells (the API refuses those). */
 export function readBoard({ rows, cols, max, cells, edges, circles }: MinusRoomCanon): Board | null {
   const givens = cells.flat();
-  const near: number[][] = givens.map(() => []);
-  const squares: number[][] = [];
-  givens.forEach((_, x) => {
-    const [r, c] = [Math.floor(x / cols), x % cols];
-    const joined = [];
-    if (c < cols - 1 && !edges.v[r][c]) joined.push(x + 1);
-    if (r < rows - 1 && !edges.h[r][c]) joined.push(x + cols);
-    for (const y of joined) {
-      near[x].push(y);
-      near[y].push(x);
-    }
-    if (c < cols - 1 && r < rows - 1) squares.push([x, x + 1, x + cols, x + cols + 1]);
-  });
-  const rooms: number[][] = [];
-  const placed = new Set<number>();
-  givens.forEach((_, start) => {
-    if (placed.has(start)) return;
-    const room = [start];
-    placed.add(start);
-    for (const x of room) {
-      for (const y of near[x]) {
-        if (placed.has(y)) continue;
-        placed.add(y);
-        room.push(y);
-      }
-    }
-    rooms.push(room);
-  });
+  const { rooms, near } = roomsOf(rows, cols, edges);
+  const squares = givens.flatMap((_, x) =>
+    x % cols < cols - 1 && x + cols < givens.length ? [[x, x + 1, x + cols, x + cols + 1]] : [],
+  );
   const pairs: Board["circles"] = [];
   for (const { dr, dc, value } of circles) {
     if ((dr + dc) % 2 !== 1 || dr < 0 || dc < 0 || dr > 2 * (rows - 1) || dc > 2 * (cols - 1)) return null;

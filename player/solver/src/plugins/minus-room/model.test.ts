@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { classifyAndSolve } from "../../drivers";
 import { gate } from "../../gate";
 import { rng } from "../../testing/rng";
+import { randomRooms, wallsOf } from "../../testing/rooms";
 import { MinusRoomCanon, MinusRoomModel } from "./model";
 import { classifyMinusRoom } from "./sat";
 import boards from "./fixtures.json";
@@ -15,19 +16,6 @@ function fillings(rows: number, cols: number, max: number): number[][][] {
     grids = grids.filter((g) => new Set([g[x], g[x - 1], g[x - cols], g[x - cols - 1]]).size > 1);
   }
   return grids.map((g) => Array.from({ length: rows }, (_, r) => g.slice(r * cols, (r + 1) * cols)));
-}
-
-/** Room ids: some neighbouring cells joined at random. */
-function randomRooms(rows: number, cols: number, rand: () => number): number[][] {
-  let room = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => r * cols + c));
-  const join = (a: number, b: number) => (room = room.map((row) => row.map((x) => (x === a ? b : x))));
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (c + 1 < cols && rand() < 0.45) join(room[r][c], room[r][c + 1]);
-      if (r + 1 < rows && rand() < 0.45) join(room[r][c], room[r + 1][c]);
-    }
-  }
-  return room;
 }
 
 /** Each room has every number not at all, or in one joined block of that many cells. */
@@ -58,11 +46,7 @@ describe("agrees with brute force on random small boards", () => {
       const seen = { none: 0, unique: 0, multiple: 0, unknown: 0 };
       for (let layout = 0; layout < 40; layout++) {
         const room = randomRooms(rows, cols, rand);
-        const wall = (a: number, b: number) => (a === b ? 0 : 1);
-        const edges = {
-          h: room.slice(1).map((row, r) => row.map((x, c) => wall(x, room[r][c]))),
-          v: room.map((row) => row.slice(1).map((x, c) => wall(x, row[c]))),
-        };
+        const edges = wallsOf(room);
         const fitting = all.filter((g) => blocksFit(room, g));
         for (let i = 0; i < 10; i++) {
           // Clues off one answer, or off any filling when the rooms have none; now and then a misread one.

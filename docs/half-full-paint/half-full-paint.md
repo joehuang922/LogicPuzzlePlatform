@@ -198,6 +198,17 @@ Same as the player view without shading; the hovered edge (Walls) or lattice poi
   and `renderThumbnail` returns a `PuzzleThumbnail` of the solved answer's shaded cells for
   the collection.
 
+## Solver
+
+`player/solver/src/plugins/half-full-paint` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- Every even room is either half shaded, by a count of its cells, or all one colour.
+- That each colour of a room is joined is enforced lazily: a clause is added when an answer
+  has one in pieces.
+- As of 2026-12-28 the 6 production boards are all unique and settle in about 10 ms. The
+  largest printed room has 12 cells; a 16x16 that is one room without circles runs out of
+  budget.
+
 # Misc
 
 ## Coordinate convention

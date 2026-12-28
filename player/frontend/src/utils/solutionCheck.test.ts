@@ -391,6 +391,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "0,0": 3, "1,0": 2 })).toBe(false);
   });
 
+  it("half-full paint: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(48, { width: 3, height: 2 }, { states: [[1, 0, 1], [1, 0, 1]] });
+    expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(48, { width: 2, height: 2 }, { states: [[1, 0, 1]] }), {})).toBeNull();
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

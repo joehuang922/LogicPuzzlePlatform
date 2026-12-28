@@ -273,6 +273,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `half-full paint shaded cells and dots against the stored grid`() {
+        val canon = """{"width":3,"height":2,"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]},"circles":[]}"""
+        val p = puzzle(48, canon, """{"states":[[1,0,1],[1,0,1]]}""")
+        assertEquals(true, HalfFullPaintEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2, "2,1" to 1)))
+        assertEquals(false, HalfFullPaintEngine.matchesSolution(p, mapOf("1,1" to 1)))
+        assertEquals(false, HalfFullPaintEngine.matchesSolution(p, mapOf("0,1" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")
