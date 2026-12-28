@@ -265,6 +265,33 @@ object CountryRoadEngine : ShadeMarkEngine {
         return out
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        return matchesLoop(puzzle, board.rows, board.cols, userValues)
+    }
+
+    /**
+     * Every drawn segment is on the stored loop (`solutionRepr.edges`), every • on a cell it
+     * visits and every × on one it doesn't. Shared with Yajilix.
+     */
+    fun matchesLoop(puzzle: Puzzle, rows: Int, cols: Int, userValues: Map<String, Int>): Boolean? {
+        val edges = puzzle.solutionRepr?.get("edges") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(edges["h"], rows, cols - 1) ?: return null
+        val v = SolutionCheck.grid(edges["v"], rows - 1, cols) ?: return null
+        val degrees = degrees(rows, cols, Loop(h, v))
+        val used = Array(rows) { r -> IntArray(cols) { c -> if (degrees[r][c] > 0) 1 else 0 } }
+        val checkH = SolutionCheck.onOff(h, "h:", 1, 0, rowFirst = true)
+        val checkV = SolutionCheck.onOff(v, "v:", 1, 0, rowFirst = true)
+        val checkM = SolutionCheck.onOff(used, "m:", DOT, CROSS, rowFirst = true)
+        return SolutionCheck.matches(userValues) { key, value ->
+            when {
+                key.startsWith("h:") -> checkH.check(key, value)
+                key.startsWith("v:") -> checkV.check(key, value)
+                else -> checkM.check(key, value)
+            }
+        }
+    }
+
     /** Cells touched by a segment or carrying a mark, over all cells (web: countryRoadProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

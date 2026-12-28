@@ -142,6 +142,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `country road segments and marks against the stored loop`() {
+        val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
+        val p = puzzle(41, canon, """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
+        assertEquals(true, CountryRoadEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1, "m:1,1" to 2, "m:0,2" to 1)))
+        assertEquals(false, CountryRoadEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+        assertEquals(false, CountryRoadEngine.matchesSolution(p, mapOf("m:0,0" to 1)))
+    }
+
+    @Test
     fun `yajilix and majority yajilix segments and marks against the stored loop`() {
         val canon = """{"cells":[[null,null,null],[null,null,null]]}"""
         for (engine in listOf(YajilixEngine, MajorityYajilixEngine)) {

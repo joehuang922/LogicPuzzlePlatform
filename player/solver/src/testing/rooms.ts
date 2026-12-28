@@ -1,11 +1,11 @@
-/** Room ids: some neighbouring cells joined at random. */
-export function randomRooms(rows: number, cols: number, rand: () => number): number[][] {
+/** Room ids: each pair of neighbouring cells is joined with chance `share`. */
+export function randomRooms(rows: number, cols: number, rand: () => number, share = 0.45): number[][] {
   let room = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => r * cols + c));
   const join = (a: number, b: number) => (room = room.map((row) => row.map((x) => (x === a ? b : x))));
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (c + 1 < cols && rand() < 0.45) join(room[r][c], room[r][c + 1]);
-      if (r + 1 < rows && rand() < 0.45) join(room[r][c], room[r + 1][c]);
+      if (c + 1 < cols && rand() < share) join(room[r][c], room[r][c + 1]);
+      if (r + 1 < rows && rand() < share) join(room[r][c], room[r + 1][c]);
     }
   }
   return room;

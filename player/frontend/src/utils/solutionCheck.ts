@@ -109,7 +109,7 @@ function segments(canon: Json, s: Json): Expect | null {
 }
 
 /**
- * Yajilix and Majority Yajilix: the loop's segments as above, and "m:row,col" -> 1 a cell
+ * Country Road, Yajilix and Majority Yajilix: the loop's segments as above, and "m:row,col" -> 1 a cell
  * marked off the loop, 2 one marked on it.
  */
 function segmentsAndMarks(canon: Json, s: Json): Expect | null {
@@ -311,6 +311,7 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   // L-Ring and Perfect L-Ring.
   33: segments,
   42: segments,
+  41: segmentsAndMarks,
   46: segmentsAndMarks,
   47: segmentsAndMarks,
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"

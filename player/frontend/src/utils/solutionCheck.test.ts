@@ -270,10 +270,10 @@ describe("matchesSolution", () => {
     }
   });
 
-  it("yajilix and majority yajilix: segments and marks against the stored loop", () => {
+  it("country road, yajilix and majority yajilix: segments and marks against the stored loop", () => {
     // 2x3: the loop round the left four cells.
     const cells = [[null, null, null], [null, null, null]];
-    for (const type of [46, 47]) {
+    for (const type of [41, 46, 47]) {
       const p = puzzle(type, { cells }, { edges: { h: [[1, 0], [1, 0]], v: [[1, 1, 0]] } });
       expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1, "m:1,1": 2, "m:0,2": 1 })).toBe(true);
       expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
