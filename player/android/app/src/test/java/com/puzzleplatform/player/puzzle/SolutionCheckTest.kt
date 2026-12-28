@@ -142,6 +142,18 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `yajilix and majority yajilix segments and marks against the stored loop`() {
+        val canon = """{"cells":[[null,null,null],[null,null,null]]}"""
+        for (engine in listOf(YajilixEngine, MajorityYajilixEngine)) {
+            val p = puzzle(engine.puzzleType, canon, """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
+            assertEquals(true, engine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1, "m:1,1" to 2, "m:0,2" to 1)))
+            assertEquals(false, engine.matchesSolution(p, mapOf("h:0,1" to 1)))
+            assertEquals(false, engine.matchesSolution(p, mapOf("m:0,0" to 1)))
+            assertEquals(false, engine.matchesSolution(p, mapOf("m:1,2" to 2)))
+        }
+    }
+
+    @Test
     fun `picto link segments and singles must be in the stored answer`() {
         val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
         val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +

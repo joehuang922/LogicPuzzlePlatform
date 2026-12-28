@@ -169,6 +169,10 @@ Yajilix's editor without the number (`MajorityYajilixEditor` wraps the shared
   `YajilixMiniBoard`.
 - Not a picture puzzle.
 
+## Solver
+
+Shared with Yajilix: see [its Solver section](../yajilix/yajilix.md#solver).
+
 # Misc
 
 ## Coordinate convention

@@ -1,6 +1,7 @@
 import { SearchBudget, SearchBudgetExceeded, Verdict } from "../../drivers";
 import { SatOptions, SatSolver, lit } from "../../sat/solver";
-import { LRingCanon, LRingSolution, isAnswer, loopsOf, readBoard, toEdges } from "./model";
+import { LoopSolution, loopsOf, noneOrTwo, toEdges } from "../loop/segments";
+import { LRingCanon, isAnswer, readBoard } from "./model";
 
 /**
  * The gate of L-Ring and Perfect L-Ring, a SAT encoding with a variable per segment, two of
@@ -21,7 +22,7 @@ export function classifyLRing(
   perfect = false,
   budget?: SearchBudget,
   satOptions?: SatOptions,
-): { verdict: Verdict; solution: LRingSolution | null } {
+): { verdict: Verdict; solution: LoopSolution | null } {
   const board = readBoard(canon, perfect);
   const { segments, rays, arrow } = board;
   const deadline = budget?.deadline;
@@ -58,10 +59,7 @@ export function classifyLRing(
 
   rays.forEach((byDir, x) => {
     const touching = byDir.filter((ray) => ray.length > 0).map((ray) => line[ray[0]]);
-    for (const q of touching) clause(q ^ 1, ...touching.filter((r) => r !== q));
-    touching.forEach((q, i) =>
-      touching.slice(0, i).forEach((r, j) => touching.slice(0, j).forEach((t) => clause(q ^ 1, r ^ 1, t ^ 1))),
-    );
+    noneOrTwo(clause, touching);
     const a = arrow[x];
     if (a >= 0) {
       clause(longer(x, a, 0));

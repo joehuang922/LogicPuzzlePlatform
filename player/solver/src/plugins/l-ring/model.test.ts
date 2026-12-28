@@ -1,32 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { classifyAndSolve } from "../../drivers";
 import { gate } from "../../gate";
+import { Loop, allLoops, edgesOf } from "../../testing/loops";
 import { rng } from "../../testing/rng";
-import { LRingModel, LRingSolution } from "./model";
+import { lRingModel } from "./model";
 import { classifyLRing } from "./sat";
 import boards from "./fixtures.json";
-
-/** A loop as its cells [row, col] in order. */
-type Loop = [number, number][];
-
-/** Every loop on a rows x cols grid, once each: walks from its first cell that come back. */
-function allLoops(rows: number, cols: number): Loop[] {
-  const out: Loop[] = [];
-  const walk = (path: Loop, used: Set<number>) => {
-    const [r, c] = path[path.length - 1];
-    for (const [y, x] of [[r, c + 1], [r + 1, c], [r, c - 1], [r - 1, c]]) {
-      if (y < 0 || x < 0 || y >= rows || x >= cols) continue;
-      const id = y * cols + x;
-      const first = path[0][0] * cols + path[0][1];
-      // Set off to the right and come back from below, so each loop is found one way round.
-      if (id === first && path.length > 3) out.push([...path]);
-      if (id <= first || used.has(id) || (path.length === 1 && y !== r)) continue;
-      walk([...path, [y, x]], new Set([...used, id]));
-    }
-  };
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) walk([[r, c]], new Set([r * cols + c]));
-  return out;
-}
 
 /** The turns of a loop: "r,c" -> its two arms, as [arrow code of the direction, length]. */
 function turnsOf(loop: Loop): Map<string, [number, number][]> {
@@ -59,16 +38,6 @@ function solves(cells: number[][], arrows: Map<string, number>, perfect: boolean
     cells.every((row, r) => row.every((v, c) => v === 0 || arrows.get(`${r},${c}`) === v)) &&
     (!perfect || [...arrows].every(([at, v]) => v === cells[Number(at.split(",")[0])][Number(at.split(",")[1])]))
   );
-}
-
-function edgesOf(rows: number, cols: number, loop: Loop): LRingSolution {
-  const h = Array.from({ length: rows }, () => new Array<number>(cols - 1).fill(0));
-  const v = Array.from({ length: rows - 1 }, () => new Array<number>(cols).fill(0));
-  loop.forEach(([r, c], i) => {
-    const [y, x] = loop[(i + 1) % loop.length];
-    (r === y ? h : v)[Math.min(r, y)][Math.min(c, x)] = 1;
-  });
-  return { edges: { h, v } };
 }
 
 const SIZES = [[3, 3], [3, 4], [4, 3], [4, 4], [4, 5], [5, 4]].map(([rows, cols]) => ({
@@ -107,7 +76,7 @@ describe("agrees with brute force on random small boards", () => {
         const { verdict, solution } = classifyLRing({ cells }, perfect);
         expect({ cells, verdict }).toEqual({ cells, verdict: want });
         if (want === "unique") expect(solution).toEqual(edgesOf(rows, cols, answers[0].loop));
-        if (rows * cols <= 12) expect(classifyAndSolve(LRingModel.fromCanon({ cells }, perfect)).verdict).toBe(want);
+        if (rows * cols <= 12) expect(classifyAndSolve(lRingModel({ cells }, perfect)).verdict).toBe(want);
         seen[verdict]++;
       }
       for (const n of [seen.none, seen.unique, seen.multiple]) expect(n).toBeGreaterThan(100);

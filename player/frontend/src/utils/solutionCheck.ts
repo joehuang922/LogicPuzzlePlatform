@@ -108,6 +108,21 @@ function segments(canon: Json, s: Json): Expect | null {
   };
 }
 
+/**
+ * Yajilix and Majority Yajilix: the loop's segments as above, and "m:row,col" -> 1 a cell
+ * marked off the loop, 2 one marked on it.
+ */
+function segmentsAndMarks(canon: Json, s: Json): Expect | null {
+  const drawn = segments(canon, s);
+  if (!drawn) return null;
+  const { h, v } = s.edges as { h: number[][]; v: number[][] };
+  const used = (canon.cells as unknown[][]).map((row, r) =>
+    row.map((_, c) => (h[r][c - 1] || h[r][c] || v[r - 1]?.[c] || v[r]?.[c] ? 1 : 0)),
+  );
+  const marks = onOff(used, "m:", 2, 1, true);
+  return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
+}
+
 const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   // Sudoku: { hints: N x N }, N = room_width * room_height (default 3x3).
   1: (canon, s) => {
@@ -296,6 +311,8 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   // L-Ring and Perfect L-Ring.
   33: segments,
   42: segments,
+  46: segmentsAndMarks,
+  47: segmentsAndMarks,
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {
