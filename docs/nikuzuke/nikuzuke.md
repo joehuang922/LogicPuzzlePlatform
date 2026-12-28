@@ -200,6 +200,16 @@ The undrawn board is one block with every clue and scores 0.
   batch tile (framed red with problems).
 - Not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/nikuzuke` proves uniqueness at create/edit (the auto-solve
+gate) and stores the borders for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per cell and clue: the cell is in that clue's block. A skeleton's cells are in
+  one block, crossing skeletons in two.
+- That a block is in one piece is enforced lazily: a clause is added when an answer has one
+  in pieces.
+- As of 2026-12-28 the 2 production boards are both unique and settle in under 1 s.
+
 # Misc
 
 ## Coordinate convention

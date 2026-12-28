@@ -352,6 +352,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `nikuzuke borders against the stored answer`() {
+        val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
+        val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")
+        assertEquals(true, NikuzukeEngine.matchesSolution(p, mapOf("h:0,0" to 1, "h:0,1" to 1)))
+        assertEquals(false, NikuzukeEngine.matchesSolution(p, mapOf("v:0,0" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")
