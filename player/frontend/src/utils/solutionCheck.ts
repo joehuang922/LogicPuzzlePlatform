@@ -719,6 +719,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   },
   // Double L-Ring: L-Ring's answer and keys.
   68: segments,
+  // Picturesque Maze: Number Link's answer and keys, on a canon that gives its size.
+  44: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return segments({ cells: Array.from({ length: height }, () => new Array(width).fill(0)) }, s);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
@@ -727,3 +733,6 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     return sol && onOff(sol, "c:", 1, 2, false);
   },
 };
+
+/** The types with an on-track check; every type with a solver must be one (see the test). */
+export const checkedPuzzleTypes = (): number[] => Object.keys(CHECKS).map(Number);

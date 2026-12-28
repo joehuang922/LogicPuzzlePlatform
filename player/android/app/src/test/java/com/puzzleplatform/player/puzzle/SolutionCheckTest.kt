@@ -548,4 +548,15 @@ class SolutionCheckTest {
         assertEquals(false, ShikakuEngine.matchesSolution(p, mapOf("rect:0,0" to 2001)))
         assertEquals(false, ShikakuEngine.matchesSolution(p, mapOf("rect:0,2" to 1001)))
     }
+
+    @Test
+    fun `picturesque maze segments are the shortest route's`() {
+        // 2x2, in at the top left, out at the bottom right, by way of the top right.
+        val sol = """{"edges":{"h":[[1],[0]],"v":[[0,1]]}}"""
+        val p = puzzle(44, """{"width":2,"height":2}""", sol)
+        assertEquals(true, PicturesqueMazeEngine.matchesSolution(p, emptyMap()))
+        assertEquals(true, PicturesqueMazeEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1)))
+        assertEquals(false, PicturesqueMazeEngine.matchesSolution(p, mapOf("v:0,0" to 1)))
+        assertNull(PicturesqueMazeEngine.matchesSolution(puzzle(44, """{"width":3,"height":2}""", sol), emptyMap()))
+    }
 }

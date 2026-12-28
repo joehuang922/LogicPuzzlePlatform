@@ -275,6 +275,19 @@ object PicturesqueMazeEngine : PuzzleEngine {
         return path == route && segmentCount(userValues) == route.size - 1
     }
 
+    /** Every segment drawn is on the stored shortest route (`solutionRepr`, in the answer's shape). */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val edges = puzzle.solutionRepr?.get("edges") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(edges["h"], board.rows, board.cols - 1) ?: return null
+        val v = SolutionCheck.grid(edges["v"], board.rows - 1, board.cols) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            if (value != 1 || !isSegmentKey(key)) return@matches null
+            val (r, c) = SolutionCheck.pair(key, key.substring(0, 2)) ?: return@matches null
+            (if (key.startsWith("h:")) h else v).getOrNull(r)?.getOrNull(c)?.let { it == 1 }
+        }
+    }
+
     /** Path cells / route cells, capped at 99 until solved. Mirrors progress/picturesqueMaze.ts. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         if (isComplete(puzzle, userValues)) return 100.0

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PuzzleDefinition } from "../types/puzzle";
-import { matchesSolution } from "./solutionCheck";
+import { registeredPuzzleTypes } from "@puzzle/solver";
+import { checkedPuzzleTypes, matchesSolution } from "./solutionCheck";
 
 function puzzle(puzzleType: number, canonRepr: Record<string, unknown>, solutionRepr: unknown): PuzzleDefinition {
   return {
@@ -602,5 +603,20 @@ describe("matchesSolution", () => {
     const p = puzzle(5, { cells: [[4]] }, { edges: { h: [[1], [1]], v: [[1, 1]] } });
     expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1 })).toBe(true);
     expect(matchesSolution(p, { "v:0,0": 2 })).toBe(false);
+  });
+
+  it("picturesque maze: the path's segments are the shortest route's", () => {
+    // 2x2, in at the top left, out at the bottom right, by way of the top right.
+    const sol = { edges: { h: [[1], [0]], v: [[0, 1]] } };
+    const p = puzzle(44, { width: 2, height: 2 }, sol);
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1, "v:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(44, { width: 3, height: 2 }, sol), {})).toBeNull();
+  });
+
+  it("every type with a solver has a check", () => {
+    const checked = new Set(checkedPuzzleTypes());
+    expect(registeredPuzzleTypes().filter((t) => !checked.has(t))).toEqual([]);
   });
 });

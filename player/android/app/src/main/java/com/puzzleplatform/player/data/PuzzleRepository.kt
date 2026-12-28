@@ -161,6 +161,22 @@ class PuzzleRepository(
     }
 
     /**
+     * The solution the server now holds for [puzzle], or null when there is none; throws
+     * offline. A puzzle cached before its solution was generated (a solver added later, a
+     * timeout settled in the background) otherwise keeps the old row unless its collection
+     * is downloaded. Ignored when the board itself changed: that solution is for the
+     * edited puzzle, which reaches the device by sync.
+     */
+    suspend fun fetchMissingSolution(puzzle: Puzzle): JsonObject? {
+        if (puzzle.solutionRepr != null) return null
+        val fresh = api.getPuzzle(puzzle.id).puzzle
+        val solution = fresh.solutionRepr ?: return null
+        if (fresh.canonRepr != puzzle.canonRepr) return null
+        db.puzzleDao().setSolution(puzzle.id, json.encodeToString(JsonObject.serializer(), solution))
+        return solution
+    }
+
+    /**
      * Reference data already cached in Room, local-only (no network). Empty until the
      * first successful sync. Home reads these to paint immediately, so a cold backend
      * never blocks the first render; [listPuzzleTypes]/[listCollections] then refresh
