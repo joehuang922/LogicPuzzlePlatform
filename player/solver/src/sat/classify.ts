@@ -113,6 +113,24 @@ export function classifySat<S>(
   }
 }
 
+/**
+ * `classifySat` for encodings where an unlucky variable order can cost a hundred times the
+ * usual: an attempt that takes more than `conflicts` starts over in another order, with
+ * twice as many each time. The orders are fixed, so the same board always goes the same way.
+ */
+export function classifySatInAttempts<S>(
+  conflicts: number,
+  encode: (cnf: Cnf) => () => Found<S> | null,
+  budget?: SearchBudget,
+  options?: SatOptions,
+): { verdict: Verdict; solution: S | null } {
+  for (let attempt = 0; ; attempt++) {
+    const seed = (options?.seed ?? 0) + attempt * 1000;
+    const result = classifySat(encode, budget, { ...options, seed, maxConflicts: conflicts * 2 ** attempt });
+    if (result.verdict !== "unknown" || (budget?.deadline !== undefined && Date.now() >= budget.deadline)) return result;
+  }
+}
+
 /** Every literal as the last model has it, for a `Found` key that pins them all. */
 export const asFound = (cnf: Cnf, lits: number[]): number[] => lits.map((q) => (cnf.on(q) ? q : q ^ 1));
 

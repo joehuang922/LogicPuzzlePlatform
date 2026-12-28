@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { classify, solve } from "../../drivers";
 import { gate } from "../../gate";
-import { rng } from "../../testing/rng";
-import { SlalomModel, SlalomCanon, SlalomTrail } from "./model";
+import { Dice, agreesWithBruteForce } from "../../testing/bruteForce";
+import { Loop, allLoops } from "../../testing/loops";
+import { SlalomCanon, SlalomTrail, classifySlalom } from "./sat";
 import boards from "./fixtures.json";
 
 type Gate = [string, number, number, number, number | null];
@@ -28,9 +28,6 @@ function canon(f: Fixture): SlalomCanon {
 }
 
 const fixture = (name: keyof typeof boards) => canon(boards[name] as unknown as Fixture);
-const model = (c: SlalomCanon) => SlalomModel.fromCanon(c);
-/** PROBE_MS (3s) plus one probe's propagation, with room for a slow CI machine. */
-const PROBE_CEILING_MS = 6_000;
 
 /**
  * Independent rule check, a transcription of the web `validateSolution`
@@ -90,28 +87,17 @@ function isValidSolution(c: SlalomCanon, { h, v }: SlalomTrail): boolean {
   return inOrder(order) || inOrder([...order].reverse());
 }
 
-describe("SlalomModel", () => {
-  for (const name of (Object.keys(boards) as (keyof typeof boards)[]).filter((n) => n !== "giant")) {
-    it(`solves the ${name} sample uniquely`, () => {
-      const c = fixture(name);
-      expect(classify(model(c))).toBe("unique");
-      const sol = solve(model(c));
-      expect(sol).not.toBeNull();
-      expect(isValidSolution(c, sol!)).toBe(true);
-    });
-  }
+describe("Slalom", () => {
+  const loops = [[3, 4], [4, 4], [4, 5]].flatMap(([rows, cols]) => allLoops(rows, cols).map((loop) => ({ rows, cols, loop })));
 
-  it("stays within its time on the 45x31 sample", () => {
-    // Unique (about 2.5 minutes of search here), far past the gate's budget: the gate
-    // must come back "unknown" on time, never a wrong verdict, and building the model
-    // (probing, which the budget doesn't cover) must stay short.
-    const t0 = Date.now();
-    const m = model(fixture("giant"));
-    expect(Date.now() - t0).toBeLessThan(PROBE_CEILING_MS);
-    expect(classify(m, { maxNodes: 50 })).toBe("unknown");
-  }, 60_000);
+  it.each(Object.keys(boards) as (keyof typeof boards)[])("proves the %s board unique", (name) => {
+    const c = fixture(name);
+    const { verdict, solution } = classifySlalom(c);
+    expect(verdict).toBe("unique");
+    expect(isValidSolution(c, solution!.trail)).toBe(true);
+  });
 
-  it("gate() stores the answer in the SlalomAnswer shape", () => {
+  it("stores the answer in the SlalomAnswer shape", () => {
     const c = fixture("easy");
     const result = gate(10, c);
     expect(result?.verdict).toBe("unique");
@@ -122,78 +108,68 @@ describe("SlalomModel", () => {
     expect(isValidSolution(c, trail)).toBe(true);
   });
 
+  it("is 'unknown' when the budget runs out", () => {
+    expect(gate(10, fixture("giant"), { deadline: Date.now() - 1 })).toEqual({ verdict: "unknown", solution: null });
+  });
+
   it("finds several loops once the gate numbers are dropped", () => {
     const c = fixture("vol194-4");
     for (const g of c.gates) g.number = null;
-    expect(classify(model(c))).toBe("multiple");
+    expect(classifySlalom(c).verdict).toBe("multiple");
   });
 
-  it("rejects a misread number that no loop can satisfy", () => {
+  it.each<[string, (c: SlalomCanon) => void]>([
+    ["two numbers are swapped", (c) => ([c.gates[0].number, c.gates[1].number] = [3, 2])],
+    ["gateCount disagrees with the gates", (c) => (c.gateCount = 9)],
+    ["two gates claim the same number", (c) => (c.gates[2].number = 2)],
+    ["the start is a wall", (c) => (c.cells[0][0] = 1)],
+  ])("finds no loop when %s", (_, spoil) => {
     const c = fixture("easy");
-    // Swap the 2 and 3: the two top gates are then in an impossible order.
-    c.gates[0].number = 3;
-    c.gates[1].number = 2;
-    const verdict = classify(model(c));
-    expect(["none", "multiple"]).toContain(verdict);
-    if (verdict === "multiple") return;
-    expect(solve(model(c))).toBeNull();
+    spoil(c);
+    expect(classifySlalom(c)).toEqual({ verdict: "none", solution: null });
   });
 
-  it("is unsolvable when gateCount disagrees with the gates", () => {
-    const c = fixture("easy");
-    c.gateCount = 9;
-    expect(classify(model(c))).toBe("none");
-  });
-
-  it("is unsolvable when two gates claim the same number", () => {
-    const c = fixture("easy");
-    c.gates[2].number = 2;
-    expect(classify(model(c))).toBe("none");
-  });
-
-  it("is unsolvable when the start is a wall", () => {
-    const c = fixture("easy");
-    c.cells[0][0] = 1;
-    expect(classify(model(c))).toBe("none");
-  });
-
-  it("handles a tiny loop with one gate", () => {
-    // 2x3, start top-left, one vertical gate in the middle column of the top row.
-    const c: SlalomCanon = {
-      cells: [[0, 0, 0], [0, 1, 0]],
-      start: { row: 0, col: 0 },
-      gateCount: 1,
-      gates: [{ orientation: "v", line: 1, from: 0, to: 0, number: 1 }],
-    };
-    // The bottom middle is a wall, so no loop exists through the gate.
-    expect(classify(model(c))).toBe("none");
-    c.cells[1][1] = 0;
-    c.cells.push([0, 0, 0]);
-    c.gates[0].to = 0;
-    // 3x3: the gate cell (0,1) can only be crossed left-right, via the top row.
-    const sol = solve(model(c));
-    expect(sol).not.toBeNull();
-    expect(isValidSolution(c, sol!)).toBe(true);
-  });
-
-  it("agrees with brute force on random small boards", () => {
-    const rand = rng(12345);
-    const tally: Record<string, number> = {};
-    for (let t = 0; t < 400; t++) {
-      const rows = 3 + Math.floor(rand() * 2);
-      const cols = 3 + Math.floor(rand() * 3);
-      const c = randomBoard(rows, cols, rand);
-      if (!c) continue;
-      const expected = bruteForce(c);
-      const verdict = classify(model(c));
-      tally[verdict] = (tally[verdict] ?? 0) + 1;
-      expect({ board: JSON.stringify(c), verdict }).toEqual({ board: JSON.stringify(c), verdict: expected });
-      if (verdict === "unique") expect(isValidSolution(c, solve(model(c))!)).toBe(true);
-    }
-    // The generator must reach every verdict, or the check proves little.
-    expect(Object.keys(tally).sort()).toEqual(["multiple", "none", "unique"]);
+  agreesWithBruteForce("random boards", { boards: 2000, seed: 10 }, classifySlalom, (dice) => {
+    let canon: SlalomCanon | null = null;
+    while (!canon) canon = dice.rand() < 0.25 ? randomBoard(3 + dice.pick(2), 3 + dice.pick(3), dice.rand) : boardAround(loops[dice.pick(loops.length)], dice);
+    return { canon, answers: bruteForce(canon) };
   });
 });
+
+/**
+ * A board that a given loop solves: some cells off it are walls, and gates are wall-to-wall
+ * runs that it crosses once, numbered in its order. Now and then a number is wrong.
+ */
+function boardAround({ rows, cols, loop }: { rows: number; cols: number; loop: Loop }, { rand, pick }: Dice): SlalomCanon | null {
+  const on = new Set(loop.map(([r, c]) => `${r},${c}`));
+  const cells = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => Number(!on.has(`${r},${c}`) && rand() < 0.5)));
+  const from = pick(loop.length);
+  const walk = [...loop.slice(from), ...loop.slice(0, from)];
+  const taken = new Set<string>();
+  const gates: SlalomCanon["gates"] = [];
+  walk.forEach(([r, c], i) => {
+    const [y, x] = walk[(i + 1) % walk.length];
+    const [b, a] = walk[(i + walk.length - 1) % walk.length];
+    // The loop goes straight on here, and a gate lies across it.
+    if (i === 0 || y - r !== r - b || x - c !== c - a || rand() < 0.3) return;
+    const [dr, dc] = y === r ? [1, 0] : [0, 1];
+    const ends = [-1, 1].map((way) => {
+      let k = 0;
+      while (cells[r + way * (k + 1) * dr]?.[c + way * (k + 1) * dc] === 0) k++;
+      return way * k;
+    });
+    const run = Array.from({ length: ends[1] - ends[0] + 1 }, (_, k) => `${r + (ends[0] + k) * dr},${c + (ends[0] + k) * dc}`);
+    if (run.filter((cell) => on.has(cell)).length > 1 || run.some((cell) => taken.has(cell))) return;
+    run.forEach((cell) => taken.add(cell));
+    const at = dr ? r : c;
+    gates.push({ orientation: dr ? "v" : "h", line: dr ? c : r, from: at + ends[0], to: at + ends[1], number: null });
+  });
+  const share = [0, 0.4, 1][pick(3)];
+  gates.forEach((g, i) => (g.number = rand() < share ? i + 1 : null));
+  if (rand() < 0.15 && gates.length > 1) [gates[0].number, gates[1].number] = [gates[1].number, gates[0].number];
+  if (gates.length === 0) return null;
+  return { cells, start: { row: walk[0][0], col: walk[0][1] }, gateCount: gates.length, gates };
+}
 
 /**
  * A random board with wall-to-wall gates (as the editor and parser make them): walls at
@@ -241,22 +217,22 @@ function randomBoard(rows: number, cols: number, rand: () => number): SlalomCano
   return { cells, start: { row: sr, col: sc }, gateCount: gates.length, gates };
 }
 
-/** "unique" / "multiple" / "none" by enumerating every simple loop through the start. */
-function bruteForce(c: SlalomCanon): string {
+/** Up to two answers, by walking every simple loop through the start. */
+function bruteForce(c: SlalomCanon): { trail: SlalomTrail }[] {
   const rows = c.cells.length;
   const cols = c.cells[0].length;
   const seen = new Set<string>();
   const onPath = new Set<string>();
   const h = Array.from({ length: rows }, () => Array<number>(cols - 1).fill(0));
   const v = Array.from({ length: rows - 1 }, () => Array<number>(cols).fill(0));
-  let found = 0;
+  const found: { trail: SlalomTrail }[] = [];
   const { row: sr, col: sc } = c.start;
   const setEdge = (a: [number, number], b: [number, number], x: number) => {
     if (a[0] === b[0]) h[a[0]][Math.min(a[1], b[1])] = x;
     else v[Math.min(a[0], b[0])][a[1]] = x;
   };
   const dfs = (cur: [number, number], len: number) => {
-    if (found >= 2) return;
+    if (found.length >= 2) return;
     for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const nxt: [number, number] = [cur[0] + dr, cur[1] + dc];
       if (nxt[0] < 0 || nxt[1] < 0 || nxt[0] >= rows || nxt[1] >= cols || c.cells[nxt[0]][nxt[1]]) continue;
@@ -266,7 +242,7 @@ function bruteForce(c: SlalomCanon): string {
         const key = JSON.stringify([h, v]);
         if (!seen.has(key)) {
           seen.add(key);
-          if (isValidSolution(c, { h, v })) found++;
+          if (isValidSolution(c, { h, v })) found.push({ trail: structuredClone({ h, v }) });
         }
         setEdge(cur, nxt, 0);
         continue;
@@ -281,5 +257,5 @@ function bruteForce(c: SlalomCanon): string {
     }
   };
   if (!c.cells[sr][sc]) dfs([sr, sc], 1);
-  return found === 0 ? "none" : found === 1 ? "unique" : "multiple";
+  return found;
 }

@@ -37,6 +37,8 @@ export interface SatOptions {
    * search order). Default 0: no randomness, so the gate is reproducible.
    */
   seed?: number;
+  /** Give up, as at the deadline, after this many conflicts in all. Default: never. */
+  maxConflicts?: number;
 }
 
 /** Arena header: [size, flags, activity (float32 bits)], then the literals. */
@@ -84,6 +86,7 @@ export class SatSolver {
   private unsat = false;
   /** Conflicts so far (all solves), for tests and tuning. */
   conflicts = 0;
+  private readonly maxConflicts: number;
   /** The arena viewed as floats, for clause activities. */
   private memF = new Float32Array(this.mem.buffer);
   private claInc = 1;
@@ -98,6 +101,7 @@ export class SatSolver {
   constructor(options: SatOptions = {}) {
     this.minLearnts = options.minLearnts ?? 2000;
     this.rngState = options.seed ?? 0;
+    this.maxConflicts = options.maxConflicts ?? Infinity;
   }
 
   /** mulberry32 in [0, 1). */
@@ -204,7 +208,8 @@ export class SatSolver {
       if (confl >= 0) {
         this.conflicts++;
         conflictsHere++;
-        if (deadline !== undefined && (this.conflicts & 63) === 0 && Date.now() >= deadline) {
+        const late = deadline !== undefined && (this.conflicts & 63) === 0 && Date.now() >= deadline;
+        if (late || this.conflicts >= this.maxConflicts) {
           throw new SearchBudgetExceeded(this.conflicts);
         }
         if (this.trailLim.length === 0) {
