@@ -84,13 +84,11 @@ const step = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 
 function solves({ cols, numbers, arrows }: OminoTreeCanon, d: Division): boolean {
   if (numbers.flat().some((n, x) => n > 0 && n !== d.size[x])) return false;
-  const touched = new Set<number>();
   for (const { r, c, dir } of arrows) {
     const [x, y] = [r * cols + c, (r + step[dir][0]) * cols + c + step[dir][1]];
     if (d.arrows.get([Math.min(x, y), Math.max(x, y)].join())?.dir !== dir) return false;
-    touched.add(d.block[x]).add(d.block[y]);
   }
-  return d.block.every((b) => touched.has(b));
+  return true;
 }
 
 function wallsOf(rows: number, cols: number, block: number[]): OminoTreeSolution {
@@ -106,12 +104,7 @@ function wallsOf(rows: number, cols: number, block: number[]): OminoTreeSolution
 describe("agrees with brute force on random small boards", () => {
   const sizes = [[2, 3], [3, 3], [2, 5], [3, 4], [4, 3]].map(([rows, cols]) => {
     const all = divisions(rows, cols);
-    // The ones some set of arrows makes an answer: every block has an arrow.
-    const possible = all.filter((d) => {
-      const touched = new Set([...d.arrows.keys()].flatMap((k) => k.split(",").map((x) => d.block[Number(x)])));
-      return d.block.every((b) => touched.has(b));
-    });
-    return { rows, cols, all, possible };
+    return { rows, cols, all };
   });
 
   it("knows every division", () => {
@@ -124,8 +117,8 @@ describe("agrees with brute force on random small boards", () => {
     const pick = (n: number) => Math.floor(rand() * n);
     const seen = { none: 0, unique: 0, multiple: 0, unknown: 0 };
     for (let i = 0; i < 1000; i++) {
-      const { rows, cols, possible } = sizes[pick(sizes.length)];
-      const d = possible[pick(possible.length)];
+      const { rows, cols, all } = sizes[pick(sizes.length)];
+      const d = all[pick(all.length)];
       const [keepArrow, keepNumber] = [[1, 0.8, 0.6][pick(3)], [0, 0.1, 0.4][pick(3)]];
       const arrows = [...d.arrows.values()].filter(() => rand() < keepArrow);
       const flat = d.size.map((n) => (rand() < keepNumber ? n : 0));
@@ -133,7 +126,7 @@ describe("agrees with brute force on random small boards", () => {
       if (rand() < 0.15) flat[pick(flat.length)] = 1 + pick(5);
       const numbers = Array.from({ length: rows }, (_, r) => flat.slice(r * cols, (r + 1) * cols));
       const board = { rows, cols, numbers, arrows };
-      const answers = possible.filter((x) => solves(board, x));
+      const answers = all.filter((x) => solves(board, x));
       const want = answers.length === 0 ? "none" : answers.length === 1 ? "unique" : "multiple";
       const { verdict, solution } = classifyOminoTree(board);
       expect({ board, verdict }).toEqual({ board, verdict: want });
@@ -152,9 +145,14 @@ describe("gate()", () => {
     }, 30_000);
   }
 
-  it("none when a block can't have an arrow, or an arrow points into a 1", () => {
-    expect(gate(38, canon([[0, 0], [0, 0]], []))!.verdict).toBe("none");
-    expect(gate(38, canon([[1, 0, 0, 1]], ["0,0 right"]))!.verdict).toBe("none");
+  it("a block needs no arrow", () => {
+    expect(gate(38, canon([[1, 0, 0, 1]], ["0,0 right"]))).toEqual({
+      verdict: "unique",
+      solution: { grids: { h: [], v: [[1, 0, 1]] } },
+    });
+  });
+
+  it("none when an arrow points into a 1", () => {
     expect(gate(38, canon([[0, 0, 1]], ["0,1 right"]))!.verdict).toBe("none");
   });
 

@@ -6,7 +6,6 @@ import { OminoTreeCanon, OminoTreeSolution, isAnswer, piecesOf, readBoard, toWal
  * Omino Tree's gate, a SAT encoding. `same(x, y)` says two cells are in one block, for every
  * pair of cells, with the clauses that make it an equivalence. Then:
  *
- *  - every cell shares its block with an arrow's start or end;
  *  - a number counts the cells of its block;
  *  - across an arrow, the end block is the start block moved by some offset plus one new
  *    cell. One offset variable each: with it on, the start's cells land on cells of the end
@@ -69,9 +68,6 @@ export function classifyOminoTree(
         clause(not(same(x, y)), ...near[y].map((z) => same(z, x)));
       }
     }
-
-    const ends = [...new Set(arrows.flat())];
-    for (let x = 0; x < cellCount; x++) clause(...ends.map((t) => same(x, t)));
 
     // Counting: atLeast[k] after some cells says more than k of them are in the block.
     numbers.forEach((n, x) => {

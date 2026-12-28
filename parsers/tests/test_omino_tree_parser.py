@@ -8,7 +8,7 @@ checks the transcription.
 
 Numbers come from EasyOCR, so ``read_grid_clues`` is replaced by a spy that returns the
 canon's numbers; the test covers geometry, arrows, and that arrows are whitened out of
-the image the OCR reads. (Live EasyOCR reads of all four samples matched the canons
+the image the OCR reads. (Live EasyOCR reads of the first four samples matched the canons
 exactly at full, 2000 and 1200 px when the parser was written.)
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from puzzle_parsers.omino_tree.grid_detector import detect_omino_tree
 from puzzle_parsers.omino_tree.parser import OminoTreeParser
 
 DOCS_DIR = Path(__file__).parents[2] / "docs" / "omino-tree"
-SAMPLES = [f"board-omino-tree-{i}" for i in (1, 2, 3, 4)]
+SAMPLES = [f"board-omino-tree-{i}" for i in (1, 2, 3, 4, 5, 6)]
 SIZES = [None, 2000, 1200]
 
 

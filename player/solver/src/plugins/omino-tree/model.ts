@@ -78,9 +78,7 @@ export function piecesOf({ near }: Board, joined: (x: number, y: number) => bool
 /** Do the blocks, given as each cell's cell list, solve the board? */
 export function isAnswer({ numbers, arrows, cols }: Board, block: number[][]): boolean {
   if (numbers.some((n, x) => n > 0 && n !== block[x].length)) return false;
-  if (arrows.some(([a, b]) => block[a] === block[b] || !grows(block[a], block[b], cols))) return false;
-  const touched = new Set(arrows.flat().map((x) => block[x]));
-  return block.every((cells) => touched.has(cells));
+  return arrows.every(([a, b]) => block[a] !== block[b] && grows(block[a], block[b], cols));
 }
 
 export function toWalls({ rows, cols, borders }: Board, block: number[][]): OminoTreeSolution {

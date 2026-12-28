@@ -130,13 +130,12 @@ function arrowHolds(a: OminoTreeArrow, blocks: Blocks): boolean {
 }
 
 /**
- * Blocks that pass every rule on their own: every number equals the size, at least
- * one arrow start or end inside, and every arrow touching it holds.
+ * Blocks that pass every rule on their own: every number equals the size and every
+ * arrow touching it holds. A block without an arrow is fine (Vol.196's 5 and 6 have some).
  */
 export function validBlockIds(canon: OminoTreeCanon, blocks: Blocks): Set<number> {
   const n = blocks.cells.length;
   const ok = Array(n).fill(true);
-  const touched = Array(n).fill(false);
   blocks.cells.forEach((cells, id) => {
     for (const [r, c] of cells) {
       const num = canon.numbers[r]?.[c] ?? 0;
@@ -147,11 +146,10 @@ export function validBlockIds(canon: OminoTreeCanon, blocks: Blocks): Set<number
     const [er, ec] = arrowEnd(a);
     const s = blocks.ids[a.r][a.c];
     const e = blocks.ids[er][ec];
-    touched[s] = touched[e] = true;
     if (!arrowHolds(a, blocks)) ok[s] = ok[e] = false;
   }
   const out = new Set<number>();
-  for (let id = 0; id < n; id++) if (ok[id] && touched[id]) out.add(id);
+  for (let id = 0; id < n; id++) if (ok[id]) out.add(id);
   return out;
 }
 

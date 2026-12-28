@@ -20,9 +20,9 @@ import kotlinx.serialization.json.intOrNull
  * userValues: "h:r,c" / "v:r,c" -> 1 per wall, matching the web board exactly.
  *
  * Blocks are the components of cells joined across edges without a wall. A block is valid
- * when every number in it equals its size, it holds an arrow start or end, and every arrow
- * touching it crosses into another block whose shape is this one's (same orientation,
- * translated) plus one cell.
+ * when every number in it equals its size and every arrow touching it crosses into another
+ * block, the end's shape being the start's (same orientation, translated) plus one cell. A
+ * block without an arrow is fine.
  */
 object OminoTreeEngine : PuzzleEngine {
     override val puzzleType: Int = 38
@@ -148,7 +148,6 @@ object OminoTreeEngine : PuzzleEngine {
     fun validBlockIds(board: Board, blocks: Blocks): Set<Int> {
         val n = blocks.cells.size
         val ok = BooleanArray(n) { true }
-        val touched = BooleanArray(n)
         blocks.cells.forEachIndexed { id, cells ->
             for ((r, c) in cells) {
                 val num = board.number(r, c)
@@ -159,14 +158,12 @@ object OminoTreeEngine : PuzzleEngine {
             val (er, ec) = a.end
             val s = blocks.ids[a.r][a.c]
             val e = blocks.ids[er][ec]
-            touched[s] = true
-            touched[e] = true
             if (!holds(a, blocks)) {
                 ok[s] = false
                 ok[e] = false
             }
         }
-        return (0 until n).filterTo(HashSet()) { ok[it] && touched[it] }
+        return (0 until n).filterTo(HashSet()) { ok[it] }
     }
 
     override fun extractAnswer(puzzle: Puzzle, userValues: Map<String, Int>): JsonObject {
