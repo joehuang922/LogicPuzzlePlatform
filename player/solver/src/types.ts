@@ -118,3 +118,7 @@ export interface SolverPlugin<Canon = unknown, Board = unknown, Solution = numbe
   /** Text for a placement reached through eliminations, e.g. "R4C5 is 7." */
   describePlacement?(board: Board, cell: number, value: number): string;
 }
+
+/** A gate-only plugin that brings its own classification, with no model for the drivers. */
+export type SatPlugin<Canon, Solution> = Pick<SolverPlugin<Canon, unknown, Solution>, "puzzleType"> &
+  Required<Pick<SolverPlugin<Canon, unknown, Solution>, "classify">>;

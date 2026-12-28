@@ -1,4 +1,4 @@
-import { SolverPlugin } from "./types";
+import { SatPlugin, SolverPlugin } from "./types";
 import { sudokuPlugin } from "./plugins/sudoku";
 import { kakuroPlugin } from "./plugins/kakuro";
 import { blockKakuroPlugin } from "./plugins/block-kakuro";
@@ -38,6 +38,7 @@ import { shakashakaPlugin } from "./plugins/shakashaka";
 import { numberLinkPlugin } from "./plugins/number-link";
 import { balanceLinkPlugin } from "./plugins/balance-link";
 import { lRingPlugin, perfectLRingPlugin } from "./plugins/l-ring";
+import { tetroChainKPlugin } from "./plugins/tetro-chain-k";
 import { countryRoadPlugin } from "./plugins/country-road";
 import { halfFullPaintPlugin } from "./plugins/half-full-paint";
 import { minusRoomPlugin } from "./plugins/minus-room";
@@ -57,7 +58,7 @@ import { chainSudokuPlugin } from "./plugins/chain-sudoku";
 // per-type Canon/Board/Solution shapes meet the generic drivers, so `any` here is
 // deliberate: the gate drives each plugin through its own model and serializer, which
 // stay internally type-safe. (Plugins keep their precise types at their definition sites.)
-type AnyPlugin = SolverPlugin<any, any, any>;
+type AnyPlugin = SolverPlugin<any, any, any> | (SatPlugin<any, any> & Partial<SolverPlugin<any, any, any>>);
 
 // Registry keyed by puzzleType, mirroring player/frontend/src/progress/index.ts.
 // A type with a registered plugin is gated (D8); others bypass until their plugin lands.
@@ -113,6 +114,7 @@ register(majorityYajilixPlugin);
 register(minusRoomPlugin);
 register(halfFullPaintPlugin);
 register(countryRoadPlugin);
+register(tetroChainKPlugin);
 register(chocoBananaPlugin);
 register(zigzagSudokuPlugin);
 register(diagonalSudokuPlugin);

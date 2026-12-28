@@ -160,6 +160,16 @@ Kuralin's circle editing, no walls:
   `TetroChainKMiniBoard` for the batch tile.
 - Not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/tetro-chain-k` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable for every place a tetromino can lie; each shaded cell is under one, and the
+  cells beside a tetromino are unshaded.
+- The chain through the corners is enforced lazily: a clause is added when an answer falls
+  apart.
+- As of 2026-12-28 the 4 production boards are all unique and settle in about 10 ms.
+
 # Misc
 
 ## Coordinate convention

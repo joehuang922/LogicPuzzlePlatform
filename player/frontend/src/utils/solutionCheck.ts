@@ -561,6 +561,11 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       return want.get(key.slice(5)) === value;
     };
   },
+  // Tetro Chain K: { states: height x width, 1 = shaded }; "col,row" -> 1 shaded, 2 a dot.
+  50: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

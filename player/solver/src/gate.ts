@@ -41,7 +41,7 @@ export function gate(puzzleType: number, canon: unknown, budget?: SearchBudget):
   // construction-time deduction) is built once.
   const { verdict, solution: grid } = plugin.classify
     ? plugin.classify(canon, effective)
-    : classifyAndSolve(plugin.buildModel(canon), effective);
+    : classifyAndSolve(plugin.buildModel!(canon), effective);
   if (verdict !== "unique") return { verdict, solution: null };
   const solution = grid && plugin.serializeSolution ? plugin.serializeSolution(grid) : grid;
   return { verdict, solution };
