@@ -193,6 +193,16 @@ problem points are ringed red.
   `MelonPieMiniBoard` for the batch tile, framed red on problems.
 - Not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/melon-pie` proves uniqueness at create/edit (the auto-solve
+gate) and stores the lines for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per segment, and three for its colour, which runs on round bends and straight
+  over crossings.
+- Rings without a circle and lines that fall apart are cut out lazily: a clause is added
+  when an answer has one.
+- As of 2026-12-28 the 3 production boards are all unique and settle in about 10 ms.
+
 # Misc
 
 ## Coordinate convention

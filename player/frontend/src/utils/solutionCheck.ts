@@ -625,6 +625,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const drawn = new Set(s.segments.map((ends) => `s:${ends}`));
     return (key, value) => (key.startsWith("s:") && value === 1 ? drawn.has(key) : null);
   },
+  // Melon Pie: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a segment, 2 a cross.
+  49: (canon, s) => {
+    const [rows, cols] = [Number(canon.height), Number(canon.width)];
+    const sol = s.edges as Json | undefined;
+    return layered({ "h:": grid(sol?.h, rows + 1, cols), "v:": grid(sol?.v, rows, cols + 1) });
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

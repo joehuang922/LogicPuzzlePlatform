@@ -433,6 +433,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "s:0,0,1,2": 1 })).toBe(false);
   });
 
+  it("melon pie: segments and crosses against the stored answer", () => {
+    const p = puzzle(49, { width: 2, height: 1, circles: [] }, { edges: { h: [[1, 1], [0, 0]], v: [[0, 0, 1]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:1,1": 2, "v:0,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:1,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "v:0,2": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

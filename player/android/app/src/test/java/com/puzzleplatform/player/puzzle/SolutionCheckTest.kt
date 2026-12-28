@@ -334,6 +334,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `melon pie segments and crosses against the stored answer`() {
+        val canon = """{"width":2,"height":1,"circles":[]}"""
+        val p = puzzle(49, canon, """{"edges":{"h":[[1,1],[0,0]],"v":[[0,0,1]]}}""")
+        assertEquals(true, MelonPieEngine.matchesSolution(p, mapOf("h:0,0" to 1, "h:1,1" to 2, "v:0,2" to 1)))
+        assertEquals(false, MelonPieEngine.matchesSolution(p, mapOf("h:1,0" to 1)))
+        assertEquals(false, MelonPieEngine.matchesSolution(p, mapOf("v:0,2" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")
