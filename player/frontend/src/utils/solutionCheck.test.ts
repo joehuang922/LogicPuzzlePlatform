@@ -420,6 +420,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "c:0,1": 2 })).toBe(false);
   });
 
+  it("hashi: bridges against the stored answer", () => {
+    const p = puzzle(34, { cells: [[3, 0, 2], [1, 0, 0]] }, { bridges: { h: [[2, 2], [0, 0]], v: [[1, 0, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 2, "h:0,1": 1, "v:0,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "v:0,2": 1 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

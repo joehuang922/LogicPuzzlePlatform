@@ -602,6 +602,22 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.shaded, Number(canon.rows), Number(canon.cols));
     return sol && onOff(sol, "c:", 1, 2, false);
   },
+  // Hashi: { bridges: { h, v } }, 0-2 on each segment; "h:row,col" / "v:row,col" -> 1 or 2
+  // bridges. One where the solution has two is on the way there.
+  34: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const sol = s.bridges as Json | undefined;
+    const h = grid(sol?.h, rows, cols - 1);
+    const v = grid(sol?.v, rows - 1, cols);
+    if (!h || !v) return null;
+    return (key, value) => {
+      const rc = pair(key.slice(2));
+      const want = rc && (key.startsWith("h:") ? h : key.startsWith("v:") ? v : [])[rc[0]]?.[rc[1]];
+      return want === null || want === undefined || value < 1 ? null : value <= want;
+    };
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

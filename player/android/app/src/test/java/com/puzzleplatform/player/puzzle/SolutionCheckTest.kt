@@ -317,6 +317,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `hashi bridges against the stored answer`() {
+        val canon = """{"cells":[[3,0,2],[1,0,0]]}"""
+        val p = puzzle(34, canon, """{"bridges":{"h":[[2,2],[0,0]],"v":[[1,0,0]]}}""")
+        assertEquals(true, HashiEngine.matchesSolution(p, mapOf("h:0,0" to 2, "h:0,1" to 1, "v:0,0" to 1)))
+        assertEquals(false, HashiEngine.matchesSolution(p, mapOf("v:0,0" to 2)))
+        assertEquals(false, HashiEngine.matchesSolution(p, mapOf("v:0,2" to 1)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")

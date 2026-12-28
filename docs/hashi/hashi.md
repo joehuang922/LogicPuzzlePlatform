@@ -156,6 +156,16 @@ Implemented in `parsers/src/puzzle_parsers/hashi/`. The print has no grid lines 
 
 Measured against the hand-checked canons (`hashi-board-{small,small-2,medium}.canon.json`): all three parse exactly with live EasyOCR at full size, 2000, 1080 and 800 px. That is 32, 25 and 102 islands. `tests/test_hashi_parser.py` pins positions and sizes at those sizes, with the reads stubbed.
 
+## Solver
+
+`player/solver/src/plugins/hashi` proves uniqueness at create/edit (the auto-solve
+gate) and stores the bridges for the on-track check. It uses the SAT solver (`src/sat/`).
+- Two variables per pair of islands that see each other: a bridge, and a second one.
+- That the islands hang together is enforced lazily: a clause is added when an answer falls
+  apart.
+- As of 2026-12-28 the 3 production boards are all unique (CP-SAT agrees) and settle in under
+  0.1 s, the 15x25 one included.
+
 # Misc
 
 ## Coordinate convention
