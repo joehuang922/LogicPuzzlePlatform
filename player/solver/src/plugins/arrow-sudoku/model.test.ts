@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { gate } from "../../gate";
 import { nextHint, nextPlacement } from "../../hint";
 import { classify, countSolutions } from "../../drivers";
+import { rng } from "../../testing/rng";
 import { ArrowSudokuCanon, ArrowSudokuModel, buildArrowBoard } from ".";
 import { cageSupport, withArrows } from "../sudoku/units";
 import { SUDOKU_GEOMETRY } from "../sudoku/board";
@@ -37,8 +38,7 @@ describe("arrow support", () => {
   });
 
   it("agrees with brute force on random domains", () => {
-    let seed = 7;
-    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const rnd = rng(7);
     for (const cells of [[0, 1, 10], [20, 30, 40, 41], [30, 20, 19]]) {
       for (let t = 0; t < 60; t++) {
         const dom = new Array(81).fill(0).map(() => (rnd() < 0.5 ? ALL : 1022) & Math.floor(rnd() * 1024) & ALL);

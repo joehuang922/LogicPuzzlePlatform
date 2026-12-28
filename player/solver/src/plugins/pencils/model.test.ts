@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { PencilsModel, PencilsCanon, PencilsSolution } from "./model";
 import { classifyPencils } from "./sat";
 import boards from "./fixtures.json";
@@ -173,8 +174,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  let seed = 808;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(808);
 
   it("matches the exhaustive count on 300 boards", () => {
     const verdicts = { 0: 0, 1: 0, 2: 0 };
@@ -214,14 +214,7 @@ describe("sample boards (docs/pencils)", () => {
 });
 
 describe("the SAT gate", () => {
-  // mulberry32: the LCG above loses low bits in a double and soon repeats its boards.
-  let seed = 4711;
-  const rand = () => {
-    let t = (seed = (seed + 0x6d2b79f5) | 0);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
-  };
+  const rand = rng(4711);
 
   it("agrees with the native model on 400 boards (cut from the samples, or built from an answer)", () => {
     const all = [...Object.values(boards), ...Object.values(giants)] as unknown as PencilsCanon[];

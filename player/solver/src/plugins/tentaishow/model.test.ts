@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { TentaishowModel, TentaishowCanon, TentaishowSolution } from "./model";
 import boards from "./fixtures.json";
 
@@ -109,14 +110,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with every tiling of small boards", () => {
-  // mulberry32
-  let seed = 2020;
-  const rand = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rand = rng(2020);
   const pick = (n: number) => Math.floor(rand() * n);
 
   for (const [height, width] of [[3, 3], [3, 4], [4, 4], [3, 5]]) {

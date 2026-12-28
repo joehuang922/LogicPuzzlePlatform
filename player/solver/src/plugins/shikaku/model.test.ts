@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { ShikakuModel, ShikakuCanon, ShikakuSolution } from "./model";
 import boards from "./fixtures.json";
 
@@ -87,8 +88,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  let seed = 2222;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(2222);
 
   /** A random tiling into rectangles, one clue (its area) dropped in each. */
   function randomBoard(): ShikakuCanon {

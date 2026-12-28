@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { SlalomModel, SlalomCanon, SlalomTrail } from "./model";
 import boards from "./fixtures.json";
 
@@ -176,8 +177,7 @@ describe("SlalomModel", () => {
   });
 
   it("agrees with brute force on random small boards", () => {
-    let seed = 12345;
-    const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
+    const rand = rng(12345);
     const tally: Record<string, number> = {};
     for (let t = 0; t < 400; t++) {
       const rows = 3 + Math.floor(rand() * 2);

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { HellGolfModel, HellGolfCanon, HellGolfSolution } from "./model";
 import boards from "./fixtures.json";
 
@@ -98,14 +99,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  // mulberry32: the LCG other tests use loses low bits in a double and soon repeats itself.
-  let seed = 1919;
-  const rand = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rand = rng(1919);
   const pick = (n: number) => Math.floor(rand() * n);
 
   /** Where a ball at (r, k) comes to rest after 1 to n random moves over any cell. */

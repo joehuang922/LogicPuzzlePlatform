@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { MasyuModel, MasyuCanon, MasyuEdges } from "./model";
 import boards from "./fixtures.json";
 
@@ -134,9 +135,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  // Deterministic LCG so a failure reproduces.
-  let seed = 12345;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(12345);
   const cases: string[][] = [];
   for (let i = 0; i < 400; i++) {
     // 3x3, 3x4 or 4x3: at most 17 edges, so 131k subsets to enumerate.

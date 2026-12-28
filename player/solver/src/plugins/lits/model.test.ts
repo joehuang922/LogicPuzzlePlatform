@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
+import { rng } from "../../testing/rng";
 import { LitsModel, LitsCanon } from "./model";
 import { canonFromRegions, isValidSolution, UNIQUE, MULTIPLE, NONE } from "./fixtures";
 
@@ -129,11 +130,7 @@ describe("Nikoli Vol. 193 boards", () => {
 
 /** Deterministic random partition of a rows x cols grid into connected regions. */
 function randomRegions(rows: number, cols: number, seed: number): string[] {
-  let s = seed;
-  const rnd = () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x7fffffff;
-  };
+  const rnd = rng(seed);
   const owner = new Array<number>(rows * cols).fill(-1);
   let next = 0;
   for (let start = 0; start < rows * cols; start++) {
