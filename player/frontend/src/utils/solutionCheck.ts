@@ -89,7 +89,7 @@ function placed(canon: Json, solution: Json, list: string[], entry: "word" | "nu
 }
 
 /**
- * Number Link and Balance Link: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a
+ * Number Link, Balance Link and the L-Rings: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a
  * segment. A cleared segment (0) says nothing.
  */
 function segments(canon: Json, s: Json): Expect | null {
@@ -293,6 +293,9 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   // Number Link and Balance Link.
   17: segments,
   32: segments,
+  // L-Ring and Perfect L-Ring.
+  33: segments,
+  42: segments,
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {

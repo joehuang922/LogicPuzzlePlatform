@@ -159,6 +159,10 @@ object LRingEngine : PuzzleEngine {
     override fun restoreUserValues(puzzle: Puzzle, answer: JsonObject): Map<String, Int> =
         MasyuEngine.restoreUserValues(puzzle, answer)
 
+    /** Every drawn segment is on the stored loop, as in Masyu. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? =
+        MasyuEngine.matchesSolution(puzzle, userValues)
+
     /** Satisfied arrows / all arrows * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val cells = parseCells(puzzle)
@@ -187,6 +191,9 @@ object PerfectLRingEngine : PuzzleEngine {
 
     override fun restoreUserValues(puzzle: Puzzle, answer: JsonObject): Map<String, Int> =
         LRingEngine.restoreUserValues(puzzle, answer)
+
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? =
+        LRingEngine.matchesSolution(puzzle, userValues)
 
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double =
         LRingEngine.computeProgress(puzzle, userValues)

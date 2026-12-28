@@ -251,6 +251,16 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
   });
 
+  it("l-ring and perfect l-ring: drawn segments must be on the stored loop", () => {
+    // 2x3: the loop round the board; the right arrow's arm is 2, the other 1.
+    const cells = [[2, 0, 0], [0, 0, 0]];
+    for (const type of [33, 42]) {
+      const p = puzzle(type, { cells }, { edges: { h: [[1, 1], [1, 1]], v: [[1, 0, 1]] } });
+      expect(matchesSolution(p, { "h:0,1": 1, "v:0,2": 1 })).toBe(true);
+      expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+    }
+  });
+
   it("picto link: drawn segments and singles must be in the stored answer", () => {
     // The doc example: 2s down column 0, 4s along row 2, a 1 at (0,4).
     const cells = [[2, 0, 0, 0, 1], [2, 0, 0, 0, 0], [0, 4, 0, 0, 4], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];

@@ -133,6 +133,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `l-ring and perfect l-ring segments must be on the stored loop`() {
+        for (engine in listOf(LRingEngine, PerfectLRingEngine)) {
+            val p = puzzle(engine.puzzleType, """{"cells":[[2,0,0],[0,0,0]]}""", """{"edges":{"h":[[1,1],[1,1]],"v":[[1,0,1]]}}""")
+            assertEquals(true, engine.matchesSolution(p, mapOf("h:0,1" to 1, "v:0,2" to 1)))
+            assertEquals(false, engine.matchesSolution(p, mapOf("v:0,1" to 1)))
+        }
+    }
+
+    @Test
     fun `picto link segments and singles must be in the stored answer`() {
         val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
         val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +

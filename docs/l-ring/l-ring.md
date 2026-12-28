@@ -136,6 +136,17 @@ A solved board reads 100%, and a board with no arrows reads 0.
 - The parser validates that `cells` is rectangular with values 0–4.
 - Both samples parse exactly at full size, 1080 and 800 px with live Gemini. Hand-checked canons are in `l-ring-board-{1,2}.canon.json`, and `tests/test_l_ring_parser.py` pins them with the reads stubbed.
 
+## Solver
+
+`player/solver/src/plugins/l-ring` proves uniqueness at create/edit (the auto-solve gate) and
+stores the loop for the on-track check. It uses the SAT solver (`src/sat/`), with
+[Perfect L-Ring](../perfect-l-ring/perfect-l-ring.md) as a flag that adds its corner rule.
+- For every cell and direction it tracks how far the line runs straight, which gives both arms
+  of a turn their lengths.
+- That the arrows share one loop is enforced lazily: a loop with only some of them must be left.
+- As of 2026-12-28 every production board of both types (13 and 2) is unique, in about 10 ms
+  or less.
+
 # Misc
 
 ## Coordinate convention
