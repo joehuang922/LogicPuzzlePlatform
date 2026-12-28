@@ -401,6 +401,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     };
     return (key, value) => checks[key[0]]?.(key, value) ?? null;
   },
+  // Kuralin: Yajilin's answer and keys, on a height x width board.
+  28: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
+  },
   // Fillomino: { numbers: rows x cols, edges }; "c:col,row" -> the entered number, which
   // must match; "h:row,col" / "v:row,col" -> 1 a wall, which must sit where the solution's
   // numbers change (between two rooms).

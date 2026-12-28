@@ -215,6 +215,31 @@ object KuralinEngine : ShadeMarkEngine {
     }
 
     /**
+     * Every shaded cell, mark and line agrees with the stored solution (`solutionRepr`, in
+     * the answer's shape), as Yajilin: a shaded cell must be shaded there, a mark must not,
+     * a line must be on the loop.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val solution = puzzle.solutionRepr ?: return null
+        val edges = solution["edges"] as? JsonObject ?: return null
+        val blacks = SolutionCheck.grid(solution["blacks"], board.rows, board.cols) ?: return null
+        val h = SolutionCheck.grid(edges["h"], board.rows, board.cols - 1) ?: return null
+        val v = SolutionCheck.grid(edges["v"], board.rows - 1, board.cols) ?: return null
+        val checkB = SolutionCheck.onOff(blacks, "b:", BLACK, MARKED, rowFirst = true)
+        val checkH = SolutionCheck.onOff(h, "h:", 1, 0, rowFirst = true)
+        val checkV = SolutionCheck.onOff(v, "v:", 1, 0, rowFirst = true)
+        return SolutionCheck.matches(userValues) { key, value ->
+            when {
+                key.startsWith("b:") -> checkB.check(key, value)
+                key.startsWith("h:") -> checkH.check(key, value)
+                key.startsWith("v:") -> checkV.check(key, value)
+                else -> null
+            }
+        }
+    }
+
+    /**
      * True when the segments form one closed loop, every cell is exactly one of on-the-loop
      * or blackened, and every circle's comparison holds (port of KuralinBoard.tsx
      * validateSolution). Marks (2) are solver aids and count as unshaded.

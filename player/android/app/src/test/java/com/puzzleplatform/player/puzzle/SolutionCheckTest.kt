@@ -161,6 +161,18 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `kuralin shading, marks and lines against the stored answer`() {
+        val solution = """{"blacks":[[1,0,0],[1,0,0]],"edges":{"h":[[0,1],[0,1]],"v":[[0,1,1]]}}"""
+        val circles = """"circles":[{"dr":1,"dc":2,"color":2}]"""
+        val p = puzzle(28, """{"width":3,"height":2,$circles}""", solution)
+        assertEquals(true, KuralinEngine.matchesSolution(p, mapOf("b:0,0" to 1, "b:1,1" to 2, "h:0,1" to 1, "v:0,2" to 1)))
+        assertEquals(false, KuralinEngine.matchesSolution(p, mapOf("b:0,1" to 1)))
+        assertEquals(false, KuralinEngine.matchesSolution(p, mapOf("b:1,0" to 2)))
+        assertEquals(false, KuralinEngine.matchesSolution(p, mapOf("h:0,0" to 1)))
+        assertNull(KuralinEngine.matchesSolution(puzzle(28, """{"width":2,"height":2,$circles}""", solution), emptyMap()))
+    }
+
+    @Test
     fun `ripple effect numbers must match the stored grid`() {
         val p = puzzle(25, """{"cells":[[0,0,0]],"edges":{"h":[],"v":[[0,1]]}}""", """{"numbers":[[1,2,1]]}""")
         assertEquals(true, RippleEffectEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2)))

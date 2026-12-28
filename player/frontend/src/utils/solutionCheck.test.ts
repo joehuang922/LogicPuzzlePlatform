@@ -270,6 +270,18 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(13, { cells: [[null, null], [null, null]] }, solution), {})).toBeNull();
   });
 
+  it("kuralin: shading, marks and lines against the stored answer", () => {
+    // 2x3 with a gray circle between (0,0) and (0,1): the loop is the right 2x2.
+    const solution = { blacks: [[1, 0, 0], [1, 0, 0]], edges: { h: [[0, 1], [0, 1]], v: [[0, 1, 1]] } };
+    const canon = { width: 3, height: 2, circles: [{ dr: 1, dc: 2, color: 2 }] };
+    const p = puzzle(28, canon, solution);
+    expect(matchesSolution(p, { "b:0,0": 1, "b:1,1": 2, "h:0,1": 1, "v:0,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "b:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "b:1,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(28, { ...canon, width: 2 }, solution), {})).toBeNull();
+  });
+
   it("ripple effect: entered numbers must match the stored grid", () => {
     const p = puzzle(25, { cells: [[0, 0, 0]] }, { numbers: [[1, 2, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);

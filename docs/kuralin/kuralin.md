@@ -171,6 +171,16 @@ Implemented in `parsers/src/puzzle_parsers/kuralin/`. Circles can only sit on a 
 
 Accuracy metric: **circles-off** (wrong position or color). Both samples parse with 0 off (`tests/test_kuralin_parser.py` pins them).
 
+## Solver
+
+`player/solver/src/plugins/kuralin` proves uniqueness at create/edit (the auto-solve gate) and
+stores the solution for the on-track check. It is Yajilin's solver with the arrow clues
+swapped for circles: variables are the edges between adjacent cells and each cell's "shaded"
+flag. It propagates the cell rule (shaded: no lines; unshaded: exactly two), each circle as
+bounds on how many of its cells are shaded, and the loop rules shared with Masyu
+(`plugins/loop/lattice.ts`), then probes every variable both ways. That settles every
+production board as of 2026-12-28 (45, up to 17x17) without search, in under 25 ms.
+
 # Misc
 
 ## Coordinate convention
