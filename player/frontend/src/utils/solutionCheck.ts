@@ -673,6 +673,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       return rc && !placed.some(([r1, c1, r2, c2]) => r1 <= rc[0] && rc[0] <= r2 && c1 <= rc[1] && rc[1] <= c2);
     };
   },
+  // Ore Dango: { states: rows x cols, 1 = black }; "col,row" -> 1 black, 2 a dot.
+  58: (canon, s) => {
+    const board = canon.circles as unknown[][] | undefined;
+    if (!Array.isArray(board) || !Array.isArray(board[0])) return null;
+    const sol = grid(s.states, board.length, board[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;

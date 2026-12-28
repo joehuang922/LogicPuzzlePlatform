@@ -388,6 +388,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `ore dango shaded cells and dots against the stored grid`() {
+        val canon = """{"circles":[[1,1,1],[1,1,1]],"clues":[[-1,-1,-1],[-1,-1,-1]],"links":[]}"""
+        val p = puzzle(58, canon, """{"states":[[1,1,0],[1,1,0]]}""")
+        assertEquals(true, OreDangoEngine.matchesSolution(p, mapOf("0,0" to 1, "2,0" to 2, "1,1" to 1)))
+        assertEquals(false, OreDangoEngine.matchesSolution(p, mapOf("2,1" to 1)))
+        assertEquals(false, OreDangoEngine.matchesSolution(p, mapOf("0,1" to 2)))
+    }
+
+    @Test
     fun `nuritwin shaded cells and marks against the stored grid`() {
         val canon = """{"cells":[[0,0,0],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,0],[0,0]]}}"""
         val p = puzzle(9, canon, """{"states":[[1,0,1],[1,0,1]]}""")
