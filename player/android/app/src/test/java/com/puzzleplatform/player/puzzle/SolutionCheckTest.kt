@@ -173,6 +173,19 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `hell golf stops against the stored trails`() {
+        val canon = """{"lakes":[[0,0,0],[0,0,0]],"balls":[{"r":0,"c":0,"n":2},{"r":1,"c":0,"n":1}],"goals":[[1,2],[1,1]]}"""
+        val first = """{"path":[[0,0],[0,2],[1,2]]}"""
+        val p = puzzle(19, canon, """{"trails":[$first,{"path":[[1,0],[1,1]]}]}""")
+        assertEquals(true, HellGolfEngine.matchesSolution(p, emptyMap()))
+        assertEquals(true, HellGolfEngine.matchesSolution(p, mapOf("t:0:1" to 3, "t:0:2" to 6, "t:1:1" to 5)))
+        assertEquals(true, HellGolfEngine.matchesSolution(p, mapOf("t:0:1" to 3, "t:0:2" to 0)))
+        assertEquals(false, HellGolfEngine.matchesSolution(p, mapOf("t:0:1" to 2)))
+        assertEquals(false, HellGolfEngine.matchesSolution(p, mapOf("t:1:1" to 5, "t:1:2" to 6)))
+        assertNull(HellGolfEngine.matchesSolution(puzzle(19, canon, """{"trails":[$first]}"""), emptyMap()))
+    }
+
+    @Test
     fun `ripple effect numbers must match the stored grid`() {
         val p = puzzle(25, """{"cells":[[0,0,0]],"edges":{"h":[],"v":[[0,1]]}}""", """{"numbers":[[1,2,1]]}""")
         assertEquals(true, RippleEffectEngine.matchesSolution(p, mapOf("0,0" to 1, "1,0" to 2)))

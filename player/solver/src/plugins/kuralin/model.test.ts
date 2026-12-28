@@ -145,8 +145,14 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
+  // mulberry32: the LCG other tests use loses low bits in a double and soon repeats itself.
   let seed = 2828;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 
   it("matches the exhaustive count on 1000 boards", () => {
     const verdicts = [0, 0, 0];

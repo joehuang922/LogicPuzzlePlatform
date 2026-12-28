@@ -118,6 +118,17 @@ Every ball's trail is a valid sequence of moves (each move straight, correct dec
 - Balls are cells containing a circled digit; an OCR/LLM recognizer reads the integer. Goals are cells containing the letter `H`. A montage of non-empty cells can be classified in one pass (lake / ball+digit / goal / empty).
 - Validates dimensions, that ball and goal cells are disjoint from lakes, and that the ball count equals the goal count.
 
+## Solver
+
+`player/solver/src/plugins/hell-golf` proves uniqueness at create/edit (the auto-solve gate)
+and stores the solution for the on-track check. A number fixes the length of every move, so
+each ball's variable is simply the complete trails it could take alone (at most 12 on any
+production board). Propagation: a cell on all of a ball's remaining trails is closed to the
+other balls, and a goal only one ball can still reach is that ball's; then every trail is
+probed. That settles every production board as of 2026-12-28 (23, up to 17x17) without
+search, in about 1 ms. Listing the trails counts against the gate's time budget, though even
+an 18 in the middle of an empty 60x60 takes well under a second.
+
 # Misc
 
 ## Coordinate convention

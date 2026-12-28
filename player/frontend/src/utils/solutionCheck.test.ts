@@ -282,6 +282,23 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(28, { ...canon, width: 2 }, solution), {})).toBeNull();
   });
 
+  it("hell golf: every stop so far must be the stored trail's", () => {
+    // 2x3: ball 0 (2) slides right then down, ball 1 (1) steps right.
+    const canon = {
+      lakes: [[0, 0, 0], [0, 0, 0]],
+      balls: [{ r: 0, c: 0, n: 2 }, { r: 1, c: 0, n: 1 }],
+      goals: [[1, 2], [1, 1]],
+    };
+    const solution = { trails: [{ path: [[0, 0], [0, 2], [1, 2]] }, { path: [[1, 0], [1, 1]] }] };
+    const p = puzzle(19, canon, solution);
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "t:0:1": 3, "t:0:2": 6, "t:1:1": 5 })).toBe(true);
+    expect(matchesSolution(p, { "t:0:1": 3, "t:0:2": 0 })).toBe(true); // retracted
+    expect(matchesSolution(p, { "t:0:1": 2 })).toBe(false);
+    expect(matchesSolution(p, { "t:1:1": 5, "t:1:2": 6 })).toBe(false); // past the end
+    expect(matchesSolution(puzzle(19, canon, { trails: [solution.trails[0]] }), {})).toBeNull();
+  });
+
   it("ripple effect: entered numbers must match the stored grid", () => {
     const p = puzzle(25, { cells: [[0, 0, 0]] }, { numbers: [[1, 2, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);

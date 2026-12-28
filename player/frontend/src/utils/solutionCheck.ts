@@ -407,6 +407,26 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     if (!height || !width) return null;
     return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
   },
+  // Hell Golf: { trails: [{ path: [[r, c], ...] }] }, aligned with the balls; "t:ball:step"
+  // -> r * cols + c + 1, the ball's step-th stop (its origin, step 0, isn't stored), which
+  // must be the solution's. A move past the end of the trail is wrong too.
+  19: (canon, s) => {
+    const cols = (canon.lakes as unknown[][] | undefined)?.[0]?.length;
+    const balls = canon.balls as unknown[] | undefined;
+    const trails = s.trails as { path?: unknown }[] | undefined;
+    if (!cols || !Array.isArray(balls) || !Array.isArray(trails) || trails.length !== balls.length) return null;
+    const stops: number[][] = [];
+    for (const t of trails) {
+      const path = Array.isArray(t?.path) ? grid(t.path, t.path.length, 2) : null;
+      if (!path) return null;
+      stops.push(path.map(([r, c]) => r * cols + c + 1));
+    }
+    return (key, value) => {
+      const m = /^t:(\d+):(\d+)$/.exec(key);
+      const path = m && stops[Number(m[1])];
+      return path && value > 0 ? path[Number(m[2])] === value : null;
+    };
+  },
   // Fillomino: { numbers: rows x cols, edges }; "c:col,row" -> the entered number, which
   // must match; "h:row,col" / "v:row,col" -> 1 a wall, which must sit where the solution's
   // numbers change (between two rooms).
