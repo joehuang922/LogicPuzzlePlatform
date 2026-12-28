@@ -243,6 +243,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(17, { cells }, { trail: edges }), {})).toBeNull();
   });
 
+  it("balance link: drawn segments must be on the stored lines", () => {
+    // 2x3: a U from (0,0) to (0,2) under the black cell.
+    const cells = [[10, 1, 10], [0, 0, 0]];
+    const p = puzzle(32, { cells }, { edges: { h: [[0, 0], [1, 1]], v: [[1, 0, 1]] } });
+    expect(matchesSolution(p, { "h:1,0": 1, "v:0,2": 1, "h:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+  });
+
   it("picto link: drawn segments and singles must be in the stored answer", () => {
     // The doc example: 2s down column 0, 4s along row 2, a 1 at (0,4).
     const cells = [[2, 0, 0, 0, 1], [2, 0, 0, 0, 0], [0, 4, 0, 0, 4], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];

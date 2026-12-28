@@ -126,6 +126,13 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `balance link segments must be on the stored lines`() {
+        val p = puzzle(32, """{"cells":[[10,1,10],[0,0,0]]}""", """{"edges":{"h":[[0,0],[1,1]],"v":[[1,0,1]]}}""")
+        assertEquals(true, BalanceLinkEngine.matchesSolution(p, mapOf("h:1,0" to 1, "v:0,2" to 1, "h:0,0" to 0)))
+        assertEquals(false, BalanceLinkEngine.matchesSolution(p, mapOf("v:0,1" to 1)))
+    }
+
+    @Test
     fun `picto link segments and singles must be in the stored answer`() {
         val canon = """{"cells":[[2,0,0,0,1],[2,0,0,0,0],[0,4,0,0,4],[0,0,0,0,0],[0,0,0,0,0]]}"""
         val solution = """{"edges":{"h":[[0,0,0,0],[0,0,0,0],[0,1,1,1],[0,0,0,0],[0,0,0,0]],""" +

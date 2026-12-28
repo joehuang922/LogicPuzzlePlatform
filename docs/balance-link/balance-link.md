@@ -122,6 +122,15 @@ Like Number Link:
 - **Accuracy bar:** grid size and black cells must be right. Symbols should be right on the samples; the editor's shape and colour picker fixes misreads.
 - Validates `cells` is rectangular with values in {0, 1} or a known symbol code.
 
+## Solver
+
+`player/solver/src/plugins/balance-link` proves uniqueness at create/edit (the auto-solve
+gate) and stores the lines for the on-track check. It uses the SAT solver (`src/sat/`).
+- Two symbols fix their line's mirror, so each pair of identical symbols that has one gets the
+  cells its line could use, a cell and its mirror image sharing a variable. A segment then
+  comes with its reflection.
+- As of 2026-12-28 every production board (18, 6x6 to 10x10) is unique, in under 50 ms.
+
 # Misc
 
 ## Coordinate convention
