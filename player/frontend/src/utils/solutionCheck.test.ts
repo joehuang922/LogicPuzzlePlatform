@@ -440,6 +440,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "v:0,2": 2 })).toBe(false);
   });
 
+  it("chain block: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(51, { cells: [[4, 0, 0], [0, 0, 0]] }, { states: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2, "1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+  });
+
   it("nuritwin: shaded cells and marks against the stored grid", () => {
     const p = puzzle(9, { cells: [[0, 0, 0], [0, 0, 0]] }, { states: [[1, 0, 1], [1, 0, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);

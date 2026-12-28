@@ -631,6 +631,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = s.edges as Json | undefined;
     return layered({ "h:": grid(sol?.h, rows + 1, cols), "v:": grid(sol?.v, rows, cols + 1) });
   },
+  // Chain Block: { states: rows x cols, 1 = shaded }; "col,row" -> 1 shaded, 2 a dot.
+  51: (canon, s) => {
+    const board = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(board) || !Array.isArray(board[0])) return null;
+    const sol = grid(s.states, board.length, board[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
