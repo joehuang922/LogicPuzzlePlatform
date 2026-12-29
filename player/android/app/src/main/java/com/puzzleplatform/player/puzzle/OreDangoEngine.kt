@@ -207,6 +207,12 @@ object OreDangoEngine : ShadeMarkEngine {
         return JsonObject(mapOf("states" to JsonArray(states.map { row -> JsonArray(row.map { JsonPrimitive(it) }) })))
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val states = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), board.rows, board.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(states, "", BLACK, DOT, rowFirst = false))
+    }
+
     /** Circles painted black or dotted over all circles, as frontend/src/progress/oreDango.ts. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

@@ -40,6 +40,10 @@ interface PuzzleDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMissing(puzzles: List<PuzzleEntity>)
 
+    /** Fills in a solution generated after the puzzle was cached; leaves the sync stamp alone. */
+    @Query("UPDATE puzzles SET solutionRepr = :solutionRepr WHERE id = :id")
+    suspend fun setSolution(id: String, solutionRepr: String)
+
     @Query("SELECT * FROM puzzles WHERE id = :id")
     suspend fun getById(id: String): PuzzleEntity?
 

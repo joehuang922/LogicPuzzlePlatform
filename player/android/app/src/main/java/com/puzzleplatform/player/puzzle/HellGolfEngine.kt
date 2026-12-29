@@ -256,6 +256,28 @@ object HellGolfEngine : PuzzleEngine {
     }
 
     /**
+     * Every stop the player's balls have made is the stored solution's (`solutionRepr`, in
+     * the answer's shape: trails aligned with the balls, origin first). A move past the end
+     * of a stored trail is wrong too.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val canon = parseCanon(puzzle)
+        val trails = puzzle.solutionRepr?.get("trails") as? JsonArray ?: return null
+        if (canon.cols == 0 || trails.size != canon.balls.size) return null
+        val stops = trails.map { t ->
+            val path = (t as? JsonObject)?.get("path") as? JsonArray ?: return null
+            val cells = SolutionCheck.grid(path, path.size, 2) ?: return null
+            cells.map { (r, c) -> encode(r, c, canon.cols) }
+        }
+        return SolutionCheck.matches(userValues) { key, value ->
+            val parts = key.split(":")
+            val path = if (parts.size == 3 && parts[0] == "t") parts[1].toIntOrNull()?.let(stops::getOrNull) else null
+            val step = parts.getOrNull(2)?.toIntOrNull()
+            if (path == null || step == null || value == 0) null else path.getOrNull(step) == value
+        }
+    }
+
+    /**
      * True when every ball's trail ends on a distinct goal (port of HellGolfBoard.tsx
      * validateSolution). Per-move legality is enforced incrementally by [tryMove], so
      * completion only has to confirm the endpoints form a ball/goal bijection.

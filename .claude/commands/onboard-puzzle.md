@@ -20,7 +20,7 @@ If any of these are missing, ask before proceeding.
    - **Editor appearance** — any differences from the player view (dots for empty cells, extra controls, etc.)
    - **Grid line style** — are the grid lines in the sample images solid or dashed/dotted? This determines whether the parser uses `detect_grid_lines` (solid) or `auto_detect_grid_lines` (dashed — auto-sweeps erode sizes for optimal detection).
    - **Incubating?** — is this an experimental, reader-invented type from a single magazine appearance (a handful of puzzles, not published periodically, e.g. Whimsical Knight)? Incubating types are listed after every other type in all views and dropdowns (web and Android). Default no.
-   - **Picture puzzle?** — does the solution draw a picture (Nonogram, Tentaishow, Picto Link, Zebra Rope)? If so the player gets a live preview panel above the board and the Android collection shows a solved thumbnail (Phase 12).
+   - **Picture puzzle?** — does the solution draw a picture (Nonogram, Tentaishow, Picto Link, Zebra Rope)? If so the player gets a live preview panel above the board and the Android collection shows a solved thumbnail (Phase 13).
 4. Draft the full documentation file following the template in existing docs (e.g., `docs/nurimaze/nurimaze.md`). Must include all sections:
    - Puzzle Type ID
    - Question structure description + Canonical JSON structure + Sample images
@@ -29,8 +29,9 @@ If any of these are missing, ask before proceeding.
    - Puzzle Player > Interactions + Progress calculation (ask the user what metric indicates progress — e.g., "cells touched by a trail segment", "edges drawn", "cells filled in". This will be implemented in a later phase.)
    - Puzzle Editor > Interactions
    - Puzzle Parser (notes on visual parsing challenges)
+   - Solver (written in Phase 11: how uniqueness is proved, and how fast)
    - Misc > Coordinate convention
-   - The Android port (Phase 12): its player interaction, its admin review editor (how a parsed board is corrected on the phone), and the solved thumbnail for a picture puzzle
+   - The Android port (Phase 13): its player interaction, its admin review editor (how a parsed board is corrected on the phone), and the solved thumbnail for a picture puzzle
 5. Copy sample images to `docs/<puzzle-name>/`.
 6. Present the full doc to the user for review. Do NOT proceed until approved.
 
@@ -102,9 +103,31 @@ If any of these are missing, ask before proceeding.
    ```
    `allow_multi_digits=True` for every puzzle except sudoku-style 1-9 boards. Crop margins and the confidence floor are shared (all sources use the same Nikoli font); don't add per-puzzle values. Use `read_cells(self._ocr, rois, allow_multi_digits=...)` only when cells don't come from a line grid. `tests/test_cell_ocr_contract.py` enforces this.
 5. Register the new parser in `lambda_handler.py`: import it and add an `if puzzle_type == <type_id>: return <Parser>(...)` branch to `_build_parser()`. If it reads clues with EasyOCR, pass `ocr_backend=ocr` **and add the type id to `_OCR_TYPES`** — otherwise production builds it with `ocr_backend=None` and every clue reads as empty (the contract test catches this).
-6. Hand-check each sample's parse against the photo (write a debug overlay), save it as `docs/<puzzle-name>/<sample>.canon.json`, and pin it in `tests/test_<puzzle_name>_parser.py` at full size and at the Android upload size (2000px long side). If the rules allow, solve each canon (e.g. CP-SAT via `ortools` in `parsers/.venv`) and check the solution is unique: that confirms both the parse and your reading of the rules.
+6. Hand-check each sample's parse against the photo (write a debug overlay), save it as `docs/<puzzle-name>/<sample>.canon.json`, and pin it in `tests/test_<puzzle_name>_parser.py` at full size and at the Android upload size (2000px long side). Solve each canon with CP-SAT (`ortools` in `parsers/.venv`) and check the solution is unique: that confirms both the parse and your reading of the rules. Save the answer as `<sample>.solution.json` beside it; Phase 11 tests against both.
 
-## Phase 11: Database
+## Phase 11: Solver
+
+Required for every type, incubating ones included. The solver proves at create/edit that a board has exactly one answer, which also catches misread clues, and stores that answer for the player's on-track check. Background: `docs/auto-solve/auto-solve.md`.
+
+1. If the new type is a variant of one that has a solver, extend that plugin with a flag and a second registration instead of writing another (`l-ring`, `yajilix`, `skeleton` in `player/solver/src/plugins/`).
+2. Otherwise create `player/solver/src/plugins/<puzzle-name>/`:
+   - `model.ts`: reads the canon, says whether a finished board is an answer, and gives a plain `ConstraintModel`.
+   - `sat.ts`: `classify<PuzzleName>`, a SAT encoding on `src/sat/solver.ts`. Find an answer, block it, solve again. Leave conditions like "one loop" or "one connected area" out, and add a clause only when an answer breaks one. `minus-room` is a small example, `yajilix` one with a loop. Skip this file when plain propagation in `model.ts` is fast enough (`ripple-effect`).
+   - `index.ts`: the plugin. The solution it stores has the doc's answer shape, without the player's marks.
+   - Check the deadline inside every long loop, not only between solves: past the budget the verdict is `unknown`.
+3. Register it in `player/solver/src/registry.ts`. The API gate and the post-deploy backfill pick it up from there.
+4. Add `model.test.ts`:
+   - The Phase 10 samples (`fixtures.json`) give their hand-checked answers through `gate()`.
+   - At least 1,000 random small boards match brute force, with a good number each of none, unique and multiple. Use `src/testing/rng.ts` (and `src/testing/loops.ts` for loop puzzles), and write the test's own rule check rather than reusing the model's.
+   - An expired deadline gives `unknown`.
+5. Compare with the independent CP-SAT model from Phase 10 on every real board available, and check the answers with the web `<puzzleName>Rules.ts`. A disagreement is a bug in one of them: find out which before going on.
+6. Add the type to `CHECKS` in `player/frontend/src/utils/solutionCheck.ts`, with a case in `solutionCheck.test.ts`. Marks count too: a cross on a cell the answer uses is off track.
+7. Fill in the doc's Solver section, and add the type to the on-track list in `docs/auto-solve/auto-solve.md`.
+8. The gate's budget is 15 s, and the production Lambda runs about 4-5x slower than the laptop, so aim for real boards under about 3 s locally. If some stay over that, or the type resists solving, show the user the numbers and ask how to proceed. Don't drop the phase on your own.
+
+A sample with no answer or several is usually a misread clue or a misread rule. Check it against the photo, then ask the user.
+
+## Phase 12: Database
 
 1. Add an `INSERT INTO puzzle_types` entry in `player/api/seed.sql` with the new ID, name, and rule text. If the type is incubating, add its id to the `UPDATE puzzle_types SET incubating = 1 WHERE id IN (...)` line after the inserts.
 2. Apply just the new row to the live DB (do NOT run the whole `seed.sql` via `--file` — it is a destructive reset + sample seed). Use the idempotent MySQL upsert with `player/api/db.sh`:
@@ -114,7 +137,7 @@ If any of these are missing, ask before proceeding.
    Notes: escape single quotes in the rule text by doubling them (`''`). The DB is MySQL (RDS Data API), so use `ON DUPLICATE KEY UPDATE`, not Postgres `ON CONFLICT`. Aurora Serverless auto-pauses — if the first call returns `DatabaseResumingException`, wait ~12s and retry. Verify with `./player/api/db.sh "SELECT id, name FROM puzzle_types WHERE id = <id>"`.
 3. Incubating type: `./player/api/db.sh "UPDATE puzzle_types SET incubating = 1 WHERE id = <id>"`.
 
-## Phase 12: Android port
+## Phase 13: Android port
 
 Every new type is ported to Android by default: the player, and the admin authoring flow that uploads photos, parses them and lets the board be corrected before it's created. Without authoring the type is missing from the Android admin's type dropdown. Sources live under `player/android/app/src/main/java/com/puzzleplatform/player/`.
 
@@ -125,32 +148,33 @@ Every new type is ported to Android by default: the player, and the admin author
 3. Create `ui/board/<PuzzleName>Board.kt`, a Compose Canvas board on `ZoomableBoard`, matching the web board's look (same colours, `BoardColors.ROOM_SHADE` for room boards) and supporting `liveValidate` if the web board does.
 4. Add a `<type_id> -> <PuzzleName>Board(...)` branch to the board `when` in `ui/screens/PlayScreen.kt`.
 5. Picture puzzle: override `renderThumbnail` to return a `PuzzleThumbnail` of the solved picture (the collection's solved thumbnails come from it through the engine registry), and draw `PicturePreview` above the board from the same cells (see `PictoLinkEngine.pictureCells`, `ZebraRopeEngine`).
-6. Add `app/src/test/java/com/puzzleplatform/player/puzzle/<PuzzleName>EngineTest.kt` covering extract/restore, progress, completion and the thumbnail.
-7. A board whose targets aren't cells (dots, edge midpoints) reads fractional positions from `ZoomableBoard`: `onTapPrecise` for taps, `onDrawStartPrecise` / `onDrawToPrecise` for drags (see `WhimsicalKnightBoard`).
+6. Override `matchesSolution` in the engine, the port of the web `solutionCheck.ts` case, using the helpers in `puzzle/SolutionCheck.kt`, and add a case to `SolutionCheckTest.kt`.
+7. Add `app/src/test/java/com/puzzleplatform/player/puzzle/<PuzzleName>EngineTest.kt` covering extract/restore, progress, completion and the thumbnail.
+8. A board whose targets aren't cells (dots, edge midpoints) reads fractional positions from `ZoomableBoard`: `onTapPrecise` for taps, `onDrawStartPrecise` / `onDrawToPrecise` for drags (see `WhimsicalKnightBoard`).
 
 ### Admin authoring
 
 The Android analog of the web editor, used to review a parsed board (batch upload) and to edit a stored question. Model it on the closest existing type (`KuralinAuthoring` for points on grid lines, `SinkaminoAuthoring` for dragged paths, `ZebraRopeAuthoring` / `WhimsicalKnightAuthoring` for both).
 
-8. Create `puzzle/<PuzzleName>Authoring.kt`, a pure object (no Android types): `PUZZLE_TYPE`, `draftFromCanon`, `canonFromDraft`, `previewPuzzle` (a throwaway `Puzzle` for the review board, its id keyed on the size), the edit operations (cycle/toggle a clue, extend/add/remove a path, add/remove a row or column at the bottom/right), `formatProblems` (port of the web editor's, which the API rejects too) and `problems` (format problems plus overridable misread warnings, e.g. "No clues"). The draft can be the engine's own board type.
-9. Add the type to `AuthoringType` in `puzzle/BatchAuthoring.kt` (label, the `jp_label` from `seed.sql`, `PUZZLE_TYPE`, and `incubating = true` for an incubating type); `AuthoringTypeTest` checks the label and the flag against `seed.sql`.
-10. Wire it into `puzzle/BoardDraft.kt`: a draft field, and a branch in `problems`, `formatProblems`, `toCanon` and `fromCanon`.
-11. Create `ui/screens/<PuzzleName>Editor.kt`: the draft on the player board with edit hooks (the board takes optional callbacks, e.g. `onTapPoint`, `onEditTap`, precise drags; in edit mode taps don't play and a picture preview is hidden), the problems list, mode chips if taps and drags edit different things, and add/remove row/column buttons. Add a branch for it in `ui/screens/BoardDraftEditor.kt`.
-12. Create `ui/board/<PuzzleName>MiniBoard.kt`, the batch tile's thumbnail (framed red when `hasProblems`), and add it to `BoardDraftMiniBoard` in `BoardDraftEditor.kt`.
-13. Add the batch hint and the review hint for the type to the two `when (type)` blocks in `ui/screens/AdminQuestionScreen.kt`.
-14. Add `<PuzzleName>AuthoringTest.kt`: round-trip each `docs/<puzzle-name>/*.canon.json` sample through `BoardDraft.fromCanon(...).toCanon(...)` with no problems (tests run from the app module, so the path is `../../../docs/...`), plus the edit operations and format problems.
+9. Create `puzzle/<PuzzleName>Authoring.kt`, a pure object (no Android types): `PUZZLE_TYPE`, `draftFromCanon`, `canonFromDraft`, `previewPuzzle` (a throwaway `Puzzle` for the review board, its id keyed on the size), the edit operations (cycle/toggle a clue, extend/add/remove a path, add/remove a row or column at the bottom/right), `formatProblems` (port of the web editor's, which the API rejects too) and `problems` (format problems plus overridable misread warnings, e.g. "No clues"). The draft can be the engine's own board type.
+10. Add the type to `AuthoringType` in `puzzle/BatchAuthoring.kt` (label, the `jp_label` from `seed.sql`, `PUZZLE_TYPE`, and `incubating = true` for an incubating type); `AuthoringTypeTest` checks the label and the flag against `seed.sql`.
+11. Wire it into `puzzle/BoardDraft.kt`: a draft field, and a branch in `problems`, `formatProblems`, `toCanon` and `fromCanon`.
+12. Create `ui/screens/<PuzzleName>Editor.kt`: the draft on the player board with edit hooks (the board takes optional callbacks, e.g. `onTapPoint`, `onEditTap`, precise drags; in edit mode taps don't play and a picture preview is hidden), the problems list, mode chips if taps and drags edit different things, and add/remove row/column buttons. Add a branch for it in `ui/screens/BoardDraftEditor.kt`.
+13. Create `ui/board/<PuzzleName>MiniBoard.kt`, the batch tile's thumbnail (framed red when `hasProblems`), and add it to `BoardDraftMiniBoard` in `BoardDraftEditor.kt`.
+14. Add the batch hint and the review hint for the type to the two `when (type)` blocks in `ui/screens/AdminQuestionScreen.kt`.
+15. Add `<PuzzleName>AuthoringTest.kt`: round-trip each `docs/<puzzle-name>/*.canon.json` sample through `BoardDraft.fromCanon(...).toCanon(...)` with no problems (tests run from the app module, so the path is `../../../docs/...`), plus the edit operations and format problems.
 
 ### Ship
 
-15. Run `./gradlew --offline -q :app:testDebugUnitTest` in `player/android/`.
-16. Android ships only through `/cut-release`, not by pushing `main`. Tell the user the port is waiting for the next release.
+16. Run `./gradlew --offline -q :app:testDebugUnitTest` in `player/android/`.
+17. Android ships only through `/cut-release`, not by pushing `main`. Tell the user the port is waiting for the next release.
 
-## Phase 13: Verify
+## Phase 14: Verify
 
 Tools are installed in the `player/` workspace and in `parsers/.venv` (system python's OpenCV fails unrelated tests).
 
-1. `player/node_modules/.bin/tsc --noEmit -p player/frontend` and `-p player/api` (no type errors).
-2. `player/node_modules/.bin/vitest run` in `player/frontend/`.
+1. `player/node_modules/.bin/tsc --noEmit -p player/frontend`, `-p player/api` and `-p player/solver` (no type errors).
+2. `player/node_modules/.bin/vitest run` in `player/frontend/`, `player/api/` and `player/solver/` (add `--maxWorkers=7` in the solver: with more, the Number Link test times out).
 3. `parsers/.venv/bin/python -m pytest -q` in `parsers/`.
 4. `./gradlew --offline -q :app:testDebugUnitTest` in `player/android/`.
 5. Summarize what was created and any remaining manual steps (adding real puzzles; Android release).

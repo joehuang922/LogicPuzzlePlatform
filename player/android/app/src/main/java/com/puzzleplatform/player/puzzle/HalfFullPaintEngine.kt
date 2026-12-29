@@ -201,6 +201,13 @@ object HalfFullPaintEngine : ShadeMarkEngine {
         return out
     }
 
+    /** Shaded cells are shaded in the stored solution (`solutionRepr.states`), dotted ones aren't. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val states = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), board.rows, board.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.onOff(states, "", SHADED, DOT, rowFirst = false))
+    }
+
     /** Cells shaded or dotted, over all cells (web: halfFullPaintProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

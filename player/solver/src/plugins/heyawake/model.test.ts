@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { HeyawakeModel, HeyawakeCanon, listPatterns } from "./model";
 import { classifyHeyawake } from "./sat";
 import boards from "./fixtures.json";
@@ -130,8 +131,7 @@ describe("room patterns", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  let seed = 4321;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(4321);
 
   /** Tile a rectangle with rooms by random guillotine cuts. */
   function tile(r: number, c: number, h: number, w: number, out: HeyawakeCanon["rooms"]): void {

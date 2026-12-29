@@ -229,6 +229,11 @@ object YajilixEngine : ShadeMarkEngine {
         )
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        return CountryRoadEngine.matchesLoop(puzzle, board.rows, board.cols, userValues)
+    }
+
     /** Empty cells touched by a segment or carrying a mark, over all empty cells (web: yajilixProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

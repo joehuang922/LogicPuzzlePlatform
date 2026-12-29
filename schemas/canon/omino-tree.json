@@ -1,6 +1,6 @@
 {
   "title": "Omino Tree Canonical Representation",
-  "description": "A rows x cols grid with dashed interior lines. Some cells hold a number; gray arrows sit on interior edges, each pointing from its start cell into the orthogonally adjacent end cell. The solver draws walls to divide the board into blocks: a number is its block's size; the two cells of an arrow are in different blocks, and the end block is the start block in the same orientation plus one cell; every block holds at least one arrow start or end.",
+  "description": "A rows x cols grid with dashed interior lines. Some cells hold a number; gray arrows sit on interior edges, each pointing from its start cell into the orthogonally adjacent end cell. The solver draws walls to divide the board into blocks: a number is its block's size; the two cells of an arrow are in different blocks, and the end block is the start block in the same orientation plus one cell. A block need not touch an arrow.",
   "type": "object",
   "required": ["rows", "cols", "numbers", "arrows"],
   "additionalProperties": false,

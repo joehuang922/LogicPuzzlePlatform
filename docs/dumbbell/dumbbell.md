@@ -195,6 +195,15 @@ batch tile (rooms and numbers, red frame on problems). Listed in `AuthoringType`
 
 None (not a picture puzzle).
 
+## Solver
+
+`player/solver/src/plugins/dumbbell` proves uniqueness at create/edit (the auto-solve
+gate) and stores the dumbbells for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per dumbbell a room could have; one per room, no cell under two, no two circles
+  side by side.
+- As of 2026-12-28 no board is in production; the 4 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention

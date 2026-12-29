@@ -230,6 +230,21 @@ object HashiEngine : PuzzleEngine {
         return result
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val cells = parseCells(puzzle)
+        val cols = cells.maxOfOrNull { it.size } ?: 0
+        val bridges = puzzle.solutionRepr?.get("bridges") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(bridges["h"], cells.size, cols - 1) ?: return null
+        val v = SolutionCheck.grid(bridges["v"], cells.size - 1, cols) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            val (side, prefix) = if (key.startsWith("h:")) h to "h:" else v to "v:"
+            val (r, c) = SolutionCheck.pair(key, prefix) ?: return@matches null
+            val want = side.getOrNull(r)?.getOrNull(c) ?: return@matches null
+            // One bridge where the solution has two is on the way there.
+            if (value < 1) null else value <= want
+        }
+    }
+
     /** Islands whose bridge count equals their number / all islands * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val cells = parseCells(puzzle)

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { ChocoBananaModel, ChocoBananaCanon } from "./model";
 import boards from "./fixtures.json";
 
@@ -80,8 +81,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  let seed = 20261204;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(20261204);
 
   /** A random shading's group sizes, so the clued board has at least one answer. */
   function cluesFromShading(rows: number, cols: number, density: number): number[][] {

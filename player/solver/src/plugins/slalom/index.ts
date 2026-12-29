@@ -1,15 +1,8 @@
-import { SolverPlugin } from "../../types";
-import { SlalomModel, SlalomCanon, SlalomTrail } from "./model";
+import { SatPlugin } from "../../types";
+import { SlalomCanon, SlalomTrail, classifySlalom } from "./sat";
 
-/**
- * Slalom (type 10). solution_repr mirrors the SlalomAnswer shape { trail: { h, v } };
- * solution() already returns the two edge grids, so this just wraps them.
- */
-export const slalomPlugin: SolverPlugin<SlalomCanon, unknown, SlalomTrail> = {
+/** Slalom (type 10). solution_repr mirrors the SlalomAnswer shape, { trail: { h, v } }. */
+export const slalomPlugin: SatPlugin<SlalomCanon, { trail: SlalomTrail }> = {
   puzzleType: 10,
-  buildModel: (canon) => SlalomModel.fromCanon(canon),
-  serializeSolution: (trail) => ({ trail }),
+  classify: classifySlalom,
 };
-
-export type { SlalomCanon, SlalomTrail };
-export { SlalomModel };

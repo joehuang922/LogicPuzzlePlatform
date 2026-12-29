@@ -216,6 +216,18 @@ cell is highlighted, and cells with warnings are outlined red.
   list. `YajilixMiniBoard` for the batch tile, framed red on problems.
 - Not a picture puzzle: no thumbnail or preview.
 
+## Solver
+
+`player/solver/src/plugins/yajilix` proves uniqueness at create/edit (the auto-solve gate) and
+stores the loop for the on-track check, which reads the player's marks as well. It uses the
+SAT solver (`src/sat/`), and [Majority Yajilix](../majority-yajilix/majority-yajilix.md)
+shares it: a clue without a number is a majority clue.
+- Each clue counts the turning, straight and unused cells along its arrow in unary.
+- That there is one loop is enforced lazily; the loop code is shared with L-Ring
+  (`plugins/loop/segments.ts`).
+- As of 2026-12-28 the 13 production boards of both types settle in about 10 ms. All are
+  unique but Vol.193's Majority "1", stored without two of its clues.
+
 # Misc
 
 ## Coordinate convention

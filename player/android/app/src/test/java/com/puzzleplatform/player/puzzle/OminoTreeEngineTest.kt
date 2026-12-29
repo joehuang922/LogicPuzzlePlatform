@@ -27,6 +27,7 @@ class OminoTreeEngineTest {
 
     private val samples = listOf(
         "rules-example", "board-omino-tree-1", "board-omino-tree-2", "board-omino-tree-3", "board-omino-tree-4",
+        "board-omino-tree-5", "board-omino-tree-6", // Vol.196: some blocks touch no arrow
     )
 
     private val example = puzzle(json("rules-example.canon.json"))

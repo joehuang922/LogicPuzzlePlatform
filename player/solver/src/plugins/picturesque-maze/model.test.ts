@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { classify } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { PicturesqueMazeModel, PicturesqueMazeCanon, PicturesqueMazeEdges } from "./model";
 
 /** An open w x h room with the given walls, entrance top-left, exit bottom-right. */
@@ -113,8 +114,7 @@ describe("picturesque maze model", () => {
   });
 
   it("agrees with a route count on random small mazes", () => {
-    let seed = 7;
-    const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const rand = rng(7);
     const seen = { 0: 0, 1: 0, 2: 0 } as Record<number, number>;
     for (let t = 0; t < 400; t++) {
       const w = 2 + Math.floor(rand() * 4);

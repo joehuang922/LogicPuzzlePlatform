@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { ZebraRopeCanon } from "./model";
 
 describe("zebra rope gate", () => {
@@ -19,11 +20,8 @@ describe("zebra rope gate", () => {
 
   it("agrees with brute force on random small boards", () => {
     // Every 3x3 shading checked by the rules directly, against the gate's verdict.
-    let seed = 7;
-    const rand = (n: number) => {
-      seed = (seed * 1103515245 + 12345) % 2147483648;
-      return Math.floor((seed / 2147483648) * n);
-    };
+    const next = rng(7);
+    const rand = (n: number) => Math.floor(next() * n);
     const w = 3;
     const h = 3;
     const seen = new Set<string>();

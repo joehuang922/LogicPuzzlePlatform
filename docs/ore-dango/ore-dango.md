@@ -174,6 +174,14 @@ across empty points.
   - The problems list matches the web editor's format problems, plus the warnings.
 - No thumbnail: this isn't a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/ore-dango` proves uniqueness at create/edit (the auto-solve
+gate) and stores the painted circles for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per circle; every rule is a count along a skewer, row or column.
+- As of 2026-12-28 no board is in production; the 3 printed ones are all unique and settle in a
+  few ms.
+
 # Misc
 
 ## Coordinate convention

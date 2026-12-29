@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PuzzleDefinition } from "../types/puzzle";
-import { matchesSolution } from "./solutionCheck";
+import { registeredPuzzleTypes } from "@puzzle/solver";
+import { checkedPuzzleTypes, matchesSolution } from "./solutionCheck";
 
 function puzzle(puzzleType: number, canonRepr: Record<string, unknown>, solutionRepr: unknown): PuzzleDefinition {
   return {
@@ -225,6 +226,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(4, canon, { grids: { h: [[1, 1]] } }), {})).toBeNull();
   });
 
+  it("omino tree: placed walls must be walls of the solution", () => {
+    // The top left cell on its own, the other three together.
+    const canon = { rows: 2, cols: 2, numbers: [[1, 0], [0, 0]], arrows: [{ r: 0, c: 0, dir: "right" }] };
+    const p = puzzle(38, canon, { grids: { h: [[1, 0]], v: [[1], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,0": 1, "v:1,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(38, canon, { grids: { h: [[1, 0]] } }), {})).toBeNull();
+  });
+
   it("choco banana: shaded cells on, banana marks off the stored shading", () => {
     const p = puzzle(16, { cells: [[1, 0], [0, 0]] }, { states: [[1, 0], [0, 0]] });
     expect(matchesSolution(p, { "c:0,0": 1, "c:1,0": 2, "c:0,1": 0 })).toBe(true);
@@ -241,6 +251,36 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "h:1,0": 1, "v:0,2": 1, "h:0,0": 0 })).toBe(true);
     expect(matchesSolution(p, { "h:0,0": 1 })).toBe(false);
     expect(matchesSolution(puzzle(17, { cells }, { trail: edges }), {})).toBeNull();
+  });
+
+  it("balance link: drawn segments must be on the stored lines", () => {
+    // 2x3: a U from (0,0) to (0,2) under the black cell.
+    const cells = [[10, 1, 10], [0, 0, 0]];
+    const p = puzzle(32, { cells }, { edges: { h: [[0, 0], [1, 1]], v: [[1, 0, 1]] } });
+    expect(matchesSolution(p, { "h:1,0": 1, "v:0,2": 1, "h:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+  });
+
+  it("l-ring and perfect l-ring: drawn segments must be on the stored loop", () => {
+    // 2x3: the loop round the board; the right arrow's arm is 2, the other 1.
+    const cells = [[2, 0, 0], [0, 0, 0]];
+    for (const type of [33, 42]) {
+      const p = puzzle(type, { cells }, { edges: { h: [[1, 1], [1, 1]], v: [[1, 0, 1]] } });
+      expect(matchesSolution(p, { "h:0,1": 1, "v:0,2": 1 })).toBe(true);
+      expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+    }
+  });
+
+  it("country road, yajilix and majority yajilix: segments and marks against the stored loop", () => {
+    // 2x3: the loop round the left four cells.
+    const cells = [[null, null, null], [null, null, null]];
+    for (const type of [41, 46, 47]) {
+      const p = puzzle(type, { cells }, { edges: { h: [[1, 0], [1, 0]], v: [[1, 1, 0]] } });
+      expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1, "m:1,1": 2, "m:0,2": 1 })).toBe(true);
+      expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+      expect(matchesSolution(p, { "m:0,0": 1 })).toBe(false);
+      expect(matchesSolution(p, { "m:1,2": 2 })).toBe(false);
+    }
   });
 
   it("picto link: drawn segments and singles must be in the stored answer", () => {
@@ -270,12 +310,208 @@ describe("matchesSolution", () => {
     expect(matchesSolution(puzzle(13, { cells: [[null, null], [null, null]] }, solution), {})).toBeNull();
   });
 
+  it("kuralin: shading, marks and lines against the stored answer", () => {
+    // 2x3 with a gray circle between (0,0) and (0,1): the loop is the right 2x2.
+    const solution = { blacks: [[1, 0, 0], [1, 0, 0]], edges: { h: [[0, 1], [0, 1]], v: [[0, 1, 1]] } };
+    const canon = { width: 3, height: 2, circles: [{ dr: 1, dc: 2, color: 2 }] };
+    const p = puzzle(28, canon, solution);
+    expect(matchesSolution(p, { "b:0,0": 1, "b:1,1": 2, "h:0,1": 1, "v:0,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "b:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "b:1,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(28, { ...canon, width: 2 }, solution), {})).toBeNull();
+  });
+
+  it("hell golf: every stop so far must be the stored trail's", () => {
+    // 2x3: ball 0 (2) slides right then down, ball 1 (1) steps right.
+    const canon = {
+      lakes: [[0, 0, 0], [0, 0, 0]],
+      balls: [{ r: 0, c: 0, n: 2 }, { r: 1, c: 0, n: 1 }],
+      goals: [[1, 2], [1, 1]],
+    };
+    const solution = { trails: [{ path: [[0, 0], [0, 2], [1, 2]] }, { path: [[1, 0], [1, 1]] }] };
+    const p = puzzle(19, canon, solution);
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "t:0:1": 3, "t:0:2": 6, "t:1:1": 5 })).toBe(true);
+    expect(matchesSolution(p, { "t:0:1": 3, "t:0:2": 0 })).toBe(true); // retracted
+    expect(matchesSolution(p, { "t:0:1": 2 })).toBe(false);
+    expect(matchesSolution(p, { "t:1:1": 5, "t:1:2": 6 })).toBe(false); // past the end
+    expect(matchesSolution(puzzle(19, canon, { trails: [solution.trails[0]] }), {})).toBeNull();
+  });
+
+  it("tentai show: every wall drawn must be one of the stored walls", () => {
+    // 2x3: the left column is one galaxy, the 2x2 beside it another.
+    const canon = { width: 3, height: 2, dots: [{ dr: 2, dc: 1, color: 0 }, { dr: 2, dc: 4, color: 1 }] };
+    const solution = { edges: { h: [[0, 0, 0]], v: [[1, 0], [1, 0]] } };
+    const p = puzzle(20, canon, solution);
+    expect(matchesSolution(p, { "v:0,0": 1, "h:0,1": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,2": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(20, { ...canon, width: 4 }, solution), {})).toBeNull();
+  });
+
+  it("skeleton puzzle: placed words against the stored placements", () => {
+    const canon = { cells: [[1, 1, 1], [0, 0, 1], [0, 0, 1]], words: [{ word: "サクラ" }, { word: "ラッパ" }] };
+    const across = { word: 0, r: 0, c: 0, dir: "across" };
+    const p = puzzle(35, canon, { placements: [across, { word: 1, r: 0, c: 2, dir: "down" }] });
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "p:0": 1, "p:1": 2 })).toBe(true);
+    expect(matchesSolution(p, { "p:0": 0 })).toBe(true); // cleared
+    expect(matchesSolution(p, { "p:0": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(35, canon, { placements: [across] }), {})).toBeNull();
+  });
+
+  it("number skeleton: either copy of a repeated number is right", () => {
+    const canon = { cells: [[1, 1, 0, 1, 1], [0, 0, 0, 0, 0], [1, 1, 0, 0, 0]], numbers: ["12", "12", "34"] };
+    const at = (number: number, r: number, c: number) => ({ number, r, c, dir: "across" });
+    const p = puzzle(69, canon, { placements: [at(0, 0, 0), at(1, 0, 3), at(2, 2, 0)] });
+    expect(matchesSolution(p, { "p:0": 2, "p:1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "p:0": 1, "p:2": 2 })).toBe(false);
+  });
+
+  it("sinkamino: placed squares and marks against the stored grid", () => {
+    const canon = { cells: [[2, 0, 0], [1, 0, 2]], arrows: [[[0, 0], [0, 1], [0, 2]]] };
+    const p = puzzle(31, canon, { states: [[0, 0, 1], [0, 0, 0]] });
+    expect(matchesSolution(p, { "2,0": 1, "1,0": 2 })).toBe(true);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "2,0": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(31, canon, { states: [[0, 0, 1]] }), {})).toBeNull();
+  });
+
   it("ripple effect: entered numbers must match the stored grid", () => {
     const p = puzzle(25, { cells: [[0, 0, 0]] }, { numbers: [[1, 2, 1]] });
     expect(matchesSolution(p, { "0,0": 1, "1,0": 2 })).toBe(true);
     expect(matchesSolution(p, { "1,0": 1 })).toBe(false);
     expect(matchesSolution(p, { "2,0": 3 })).toBe(false);
     expect(matchesSolution(puzzle(25, { cells: [[0, 0]] }, { numbers: [[1, 2, 1]] }), {})).toBeNull();
+  });
+
+  it("minus room: entered numbers must match the stored grid", () => {
+    const p = puzzle(39, { rows: 2, cols: 2, max: 3, cells: [[0, 0], [1, 0]] }, { numbers: [[3, 3], [1, 3]] });
+    expect(matchesSolution(p, { "0,0": 3, "1,1": 3 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 3, "1,0": 2 })).toBe(false);
+  });
+
+  it("half-full paint: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(48, { width: 3, height: 2 }, { states: [[1, 0, 1], [1, 0, 1]] });
+    expect(matchesSolution(p, { "0,0": 1, "1,0": 2, "2,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+    expect(matchesSolution(puzzle(48, { width: 2, height: 2 }, { states: [[1, 0, 1]] }), {})).toBeNull();
+  });
+
+  it("tetro chain k: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(50, { width: 3, height: 2 }, { states: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2, "1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+  });
+
+  it("balloon box: strings and walls against the stored answer", () => {
+    const p = puzzle(70, { cells: [[1, -1, -1, 1]] }, { lines: { h: [[1, 0, 1]], v: [] }, walls: { h: [], v: [[0, 1, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "wv:0,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "wv:0,0": 1 })).toBe(false);
+  });
+
+  it("mannequin gate 2: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(43, { rows: 2, cols: 3, lines: [] }, { shaded: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "c:0,0": 1, "c:2,0": 2, "c:1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "c:2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "c:0,1": 2 })).toBe(false);
+  });
+
+  it("hashi: bridges against the stored answer", () => {
+    const p = puzzle(34, { cells: [[3, 0, 2], [1, 0, 0]] }, { bridges: { h: [[2, 2], [0, 0]], v: [[1, 0, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 2, "h:0,1": 1, "v:0,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "v:0,2": 1 })).toBe(false);
+  });
+
+  it("whimsical knight: segments against the stored answer", () => {
+    const p = puzzle(37, { rows: 3, cols: 3, gray: [[0, 0], [0, 0]], circles: [], squares: [] }, { segments: [[[0, 0], [0, 1]], [[0, 0], [1, 0]], [[0, 1], [1, 0]]] });
+    expect(matchesSolution(p, { "s:0,0,0,1": 1, "s:0,0,1,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "s:0,0,1,2": 1 })).toBe(false);
+  });
+
+  it("melon pie: segments and crosses against the stored answer", () => {
+    const p = puzzle(49, { width: 2, height: 1, circles: [] }, { edges: { h: [[1, 1], [0, 0]], v: [[0, 0, 1]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:1,1": 2, "v:0,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:1,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "v:0,2": 2 })).toBe(false);
+  });
+
+  it("chain block: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(51, { cells: [[4, 0, 0], [0, 0, 0]] }, { states: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2, "1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+  });
+
+  it("nikuzuke: borders against the stored answer", () => {
+    const p = puzzle(54, { cells: [[2, 0], [0, 2]], skeletons: [] }, { grids: { h: [[1, 1]], v: [[0], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,0": 1 })).toBe(false);
+  });
+
+  it("heyamaru: circles and dots against the stored answer", () => {
+    const p = puzzle(55, { width: 3, height: 1, rooms: [{ r: 0, c: 0, w: 3, h: 1, clue: 3 }] }, { states: [[2, 0, 1]] });
+    expect(matchesSolution(p, { "0,0": 2, "1,0": 3, "2,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "2,0": 3 })).toBe(false);
+    expect(matchesSolution(p, { "1,0": 1 })).toBe(false);
+  });
+
+  it("three-way road: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(56, { width: 3, height: 2, triangles: [], circles: [] }, { states: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2, "1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+  });
+
+  it("dumbbell: dumbbells and marks against the stored answer", () => {
+    const p = puzzle(57, { cells: [[0, 0, 0], [0, 0, 0]], grids: { h: [[0, 0, 0]], v: [[0, 0], [0, 0]] } }, { dumbbells: [[0, 0, 0, 2]] });
+    expect(matchesSolution(p, { "d:0,0,0,2": 1, "x:1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "d:1,0,1,2": 1 })).toBe(false);
+    expect(matchesSolution(p, { "x:0,1": 1 })).toBe(false);
+  });
+
+  it("ore dango: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(58, { circles: [[1, 1, 1], [1, 1, 1]], clues: [[-1, -1, -1], [-1, -1, -1]], links: [] }, { states: [[1, 1, 0], [1, 1, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2, "1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "2,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
+  });
+
+  it("dot plate: lines and crosses against the stored answer", () => {
+    const p = puzzle(59, { dots: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], grids: { h: [[0, 0]], v: [[0], [0]] } }, { grids: { h: [[1, 0]], v: [[1], [0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 2, "v:0,0": 1 })).toBe(true);
+    expect(matchesSolution(p, { "v:1,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "h:0,0": 2 })).toBe(false);
+  });
+
+  it("staring arrows 2: arrows and dots against the stored answer", () => {
+    const p = puzzle(60, { cells: [[-1, -1, -1], [-1, -1, -1]] }, { arrows: [[2, 0, 4], [0, 0, 0]] });
+    expect(matchesSolution(p, { "0,0": 2, "0,1": 5, "0,2": 4 })).toBe(true);
+    expect(matchesSolution(p, { "0,2": 2 })).toBe(false);
+    expect(matchesSolution(p, { "0,0": 5 })).toBe(false);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+  });
+
+  it("fake arrow: segments and marks against the stored answer", () => {
+    const p = puzzle(61, { cells: [[0, 2, 0, 0], [0, 3, 0, 1]], grids: { h: [[0, 0, 0, 0]], v: [[0, 0, 0], [0, 0, 0]] } }, { edges: { h: [[1, 1, 0], [1, 1, 0]], v: [[1, 0, 1, 0]] }, fakes: [[0, 0, 0, 0], [0, 1, 0, 0]] });
+    expect(matchesSolution(p, { "h:0,0": 1, "m:0,1": 2, "m:1,1": 1, "m:0,0": 2, "m:0,3": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,2": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:1,1": 2 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,3": 2 })).toBe(false);
+  });
+
+  it("double l-ring: segments against the stored answer", () => {
+    const p = puzzle(68, { cells: [[0, 0, 0], [0, 0, 0]] }, { edges: { h: [[1, 0], [1, 0]], v: [[1, 1, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
   });
 
   it("nuritwin: shaded cells and marks against the stored grid", () => {
@@ -367,5 +603,20 @@ describe("matchesSolution", () => {
     const p = puzzle(5, { cells: [[4]] }, { edges: { h: [[1], [1]], v: [[1, 1]] } });
     expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1 })).toBe(true);
     expect(matchesSolution(p, { "v:0,0": 2 })).toBe(false);
+  });
+
+  it("picturesque maze: the path's segments are the shortest route's", () => {
+    // 2x2, in at the top left, out at the bottom right, by way of the top right.
+    const sol = { edges: { h: [[1], [0]], v: [[0, 1]] } };
+    const p = puzzle(44, { width: 2, height: 2 }, sol);
+    expect(matchesSolution(p, {})).toBe(true);
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1, "v:0,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "v:0,0": 1 })).toBe(false);
+    expect(matchesSolution(puzzle(44, { width: 3, height: 2 }, sol), {})).toBeNull();
+  });
+
+  it("every type with a solver has a check", () => {
+    const checked = new Set(checkedPuzzleTypes());
+    expect(registeredPuzzleTypes().filter((t) => !checked.has(t))).toEqual([]);
   });
 });

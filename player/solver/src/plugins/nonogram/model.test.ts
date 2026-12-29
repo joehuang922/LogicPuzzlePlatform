@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
+import { rng } from "../../testing/rng";
 import { NonogramModel, solveLine } from "./model";
 import {
   canonFromGrid,
@@ -69,8 +70,7 @@ describe("line solver — solveLine()", () => {
   });
 
   it("agrees with brute force on random short lines", () => {
-    let seed = 42;
-    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const rnd = rng(42);
     for (let trial = 0; trial < 3000; trial++) {
       const n = 1 + Math.floor(rnd() * 10);
       // Clue from a random line; then reveal some cells — of that line (consistent) or
@@ -181,8 +181,8 @@ describe("boards derived from pictures", () => {
   });
 
   it("solves a 35x35 picture (the largest sample board's size) within the gate budget", () => {
-    // Seed 5 at 60% fill yields a uniquely solvable 35x35 board.
-    const picture = randomGrid(5, 35, 35, 0.6);
+    // Seed 1 at 60% fill yields a uniquely solvable 35x35 board.
+    const picture = randomGrid(1, 35, 35, 0.6);
     const canon = canonFromGrid(picture);
     const budget = { deadline: Date.now() + 10_000 };
     expect(classify(model(canon), budget)).toBe("unique");

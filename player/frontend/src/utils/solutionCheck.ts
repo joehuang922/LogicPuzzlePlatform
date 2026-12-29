@@ -1,4 +1,5 @@
 import { PuzzleDefinition } from "../types/puzzle";
+import { boardLetters, findSlots } from "../components/skeletonPuzzleRules";
 
 /**
  * The "on track" check, the web twin of Android's PuzzleEngine.matchesSolution: true
@@ -68,6 +69,73 @@ function onOff(sol: number[][], prefix: string, on: number, off: number, rowFirs
     const want = sol[r]?.[c];
     if (want === undefined) return null;
     return want === (value === on ? 1 : 0);
+  };
+}
+
+/**
+ * Skeleton Puzzle and Number Skeleton: { placements } fill every slot; "p:<slot>" -> list
+ * index + 1. Compared as written on the board, so either copy of a repeated entry is right.
+ */
+function placed(canon: Json, solution: Json, list: string[], entry: "word" | "number"): Expect | null {
+  if (!Array.isArray(canon.cells) || !Array.isArray(solution.placements)) return null;
+  const at = new Map((solution.placements as Json[]).map((p) => [`${p.r},${p.c},${p.dir}`, list[p[entry] as number]]));
+  const want = findSlots(canon.cells as number[][]).map((s) => at.get(`${s.r},${s.c},${s.dir}`));
+  if (want.includes(undefined)) return null;
+  return (key, value) => {
+    const m = /^p:(\d+)$/.exec(key);
+    const text = list[value - 1];
+    return m && text !== undefined && want[Number(m[1])] !== undefined ? text === want[Number(m[1])] : null;
+  };
+}
+
+/**
+ * Number Link, Balance Link and the L-Rings: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a
+ * segment. A cleared segment (0) says nothing.
+ */
+function segments(canon: Json, s: Json): Expect | null {
+  const cells = canon.cells as unknown[][] | undefined;
+  const edges = s.edges as Json | undefined;
+  if (!Array.isArray(cells) || !Array.isArray(cells[0]) || !edges) return null;
+  const h = grid(edges.h, cells.length, cells[0].length - 1);
+  const v = grid(edges.v, cells.length - 1, cells[0].length);
+  if (!h || !v) return null;
+  return (key, value) => {
+    if (value !== 1) return null;
+    const sol = key.startsWith("h:") ? h : key.startsWith("v:") ? v : null;
+    const rc = sol && pair(key, key.slice(0, 2));
+    const want = rc ? sol[rc[0]]?.[rc[1]] : undefined;
+    return want === undefined ? null : want === 1;
+  };
+}
+
+/**
+ * Country Road, Yajilix and Majority Yajilix: the loop's segments as above, and "m:row,col" -> 1 a cell
+ * marked off the loop, 2 one marked on it.
+ */
+function segmentsAndMarks(canon: Json, s: Json): Expect | null {
+  const drawn = segments(canon, s);
+  if (!drawn) return null;
+  const { h, v } = s.edges as { h: number[][]; v: number[][] };
+  const used = (canon.cells as unknown[][]).map((row, r) =>
+    row.map((_, c) => (h[r][c - 1] || h[r][c] || v[r - 1]?.[c] || v[r]?.[c] ? 1 : 0)),
+  );
+  const marks = onOff(used, "m:", 2, 1, true);
+  return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
+}
+
+/** Marks on several grids: "<prefix>row,col" -> 1 must be 1 in that prefix's grid, 2 must be 0. */
+function layered(layers: Record<string, number[][] | null>): Expect | null {
+  const checks: Expect[] = [];
+  for (const [prefix, sol] of Object.entries(layers)) {
+    if (!sol) return null;
+    checks.push(onOff(sol, prefix, 1, 2, true));
+  }
+  return (key, value) => {
+    for (const check of checks) {
+      const verdict = check(key, value);
+      if (verdict !== null) return verdict;
+    }
+    return null;
   };
 }
 
@@ -253,23 +321,15 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, cells.length, cells[0].length);
     return sol && onOff(sol, "c:", 1, 2, false);
   },
-  // Number Link: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a segment. A
-  // cleared segment (0) says nothing.
-  17: (canon, s) => {
-    const cells = canon.cells as unknown[][] | undefined;
-    const edges = s.edges as Json | undefined;
-    if (!Array.isArray(cells) || !Array.isArray(cells[0]) || !edges) return null;
-    const h = grid(edges.h, cells.length, cells[0].length - 1);
-    const v = grid(edges.v, cells.length - 1, cells[0].length);
-    if (!h || !v) return null;
-    return (key, value) => {
-      if (value !== 1) return null;
-      const sol = key.startsWith("h:") ? h : key.startsWith("v:") ? v : null;
-      const rc = sol && pair(key, key.slice(0, 2));
-      const want = rc ? sol[rc[0]]?.[rc[1]] : undefined;
-      return want === undefined ? null : want === 1;
-    };
-  },
+  // Number Link and Balance Link.
+  17: segments,
+  32: segments,
+  // L-Ring and Perfect L-Ring.
+  33: segments,
+  42: segments,
+  41: segmentsAndMarks,
+  46: segmentsAndMarks,
+  47: segmentsAndMarks,
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {
@@ -344,6 +404,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.numbers, cells.length, cells[0].length);
     return sol && digits(sol, cells.length * cells[0].length);
   },
+  // Minus Room: Ripple Effect's answer and keys.
+  39: (canon, s) => CHECKS[25](canon, s),
+  // Half-Full Paint: { states: height x width of 0/1 }; "col,row" -> 1 shaded, 2 marked unshaded.
+  48: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // Nonogram: { cells: rows x cols of 0/1 }; "col,row" -> 1 filled, 2 crossed.
   6: (canon, s) => {
     const rows = (canon.rowClues as unknown[] | undefined)?.length ?? 0;
@@ -400,6 +467,55 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       v: onOff(v, "v:", 1, 0, true),
     };
     return (key, value) => checks[key[0]]?.(key, value) ?? null;
+  },
+  // Kuralin: Yajilin's answer and keys, on a height x width board.
+  28: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return CHECKS[13]({ cells: Array.from({ length: height }, () => Array(width).fill(null)) }, s);
+  },
+  // Skeleton Puzzle: { placements: [{ word, r, c, dir }] }.
+  35: (canon, s) => {
+    const words = canon.words as { word: string }[] | undefined;
+    return Array.isArray(words) ? placed(canon, s, words.map((w) => boardLetters(w.word).join("")), "word") : null;
+  },
+  // Number Skeleton: { placements: [{ number, r, c, dir }] }.
+  69: (canon, s) => (Array.isArray(canon.numbers) ? placed(canon, s, canon.numbers as string[], "number") : null),
+  // Sinkamino: { states: rows x cols of 0/1 }; "col,row" -> 1 a placed square, 2 marked none.
+  31: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const sol = grid(s.states, cells.length, cells[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
+  // Omino Tree: { grids: { h, v } } block walls, Double Choco's grids and keys.
+  38: (canon, s) => CHECKS[4]({ cells: canon.numbers }, s),
+  // Tentai Show: { edges: { h: (rows-1) x cols, v: rows x (cols-1) } } region walls;
+  // "h:row,col" / "v:row,col" -> 1 a wall. Double Choco's grids and keys.
+  20: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return CHECKS[4]({ cells: Array.from({ length: height }, () => Array(width).fill(0)) }, { grids: s.edges });
+  },
+  // Hell Golf: { trails: [{ path: [[r, c], ...] }] }, aligned with the balls; "t:ball:step"
+  // -> r * cols + c + 1, the ball's step-th stop (its origin, step 0, isn't stored), which
+  // must be the solution's. A move past the end of the trail is wrong too.
+  19: (canon, s) => {
+    const cols = (canon.lakes as unknown[][] | undefined)?.[0]?.length;
+    const balls = canon.balls as unknown[] | undefined;
+    const trails = s.trails as { path?: unknown }[] | undefined;
+    if (!cols || !Array.isArray(balls) || !Array.isArray(trails) || trails.length !== balls.length) return null;
+    const stops: number[][] = [];
+    for (const t of trails) {
+      const path = Array.isArray(t?.path) ? grid(t.path, t.path.length, 2) : null;
+      if (!path) return null;
+      stops.push(path.map(([r, c]) => r * cols + c + 1));
+    }
+    return (key, value) => {
+      const m = /^t:(\d+):(\d+)$/.exec(key);
+      const path = m && stops[Number(m[1])];
+      return path && value > 0 ? path[Number(m[2])] === value : null;
+    };
   },
   // Fillomino: { numbers: rows x cols, edges }; "c:col,row" -> the entered number, which
   // must match; "h:row,col" / "v:row,col" -> 1 a wall, which must sit where the solution's
@@ -461,6 +577,154 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
       return want.get(key.slice(5)) === value;
     };
   },
+  // Tetro Chain K: { states: height x width, 1 = shaded }; "col,row" -> 1 shaded, 2 a dot.
+  50: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return sol && onOff(sol, "", 1, 2, false);
+  },
+  // Balloon Box: { lines: { h, v }, walls: { h, v } }; "h:row,col" / "v:row,col" -> 1 a string's
+  // segment, "wh:row,col" / "wv:row,col" -> 1 a wall between balloons.
+  70: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const lines = s.lines as Json | undefined;
+    const walls = s.walls as Json | undefined;
+    return layered({
+      "h:": grid(lines?.h, rows, cols - 1),
+      "v:": grid(lines?.v, rows - 1, cols),
+      "wh:": grid(walls?.h, rows - 1, cols),
+      "wv:": grid(walls?.v, rows, cols - 1),
+    });
+  },
+  // Mannequin Gate 2: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
+  43: (canon, s) => {
+    const sol = grid(s.shaded, Number(canon.rows), Number(canon.cols));
+    return sol && onOff(sol, "c:", 1, 2, false);
+  },
+  // Hashi: { bridges: { h, v } }, 0-2 on each segment; "h:row,col" / "v:row,col" -> 1 or 2
+  // bridges. One where the solution has two is on the way there.
+  34: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const sol = s.bridges as Json | undefined;
+    const h = grid(sol?.h, rows, cols - 1);
+    const v = grid(sol?.v, rows - 1, cols);
+    if (!h || !v) return null;
+    return (key, value) => {
+      const rc = pair(key.slice(2));
+      const want = rc && (key.startsWith("h:") ? h : key.startsWith("v:") ? v : [])[rc[0]]?.[rc[1]];
+      return want === null || want === undefined || value < 1 ? null : value <= want;
+    };
+  },
+  // Whimsical Knight: { segments: [[r1, c1], [r2, c2]][] }, smaller dot first;
+  // "s:r1,c1,r2,c2" -> 1 a segment.
+  37: (_canon, s) => {
+    if (!Array.isArray(s.segments)) return null;
+    const drawn = new Set(s.segments.map((ends) => `s:${ends}`));
+    return (key, value) => (key.startsWith("s:") && value === 1 ? drawn.has(key) : null);
+  },
+  // Melon Pie: { edges: { h, v } }; "h:row,col" / "v:row,col" -> 1 a segment, 2 a cross.
+  49: (canon, s) => {
+    const [rows, cols] = [Number(canon.height), Number(canon.width)];
+    const sol = s.edges as Json | undefined;
+    return layered({ "h:": grid(sol?.h, rows + 1, cols), "v:": grid(sol?.v, rows, cols + 1) });
+  },
+  // Chain Block: { states: rows x cols, 1 = shaded }; "col,row" -> 1 shaded, 2 a dot.
+  51: (canon, s) => {
+    const board = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(board) || !Array.isArray(board[0])) return null;
+    const sol = grid(s.states, board.length, board[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
+  // Nikuzuke: { grids: { h, v } }; "h:row,col" / "v:row,col" -> 1 a border.
+  54: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const sol = s.grids as Json | undefined;
+    return layered({ "h:": grid(sol?.h, rows - 1, cols), "v:": grid(sol?.v, rows, cols - 1) });
+  },
+  // Heyamaru: { states: height x width, 1 a circle, 2 a double one }; "col,row" -> 1 or 2 a
+  // circle, 3 a dot.
+  55: (canon, s) => {
+    const sol = grid(s.states, Number(canon.height), Number(canon.width));
+    return (
+      sol &&
+      ((key, value) => {
+        const cr = pair(key);
+        const want = cr ? sol[cr[1]]?.[cr[0]] : undefined;
+        return want === undefined || value < 1 || value > 3 ? null : want === value % 3;
+      })
+    );
+  },
+  // Three-way Road: Tetro Chain K's answer and keys.
+  56: (canon, s) => CHECKS[50](canon, s),
+  // Dumbbell: { dumbbells: [r1, c1, r2, c2][] }; "d:r1,c1,r2,c2" -> 1 a dumbbell, "x:r,c" -> 1 a
+  // cell without one.
+  57: (_canon, s) => {
+    if (!Array.isArray(s.dumbbells)) return null;
+    const placed = s.dumbbells as number[][];
+    return (key, value) => {
+      if (value !== 1) return null;
+      if (key.startsWith("d:")) return placed.some((d) => key === `d:${d}`);
+      const rc = pair(key, "x:");
+      return rc && !placed.some(([r1, c1, r2, c2]) => r1 <= rc[0] && rc[0] <= r2 && c1 <= rc[1] && rc[1] <= c2);
+    };
+  },
+  // Ore Dango: { states: rows x cols, 1 = black }; "col,row" -> 1 black, 2 a dot.
+  58: (canon, s) => {
+    const board = canon.circles as unknown[][] | undefined;
+    if (!Array.isArray(board) || !Array.isArray(board[0])) return null;
+    const sol = grid(s.states, board.length, board[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
+  // Dot Plate: { grids: { h, v } }; "h:row,col" / "v:row,col" -> 1 a line, 2 a cross.
+  59: (canon, s) => {
+    const dots = canon.dots as unknown[][] | undefined;
+    if (!Array.isArray(dots) || !Array.isArray(dots[0])) return null;
+    const [rows, cols] = [dots.length - 1, dots[0].length - 1];
+    const sol = s.grids as Json | undefined;
+    return layered({ "h:": grid(sol?.h, rows - 1, cols), "v:": grid(sol?.v, rows, cols - 1) });
+  },
+  // Staring Arrows 2: { arrows: rows x cols, 1-4 or 0 }; "row,col" -> 1-4 an arrow, 5 a dot.
+  60: (canon, s) => {
+    const cells = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(cells) || !Array.isArray(cells[0])) return null;
+    const [rows, cols] = [cells.length, cells[0].length];
+    const sol = grid(s.arrows, rows, cols);
+    return (
+      sol &&
+      ((key, value) => {
+        const rc = pair(key);
+        const want = rc ? sol[rc[0]]?.[rc[1]] : undefined;
+        return want === undefined || value < 1 || value > 5 ? null : want === value % 5;
+      })
+    );
+  },
+  // Fake Arrow: { edges: { h, v }, fakes: rows x cols }; segments as above, "m:row,col" -> 1 a
+  // painted arrow or a plain cell off the loop, 2 a true arrow or a plain cell on it.
+  61: (canon, s) => {
+    const drawn = segments(canon, s);
+    const cells = canon.cells as number[][];
+    const fakes = drawn && grid(s.fakes, cells.length, cells[0].length);
+    if (!fakes) return null;
+    const { h, v } = s.edges as { h: number[][]; v: number[][] };
+    const off = cells.map((row, r) =>
+      row.map((arrow, c) => (arrow ? fakes[r][c] : h[r][c - 1] || h[r][c] || v[r - 1]?.[c] || v[r]?.[c] ? 0 : 1)),
+    );
+    const marks = onOff(off, "m:", 1, 2, true);
+    return (key, value) => (key.startsWith("m:") ? marks(key, value) : drawn(key, value));
+  },
+  // Double L-Ring: L-Ring's answer and keys.
+  68: segments,
+  // Picturesque Maze: Number Link's answer and keys, on a canon that gives its size.
+  44: (canon, s) => {
+    const { height, width } = canon as { height?: number; width?: number };
+    if (!height || !width) return null;
+    return segments({ cells: Array.from({ length: height }, () => new Array(width).fill(0)) }, s);
+  },
   // LITS: { shaded: rows x cols of 0/1 }; "c:col,row" -> 1 shaded, 2 marked unshaded.
   15: (canon, s) => {
     const g = canon.grids as { h?: unknown[]; v?: unknown[][] } | undefined;
@@ -469,3 +733,6 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     return sol && onOff(sol, "c:", 1, 2, false);
   },
 };
+
+/** The types with an on-track check; every type with a solver must be one (see the test). */
+export const checkedPuzzleTypes = (): number[] => Object.keys(CHECKS).map(Number);

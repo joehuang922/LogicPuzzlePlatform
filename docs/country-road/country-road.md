@@ -168,6 +168,17 @@ and the edge under the pointer in Walls mode. Problem cells are outlined red.
   blank = none), add / remove row and column at the bottom / right, and the problems
   list. `CountryRoadMiniBoard` for the batch tile, framed red on problems.
 
+## Solver
+
+`player/solver/src/plugins/country-road` proves uniqueness at create/edit (the auto-solve
+gate) and stores the loop for the on-track check, which reads the player's marks as well. It
+uses the SAT solver (`src/sat/`) and the loop code shared with L-Ring and Yajilix.
+- Exactly two segments cross the walls of each room, and a room's number counts its visited
+  cells.
+- That there is one loop is enforced lazily. Every room is crossed twice, so a stray loop
+  misses some room, and a segment must lead out of the rooms it visits.
+- As of 2026-12-28 the 4 production boards (10x10) are all unique and settle in about 20 ms.
+
 # Misc
 
 ## Coordinate convention

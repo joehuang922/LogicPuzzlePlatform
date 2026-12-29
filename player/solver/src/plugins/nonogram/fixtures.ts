@@ -1,4 +1,5 @@
 import { NonogramCanon } from "./model";
+import { rng } from "../../testing/rng";
 
 /** The clue of one line: its filled-group lengths in order, `[0]` when it has none. */
 export function lineClue(line: number[]): number[] {
@@ -33,10 +34,9 @@ export function isValidSolution(canon: NonogramCanon, grid: number[][]): boolean
   );
 }
 
-/** A deterministic rows x cols 0/1 grid with roughly `density` filled (seeded LCG). */
+/** A deterministic rows x cols 0/1 grid with roughly `density` filled (seeded). */
 export function randomGrid(seed: number, rows: number, cols: number, density: number): number[][] {
-  let s = seed;
-  const next = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const next = rng(seed);
   return Array.from({ length: rows }, () =>
     Array.from({ length: cols }, () => (next() < density ? 1 : 0))
   );

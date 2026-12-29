@@ -187,6 +187,16 @@ Same as L-Ring (`LRingEditor`, reused for type 68):
 - **Not a picture puzzle:** no thumbnail and no preview.
 - **Release:** the port ships with the next `/cut-release`.
 
+## Solver
+
+`player/solver/src/plugins/double-l-ring` proves uniqueness at create/edit (the auto-solve
+gate) and stores the loops for the on-track check. It uses the SAT solver (`src/sat/`).
+- L-Ring's encoding of the arms, with every segment on one of two loops. Where both pass
+  through a cell, each goes straight on.
+- That each is one loop is enforced lazily: a clause is added when an answer has more.
+- As of 2026-12-28 no board is in production; the 2 printed ones are both unique (CP-SAT agrees)
+  and settle in about 10 ms.
+
 # Misc
 
 ## Coordinate convention

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { classifyDoubleChoco } from "./lists";
 import { DoubleChocoModel, DoubleChocoCanon, DoubleChocoSolution } from "./model";
 import boards from "./fixtures.json";
@@ -200,8 +201,7 @@ describe("small boards", () => {
 });
 
 describe("agrees with brute force on random small boards", () => {
-  let seed = 4242;
-  const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+  const rand = rng(4242);
 
   it("matches the exhaustive count on 400 boards", () => {
     const verdicts = { 0: 0, 1: 0, 2: 0 };
@@ -236,8 +236,7 @@ describe("agrees with brute force on random small boards", () => {
 
 describe("room lists (lists.ts)", () => {
   it("matches the exhaustive count on 400 random boards", () => {
-    let seed = 777;
-    const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+    const rand = rng(777);
     const verdicts = { none: 0, unique: 0, multiple: 0 } as Record<string, number>;
     for (let i = 0; i < 400; i++) {
       const rows = 1 + Math.floor(rand() * 3);
@@ -265,8 +264,7 @@ describe("room lists (lists.ts)", () => {
   }, 120_000);
 
   it("agrees with the room-by-room search on 150 boards made from random rooms", () => {
-    let seed = 99;
-    const rand = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
+    const rand = rng(99);
     const verdicts = { none: 0, unique: 0, multiple: 0 } as Record<string, number>;
     for (let i = 0; i < 150; i++) {
       const c = randomRooms(4 + Math.floor(rand() * 4), 4 + 2 * Math.floor(rand() * 2), 5, 0.3 + 0.7 * rand(), rand);

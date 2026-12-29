@@ -195,6 +195,10 @@ Same as L-Ring (`LRingEditor`, reused for type 42):
 - **Not a picture puzzle:** no thumbnail and no preview.
 - **Release:** the port ships with the next `/cut-release`.
 
+## Solver
+
+Shared with L-Ring: see [its Solver section](../l-ring/l-ring.md#solver).
+
 # Misc
 
 ## Coordinate convention

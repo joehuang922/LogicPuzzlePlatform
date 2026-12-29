@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classify, solve } from "../../drivers";
 import { gate } from "../../gate";
+import { rng } from "../../testing/rng";
 import { NurimazeModel, NurimazeCanon } from "./model";
 import { classifyNurimaze } from "./sat";
 import fixtures from "./fixtures.json";
@@ -93,8 +94,7 @@ describe("nurimaze solver", () => {
   it("never rejects or mis-forces a partial board that agrees with the solution", () => {
     // Soundness: assign random subsets of the true room colours; propagation must
     // neither die nor decide a room against the solution.
-    let seed = 7;
-    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const rnd = rng(7);
     for (const name of ["small_a", "medium"]) {
       const sol = solve(NurimazeModel.fromCanon(F[name]))!;
       const base = NurimazeModel.fromCanon(F[name]);
@@ -142,14 +142,7 @@ describe("the SAT gate", () => {
   });
 
   it("matches every colouring tried on random small boards", () => {
-    // mulberry32
-    let seed = 2026;
-    const rand = () => {
-      let t = (seed = (seed + 0x6d2b79f5) | 0);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
-    };
+    const rand = rng(2026);
     const seen: Record<string, number> = { none: 0, unique: 0, multiple: 0 };
     for (let tries = 0; tries < 400; tries++) {
       const rows = 3 + Math.floor(rand() * 2);

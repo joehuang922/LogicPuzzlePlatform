@@ -4,6 +4,7 @@ import { classify, solve } from "../../drivers";
 import { gate } from "../../gate";
 import { nextHint } from "../../hint";
 import { CellValues } from "../../types";
+import { rng } from "../../testing/rng";
 import { PROBE_GRID } from "../nonogram/fixtures";
 import { lineStatus } from "./board";
 import { ColorNonogramCanon, ColorNonogramModel, ColorRun, analyzeLine } from "./model";
@@ -29,11 +30,6 @@ const canonOf = (grid: number[][], palette: string[]): ColorNonogramCanon => ({
   rowClues: grid.map(lineRuns),
   colClues: grid[0].map((_, c) => lineRuns(grid.map((row) => row[c]))),
 });
-
-function rng(seed: number) {
-  let s = seed;
-  return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
-}
 
 const run = (count: number, color: number): ColorRun => ({ count, color });
 

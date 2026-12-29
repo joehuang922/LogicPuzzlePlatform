@@ -178,6 +178,15 @@ Corner Chain's clue editor:
   `ChainBlockMiniBoard` for the batch tile.
 - Not a picture puzzle.
 
+## Solver
+
+`player/solver/src/plugins/chain-block` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per cell and clue: the cell is in that clue's block.
+- That a block is in one piece, and that a chain has no twins, is enforced lazily: a clause
+  is added when an answer breaks it.
+- As of 2026-12-28 the 3 production boards are all unique and settle in under 0.2 s.
+
 # Misc
 
 ## Coordinate convention

@@ -173,6 +173,7 @@ class PlayViewModel(
                 }
                 startTimer()
                 loadTypeRule(puzzle.puzzleType)
+                loadMissingSolution(puzzle)
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.message ?: "Failed to load puzzle") }
             }
@@ -191,6 +192,18 @@ class PlayViewModel(
             runCatching { repo.listPuzzleTypes() }.getOrNull()
                 ?.find { it.id == puzzleType }?.rule
                 ?.let { rule -> _state.update { it.copy(typeRule = rule) } }
+        }
+    }
+
+    /** Shows the on-track check once a solution generated after caching has arrived. */
+    private fun loadMissingSolution(puzzle: Puzzle) {
+        if (puzzle.solutionRepr != null) return
+        viewModelScope.launch {
+            val solution = runCatching { repo.fetchMissingSolution(puzzle) }.getOrNull() ?: return@launch
+            _state.update {
+                // A reload may have swapped the board meanwhile.
+                if (it.puzzle != puzzle) it else it.copy(puzzle = puzzle.copy(solutionRepr = solution))
+            }
         }
     }
 

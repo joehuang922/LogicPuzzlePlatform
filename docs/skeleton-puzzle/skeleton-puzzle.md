@@ -167,6 +167,17 @@ Implemented in `parsers/src/puzzle_parsers/skeleton_puzzle/`. Lines are **solid*
 - `tests/test_skeleton_puzzle_parser.py` pins the masks at full size, 2000 and 1080 px, with the word reads stubbed.
 - The parser validates `cells` (rectangular, 0/1), the words (kana and ー, at least 2 letters) and the slot/word counts by length.
 
+## Solver
+
+`player/solver/src/plugins/skeleton` proves uniqueness at create/edit (the auto-solve gate)
+and stores the placements for the on-track check. [Number Skeleton](../number-skeleton/number-skeleton.md)
+shares the model: only reading the list and naming the answer's index differ.
+- Each slot keeps the words that still fit. Crossing slots must agree on their letter, and each
+  word fills as many slots as it has copies in the list; probing and search do the rest.
+- Words compare as written, small kana full-size. Copies of a repeated word are interchangeable:
+  swapping them isn't a second solution, and the on-track check accepts either.
+- As of 2026-12-28 every production board of both types (5 and 4) is unique, in a few ms.
+
 # Misc
 
 ## Coordinate convention

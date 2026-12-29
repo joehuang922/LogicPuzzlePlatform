@@ -139,6 +139,16 @@ object HeyamaruEngine : PuzzleEngine {
         return JsonObject(mapOf("states" to JsonArray(states.map { row -> JsonArray(row.map { JsonPrimitive(it) }) })))
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val states = SolutionCheck.grid(puzzle.solutionRepr?.get("states"), board.height, board.width) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            val (c, r) = SolutionCheck.pair(key) ?: return@matches null
+            val want = states.getOrNull(r)?.getOrNull(c) ?: return@matches null
+            if (value == UNSET) null else want == (if (value == DOT) 0 else value)
+        }
+    }
+
     /** Decided cells (○, ◎ or dot) over all cells, as frontend/src/progress/heyamaru.ts. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)

@@ -151,7 +151,7 @@ describe("docs/omino-tree samples", () => {
   const names = readdirSync(dir)
     .filter((f) => f.endsWith(".solution.json"))
     .map((f) => f.replace(".solution.json", ""));
-  it("has the five samples", () => expect(names.length).toBe(5));
+  it("has the seven samples", () => expect(names.length).toBe(7));
   for (const name of names) {
     it(`${name}: the solution solves the canon`, () => {
       const canon = JSON.parse(readFileSync(join(dir, `${name}.canon.json`), "utf8")) as OminoTreeCanon;

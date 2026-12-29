@@ -224,6 +224,16 @@ object DotPlateEngine : PuzzleEngine {
         return Math.round(good * 100.0 / total).toDouble()
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val grids = puzzle.solutionRepr?.get("grids") as? JsonObject ?: return null
+        val expect = SolutionCheck.layered(
+            "h:" to SolutionCheck.grid(grids["h"], board.rows - 1, board.cols),
+            "v:" to SolutionCheck.grid(grids["v"], board.rows, board.cols - 1),
+        )
+        return SolutionCheck.matches(userValues, expect)
+    }
+
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
         return progress(board, edges(board, userValues))

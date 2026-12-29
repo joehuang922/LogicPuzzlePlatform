@@ -61,4 +61,13 @@ internal object SolutionCheck {
         val want = solution.getOrNull(r)?.getOrNull(c) ?: return@Expect null
         want == (if (value == on) 1 else 0)
     }
+
+    /**
+     * Marks on several grids: "<prefix>row,col" -> 1 must be 1 in that prefix's grid, 2 must
+     * be 0. Null when a grid is.
+     */
+    fun layered(vararg layers: Pair<String, Array<IntArray>?>): Expect? {
+        val checks = layers.map { (prefix, solution) -> onOff(solution ?: return null, prefix, 1, 2, rowFirst = true) }
+        return Expect { key, value -> checks.firstNotNullOfOrNull { it.check(key, value) } }
+    }
 }

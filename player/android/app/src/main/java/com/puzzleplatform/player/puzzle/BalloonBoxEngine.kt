@@ -290,6 +290,19 @@ object BalloonBoxEngine : PuzzleEngine {
         return out
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val lines = puzzle.solutionRepr?.get("lines") as? JsonObject ?: return null
+        val walls = puzzle.solutionRepr["walls"] as? JsonObject ?: return null
+        val expect = SolutionCheck.layered(
+            "h:" to SolutionCheck.grid(lines["h"], board.rows, board.cols - 1),
+            "v:" to SolutionCheck.grid(lines["v"], board.rows - 1, board.cols),
+            "wh:" to SolutionCheck.grid(walls["h"], board.rows - 1, board.cols),
+            "wv:" to SolutionCheck.grid(walls["v"], board.rows, board.cols - 1),
+        )
+        return SolutionCheck.matches(userValues, expect)
+    }
+
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
         return progress(board, state(board.rows, board.cols, userValues))

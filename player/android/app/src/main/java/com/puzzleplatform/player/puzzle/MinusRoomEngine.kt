@@ -174,6 +174,13 @@ object MinusRoomEngine : PuzzleEngine {
         return out
     }
 
+    /** Every entered number equals the stored solution's (`solutionRepr.numbers`), as Ripple Effect. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val b = parseBoard(puzzle)
+        val numbers = SolutionCheck.grid(puzzle.solutionRepr?.get("numbers"), b.rows, b.cols) ?: return null
+        return SolutionCheck.matches(userValues, SolutionCheck.digits(numbers, b.rows * b.cols))
+    }
+
     /** (non-given cells holding a number / non-given cells) * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val b = parseBoard(puzzle)

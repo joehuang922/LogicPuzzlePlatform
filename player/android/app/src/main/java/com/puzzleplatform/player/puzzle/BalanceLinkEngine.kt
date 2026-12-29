@@ -168,6 +168,10 @@ object BalanceLinkEngine : PuzzleEngine {
     override fun restoreUserValues(puzzle: Puzzle, answer: JsonObject): Map<String, Int> =
         NumberLinkEngine.restoreUserValues(puzzle, answer)
 
+    /** Every drawn segment is on the stored lines, as in Number Link. */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? =
+        NumberLinkEngine.matchesSolution(puzzle, userValues)
+
     /** Symbols on a finished (matched and balanced) line / all symbols * 100. */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val cells = parseCells(puzzle)

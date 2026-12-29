@@ -217,6 +217,22 @@ object TentaishowEngine : PuzzleEngine {
     }
 
     /**
+     * Every wall drawn is one of the stored solution's (`solutionRepr`, in the answer's
+     * shape). A missing or cleared wall says nothing.
+     */
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val edges = puzzle.solutionRepr?.get("edges") as? JsonObject ?: return null
+        val h = SolutionCheck.grid(edges["h"], board.rows - 1, board.cols) ?: return null
+        val v = SolutionCheck.grid(edges["v"], board.rows, board.cols - 1) ?: return null
+        return SolutionCheck.matches(userValues) { key, value ->
+            val grid = if (key.startsWith("h:")) h else if (key.startsWith("v:")) v else null
+            val rc = if (value == 1) parseRC(key.drop(2)) else null
+            if (grid == null || rc == null) null else grid.getOrNull(rc.first)?.getOrNull(rc.second)?.let { it == 1 }
+        }
+    }
+
+    /**
      * True when the walls form a valid galaxy partition (port of TentaishowBoard.tsx
      * validateSolution):
      *  1. every dot sits cleanly inside one region (no wall through it),

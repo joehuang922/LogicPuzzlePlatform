@@ -134,6 +134,14 @@ Every cell holds 1..max, givens unchanged, and rules 2–5 hold: every block (a 
 - **Player:** `MinusRoomEngine` ports extraction, progress, completion and live errors (same `"col,row"` keys). `MinusRoomBoard` on `ZoomableBoard`: tap a cell to select it and enter digits with the `DigitBar` (max = the puzzle's max), as Ripple Effect. Not a picture puzzle: no preview or thumbnail.
 - **Admin review** (`MinusRoomAuthoring`, `MinusRoomEditor`): three mode chips. *Numbers*: tap a cell, type its given. *Walls*: a tap snaps to the nearest interior edge and toggles the wall (as Ripple Effect's room editor). *Circles*: a tap snaps to the nearest interior edge and selects it; type its value (blank clears). A Max field; add / remove a row or column at the bottom / right. Problems list = the web editor's format problems plus the warnings. `MinusRoomMiniBoard` is the batch tile (framed red with problems).
 
+## Solver
+
+`player/solver/src/plugins/minus-room` proves uniqueness at create/edit (the auto-solve gate)
+and stores the filled grid for the on-track check. It uses the SAT solver (`src/sat/`).
+- A room has at most one block per number, so it is cut into at most one shape of k cells for
+  each k. Every shape a room's block can take is listed, and each cell needs one over it.
+- As of 2026-12-28 the 6 production boards are all unique and settle in about 10 ms.
+
 # Misc
 
 ## Coordinate convention

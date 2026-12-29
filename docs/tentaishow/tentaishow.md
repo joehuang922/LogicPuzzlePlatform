@@ -143,6 +143,16 @@ The candidates below predate the ring probe; both answer keys now parse exactly.
 - **Sub-cell confidence flagging.** When a dot center falls within a tunable margin of the corner/edge decision boundary, log/flag it as low-confidence so review can focus on the exact cells most likely to be wrong.
 - **Optional LLM assist.** If purely geometric detection plateaus below the bar, use an LLM recognizer to confirm dot presence/color per detected location (positions still come from geometry, never from the LLM).
 
+## Solver
+
+`player/solver/src/plugins/tentaishow` proves uniqueness at create/edit (the auto-solve gate)
+and stores the walls for the on-track check. Each cell's variable is the dot whose region it
+is in. Propagation: a cell and the one opposite it across a dot go to that dot together, and
+a dot only keeps cells it can still get to from its own; then every open (cell, dot) pair is
+probed. As of 2026-12-28 that settles all five production boards in about 1 ms, without
+search: four are unique, and the 25x25 `cb9ebb72` has no answer as stored (CP-SAT agrees), most
+likely from misread dots.
+
 # Misc
 
 ## Coordinate convention

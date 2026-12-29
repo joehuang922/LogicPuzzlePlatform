@@ -188,6 +188,16 @@ object MelonPieEngine : PuzzleEngine {
         return out
     }
 
+    override fun matchesSolution(puzzle: Puzzle, userValues: Map<String, Int>): Boolean? {
+        val board = parseBoard(puzzle)
+        val edges = puzzle.solutionRepr?.get("edges") as? JsonObject ?: return null
+        val expect = SolutionCheck.layered(
+            "h:" to SolutionCheck.grid(edges["h"], board.height + 1, board.width),
+            "v:" to SolutionCheck.grid(edges["v"], board.height, board.width + 1),
+        )
+        return SolutionCheck.matches(userValues, expect)
+    }
+
     /** Circles whose strand reaches a circle of the same colour, over all circles (web: melonPieProgress). */
     override fun computeProgress(puzzle: Puzzle, userValues: Map<String, Int>): Double {
         val board = parseBoard(puzzle)
