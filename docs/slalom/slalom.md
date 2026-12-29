@@ -131,20 +131,32 @@ The trail forms a valid closed loop through the start cell AND crosses every gat
 `player/solver/src/plugins/slalom` (type 10) proves uniqueness at create/edit (the auto-solve
 gate) and stores the trail for the on-track check. It uses the SAT solver (`src/sat/`).
 
-- The encoding follows the walk round the loop: a variable per way along every segment, and per
-  cell how many gates have been crossed on reaching it. The count goes up by one at a gate and
-  stays the same elsewhere, which puts the numbered gates in order. A loop and its reverse are
-  one answer.
+- Deduction first (`deduce.ts`), all of it necessary for every answer, repeated until nothing
+  changes:
+  - Lines: the start and one cell of each gate are visited; a visited cell with two segments
+    left takes both; dead ends, a third segment at a cell and a gate's other cells are out; so
+    is a segment that would close the loop before it has crossed every gate.
+  - Gate counts: a cell can be reached with k gates crossed only if some walk from the start
+    gets there with k, taking each numbered gate at its number, and can go on to finish.
+  - Places: two gates never share one, and a place left to a single gate is that gate's.
+- The SAT encoding follows the walk round the loop: a variable per way along every segment
+  left, and per cell how many gates have been crossed on reaching it. The count goes up by one
+  at a gate and stays the same elsewhere, which puts the numbered gates in order. A loop and
+  its reverse are one answer.
+- Cells that must have the same count share its variables: a gate's cells, a drawn line, and a
+  corridor with one of its ends.
 - Each place in the order has exactly one gate. That follows from the rest, but without it one
   17x17 took 7.7 s.
 - Loops away from the start are cut out lazily.
 - An unlucky variable order can take a hundred times the usual, so a search that isn't done
-  after 2000 conflicts starts over in another order, with twice as many each time.
-- As of 2026-12-28 the 43 production boards are all unique. The 17x17s take under 0.3 s and the
-  two 45x31s 1-2 s on a laptop. The propagating search this replaced left four 17x17s
-  unsettled and needed minutes for a 45x31.
-- Tried without gain: pruning the counts a cell can't have by a search over (cell, count),
-  inside/outside colouring, and fixing the count of unused cells.
+  after 7 conflicts per cell (2000 on a 17x17) starts over in another order, with twice as
+  many each time.
+- As of 2026-12-29, over several variable orders each: 17x17s take under 0.2 s (1.2 s at
+  worst), a 45x31 0.3 s and a printed 64x50 with 98 gates 1.8 s (3.1 s at worst). Before the
+  deduction and the shared counts the 64x50 took 16-31 s.
+- On the 64x50 the count implications along a segment are needed in both directions: either
+  one alone would do in theory, and is several times slower.
+- Tried without gain: inside/outside colouring, and fixing the count of unused cells.
 
 # Misc
 

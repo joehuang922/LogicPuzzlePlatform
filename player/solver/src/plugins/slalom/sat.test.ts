@@ -95,7 +95,7 @@ describe("Slalom", () => {
     const { verdict, solution } = classifySlalom(c);
     expect(verdict).toBe("unique");
     expect(isValidSolution(c, solution!.trail)).toBe(true);
-  });
+  }, 30_000);
 
   it("stores the answer in the SlalomAnswer shape", () => {
     const c = fixture("easy");
