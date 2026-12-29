@@ -17,7 +17,7 @@ export interface FillominoSolution {
  * 1..31, `hi` for 32..62). An answer with a region of more than 62 cells is outside the
  * model; no real puzzle comes close.
  */
-const MAX_VALUE = 62;
+export const MAX_VALUE = 62;
 /**
  * Probing tries the values of a cell one by one only up to this. A big value fails a trial
  * mostly by taking the cell from the small groups around it, which the neighbour-values
@@ -104,6 +104,14 @@ const popcount = (m: number) => {
 };
 const lowValue = (m: number, base: number) => 31 - Math.clz32(m & -m) + 1 + base;
 
+/** The answer for a full board, from the number of each cell. */
+export function wallsOf(value: Int32Array, rows: number, cols: number): FillominoSolution {
+  const numbers = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => value[r * cols + c]));
+  const h = Array.from({ length: rows - 1 }, (_, r) => Array.from({ length: cols }, (_, c) => (numbers[r][c] !== numbers[r + 1][c] ? 1 : 0)));
+  const v = Array.from({ length: rows }, (_, r) => Array.from({ length: cols - 1 }, (_, c) => (numbers[r][c] !== numbers[r][c + 1] ? 1 : 0)));
+  return { numbers, edges: { h, v } };
+}
+
 /**
  * Native CSP solver for Fillomino (puzzle type 14), working on the numbers alone: the
  * walls only mark where the numbers change. A filling is an answer exactly when every
@@ -143,7 +151,8 @@ export class FillominoModel implements ConstraintModel<FillominoSolution> {
   /** Set by any domain change in the current propagation pass. */
   private changed = false;
 
-  static fromCanon(canon: FillominoCanon): FillominoModel {
+  /** `probe: false` stops after one round of propagation (sat.ts takes it from there). */
+  static fromCanon(canon: FillominoCanon, { probe = true } = {}): FillominoModel {
     const spec = buildSpec(canon);
     const dom = new Int32Array(spec.cellCount * 2);
     const model = new FillominoModel(spec, dom, false);
@@ -162,7 +171,13 @@ export class FillominoModel implements ConstraintModel<FillominoSolution> {
     }
     // The room rule over every value once; afterwards it only re-checks around removals.
     if (!model.applyRoomAll()) return model.toDead();
-    return model.propagate().probe();
+    const root = model.propagate();
+    return probe ? root.probe() : root;
+  }
+
+  /** The board's size and neighbours. */
+  get layout(): Readonly<Pick<Spec, "rows" | "cols" | "cellCount" | "neighbours">> {
+    return this.spec;
   }
 
   // -- domain access --
@@ -184,7 +199,8 @@ export class FillominoModel implements ConstraintModel<FillominoSolution> {
     return 0;
   }
 
-  private values(x: number): number[] {
+  /** The values cell x can still take. */
+  values(x: number): number[] {
     const out: number[] = [];
     for (let m = this.dom[2 * x]; m; m &= m - 1) out.push(lowValue(m, 0));
     for (let m = this.dom[2 * x + 1]; m; m &= m - 1) out.push(lowValue(m, 31));
@@ -291,11 +307,8 @@ export class FillominoModel implements ConstraintModel<FillominoSolution> {
   }
 
   solution(): FillominoSolution {
-    const { rows, cols } = this.spec;
-    const numbers = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => this.fixed(r * cols + c)));
-    const h = Array.from({ length: rows - 1 }, (_, r) => Array.from({ length: cols }, (_, c) => (numbers[r][c] !== numbers[r + 1][c] ? 1 : 0)));
-    const v = Array.from({ length: rows }, (_, r) => Array.from({ length: cols - 1 }, (_, c) => (numbers[r][c] !== numbers[r][c + 1] ? 1 : 0)));
-    return { numbers, edges: { h, v } };
+    const { rows, cols, cellCount } = this.spec;
+    return wallsOf(Int32Array.from({ length: cellCount }, (_, x) => this.fixed(x)), rows, cols);
   }
 
   // -- propagation ------------------------------------------------------------

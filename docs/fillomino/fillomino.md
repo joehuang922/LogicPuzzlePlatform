@@ -107,7 +107,17 @@ All cells are filled with a positive integer AND all internal borders are placed
 
 `player/solver/src/plugins/fillomino` proves uniqueness at create/edit (the auto-solve
 gate) and stores the solution (numbers, plus walls wherever the numbers change) for the
-on-track check. It works on the numbers alone: a filling is an answer exactly when every
+on-track check. The gate runs a SAT encoding (`sat.ts`, on `src/sat`): one variable per
+undecided cell and number it can take; a connected group of v's smaller than v needs
+another v beside it, and no v+1 connected cells all hold v. Groups up to 3 cells are
+written out, the rest are added when a model breaks them. Numbers above the largest clue
+share one "big" value (they only occur in clueless rooms, and giving each its own variables
+was 5x the formula); an answer with a big room large enough to split is checked again with
+the rest of the board filled in. The printed 50x40 proves unique in ~1 s and the library
+36x20 in ~0.2 s, over 24 variable orders each; the native search below never settled the
+50x40 in 40 s.
+
+The native model still gives the gate its first round of deduction. It works on the numbers alone: a filling is an answer exactly when every
 connected group of equal numbers has as many cells as its number (and the board is more
 than one room). Each cell keeps the set of values it can still take (1..62): a group past
 its number is a dead end, a full group bars its number from the cells around it, a cell

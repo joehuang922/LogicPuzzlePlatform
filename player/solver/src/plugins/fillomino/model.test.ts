@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { classify, countSolutions, solve } from "../../drivers";
 import { gate } from "../../gate";
 import { FillominoModel, FillominoCanon, FillominoSolution } from "./model";
+import { classifyFillomino } from "./sat";
 import boards from "./fixtures.json";
 
 const model = (c: FillominoCanon) => FillominoModel.fromCanon(c);
@@ -156,6 +157,9 @@ describe("agrees with brute force on random small boards", () => {
       const expected = bruteForce(c);
       const got = countSolutions(model(c), 2);
       expect({ c, got }).toEqual({ c, got: expected });
+      const bySat = classifyFillomino(c);
+      expect({ c, verdict: bySat.verdict }).toEqual({ c, verdict: ["none", "unique", "multiple"][expected] });
+      if (bySat.solution) expect(isValidSolution(c, bySat.solution)).toBe(true);
       verdicts[expected as 0 | 1 | 2]++;
       if (expected === 1) expect(isValidSolution(c, solve(model(c))!)).toBe(true);
     }
@@ -167,13 +171,44 @@ describe("agrees with brute force on random small boards", () => {
 
 describe("sample boards (docs/fillomino)", () => {
   // `maxNodes` (default 1: deduction alone) bounds the search a board may need.
-  for (const [name, b] of Object.entries(boards as unknown as Record<string, FillominoCanon & { maxNodes?: number }>)) {
+  for (const [name, b] of Object.entries(boards as unknown as Record<string, FillominoCanon & { maxNodes?: number; gateOnly?: boolean }>)) {
+    it(`the gate proves the ${name} board unique`, () => {
+      const { verdict, solution } = classifyFillomino(b);
+      expect(verdict).toBe("unique");
+      expect(isValidSolution(b, solution!)).toBe(true);
+    }, 60_000);
+    if (b.gateOnly) continue;
     const maxNodes = b.maxNodes ?? 1;
     it(`proves the ${name} board unique ${maxNodes === 1 ? "by deduction alone" : `within ${maxNodes} search nodes`}`, () => {
       expect(classify(model(b), { maxNodes })).toBe("unique");
       expect(isValidSolution(b, solve(model(b))!)).toBe(true);
     }, 60_000);
   }
+});
+
+describe("rooms bigger than any clue (one shared value in the SAT encoding)", () => {
+  const verdict = (cells: number[][]) => classifyFillomino({ cells }).verdict;
+
+  it("one that can't be split is unique", () => {
+    expect(verdict([[1, 0], [0, 0]])).toBe("unique");
+  });
+
+  it("one that can be split into two big rooms is ambiguous", () => {
+    expect(verdict([[1, 0, 0, 0, 0, 0]])).toBe("multiple"); // 1 | 5 or 1 | 2 | 3
+  });
+
+  it("a board without clues is ambiguous unless it is too small", () => {
+    expect(verdict([[0, 0], [0, 0]])).toBe("multiple");
+    expect(verdict([[0, 0]])).toBe("none");
+  });
+
+  it("a room past the largest number tracked is never called the only answer", () => {
+    expect(verdict([[1, ...new Array(80).fill(0)]])).toBe("multiple");
+  });
+
+  it("stops at the deadline", () => {
+    expect(classifyFillomino(boards["50x40"], { deadline: Date.now() }).verdict).toBe("unknown");
+  });
 });
 
 describe("gate()", () => {
