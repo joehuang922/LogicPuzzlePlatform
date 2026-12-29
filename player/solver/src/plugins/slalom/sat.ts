@@ -1,5 +1,5 @@
 import { SearchBudget } from "../../drivers";
-import { classifySatInAttempts, groupsOf } from "../../sat/classify";
+import { Cnf, classifySatInAttempts, groupsOf } from "../../sat/classify";
 import { SatOptions } from "../../sat/solver";
 import { DIRS, segmentsOf, toEdges } from "../loop/segments";
 import { Board, back, deduce } from "./deduce";
@@ -51,12 +51,12 @@ function readBoard({ cells, start, gateCount, gates: list }: SlalomCanon): Board
 }
 
 /**
- * Cell -> the cell whose count it shares, so that one set of variables does for both: the
- * cells of a gate (only one is used, and its count is the gate's place), cells joined by a
+ * Cell -> the cell whose leg (see below) it shares, so that one set of variables does for both: the
+ * cells of a gate (only one is used), cells joined by a
  * drawn line, and the cells of a corridor along with one of its ends. Not both ends: they
  * are apart if the loop doesn't take the corridor.
  */
-function shareCounts({ start, gates, gateOf, to }: Board, live: boolean[][], drawn: boolean[][]): number[] {
+function shareLegs({ start, gates, gateOf, to }: Board, live: boolean[][], drawn: boolean[][]): number[] {
   const shared = to.map((_, x) => x);
   for (const { cells } of gates) {
     const [head, ...rest] = cells.filter((x) => x !== start && live[x].includes(true));
@@ -77,166 +77,284 @@ function shareCounts({ start, gates, gateOf, to }: Board, live: boolean[][], dra
 }
 
 /**
- * Conflicts per cell before the search first starts over: 2000 for a 17x17, best over 340
- * shuffled ones. On a 64x50 that is too few to finish in and only costs another encoding.
+ * Colours the corners between the cells, true inside the loop: a segment is on the loop when
+ * the corners on its two sides differ, and the edge of the board is outside. `left` is the
+ * colour on the left hand of someone leaving cell x in direction d, and `clockwise` a free
+ * literal for the way round.
  */
-const FIRST_ATTEMPT = 7;
+function colourSides(cnf: Cnf, rows: number, cols: number, seg: number[][]) {
+  const width = cols + 1;
+  /** The corners on either hand when leaving x: left, right. */
+  const sides = (x: number, d: number): [number, number] => {
+    const up = Math.floor(x / cols) * width + (x % cols);
+    const round = [up, up + 1, up + width + 1, up + width];
+    return [round[d], round[(d + 1) % 4]];
+  };
+  /** Corners with no segment between them have one colour. */
+  const same: number[][] = Array.from({ length: (rows + 1) * width }, () => []);
+  const join = (a: number, b: number) => (same[a].push(b), same[b].push(a));
+  for (let c = 0; c < cols; c++) (join(c, c + 1), join(rows * width + c, rows * width + c + 1));
+  for (let r = 0; r < rows; r++) (join(r * width, (r + 1) * width), join(r * width + cols, (r + 1) * width + cols));
+  const between = seg.flatMap((ways, x) => [1, 2].filter((d) => (d === 1 ? x % cols < cols - 1 : x < (rows - 1) * cols)).map((d) => ({ q: ways[d], sides: sides(x, d) })));
+  for (const { q, sides: [a, b] } of between) if (q < 0) join(a, b);
+  const colour: number[] = [];
+  for (const group of groupsOf([...same.keys()], (a) => same[a])) {
+    const q = cnf.fresh();
+    for (const a of group) colour[a] = q;
+  }
+  cnf.clause(colour[0] ^ 1);
+  for (const { q, sides } of between) {
+    if (q < 0) continue;
+    const [a, b] = sides.map((corner) => colour[corner]);
+    if (a === b) {
+      cnf.clause(q ^ 1);
+      continue;
+    }
+    cnf.clause(q ^ 1, a, b);
+    cnf.clause(q ^ 1, a ^ 1, b ^ 1);
+    cnf.clause(q, a ^ 1, b);
+    cnf.clause(q, a, b ^ 1);
+  }
+  return { left: (x: number, d: number) => colour[sides(x, d)[0]], clockwise: cnf.fresh() };
+}
+
+/** Conflicts per cell before the search first starts over; see docs/slalom. */
+const FIRST_ATTEMPT = 20;
 
 /**
- * A SAT encoding of the walk round the loop: a variable per way along every segment, and per
- * cell how many gates have been crossed on reaching it, in unary. The count goes up by one
- * at a gate and stays the same elsewhere, which puts the numbered gates in order. Each place
- * in the order also has exactly one gate; without that clause a 17x17 can take 40x longer.
- * Loops away from the start are cut out lazily.
+ * A SAT encoding of the loop: a variable per segment, two or no segments at each cell, one
+ * cell used of each gate. For the order, the numbered gates cut the loop into legs, from the
+ * start to the first of them, to the next, and so on back to the start. Each cell has a leg,
+ * the same all along the loop until it crosses a numbered gate, which has one leg on either
+ * side of it. An unnumbered gate's leg matters, its place in the leg doesn't, so what counts
+ * is how many each leg crosses. A cell also has a tally of those crossed in its leg so far:
+ * it starts at 0, ends at the leg's number, and stops loops that don't pass the start from
+ * crossing gates at all.
  *
- * Most orders of the variables settle a 17x17 in 0.1 s and one in twenty gets lost for ten
- * seconds or more on some boards, hence the attempts.
+ * The way round the loop comes from colouring the board inside and outside of it (see
+ * `colourSides`): the inside is on the same hand all the way, so at every numbered gate too.
+ *
+ * Loops away from the start are cut out lazily. Some orders of the variables take many times
+ * as long as others, hence the attempts.
  */
 export function classifySlalom(canon: SlalomCanon, budget?: SearchBudget, options?: SatOptions) {
   const board = readBoard(canon);
   if (!board) return { verdict: "none" as const, solution: null };
   const { start, gates, gateOf, to } = board;
+  const total = gates.length;
+  const own = gateOf[start];
+  // The start's own gate is the first crossed or the last.
+  if (own >= 0 && gates[own].place > 1 && gates[own].place < total) return { verdict: "none" as const, solution: null };
   const { live, drawn, counts, places } = deduce(board);
-  const sharedWith = shareCounts(board, live, drawn);
-  return classifySatInAttempts<{ trail: SlalomTrail }>(FIRST_ATTEMPT * to.length, (cnf) => {
-    const total = gates.length;
+  const sharedWith = shareLegs(board, live, drawn);
 
-    /** go[x][d]: the loop leaves x in direction d; -1 where it can't. */
-    const go = to.map((ways, x) => ways.map((_, d) => (live[x][d] ? cnf.fresh() : -1)));
-    /** The same for the way back in: the literal of the step from there to x, or -1. */
-    const from = to.map((ways) => ways.map((y, d) => (y < 0 ? -1 : go[y][back(d)])));
-    go.forEach((ways, x) => ways.forEach((q, d) => drawn[x][d] && cnf.clause(...[q, from[x][d]].filter((p) => p >= 0))));
-    const used = to.map((_, x) => {
-      const out = go[x].filter((q) => q >= 0);
-      const into = from[x].filter((q) => q >= 0);
-      cnf.atMost(1, out);
-      cnf.atMost(1, into);
-      go[x].forEach((q, d) => q >= 0 && from[x][d] >= 0 && cnf.clause(q ^ 1, from[x][d] ^ 1));
-      const on = cnf.any(out);
-      cnf.clause(on ^ 1, ...into);
-      for (const q of into) cnf.clause(q ^ 1, on);
+  /** The numbered gates in order: leg i runs up to the i-th, the last leg back to the start. */
+  const numbered = gates.flatMap(({ place }, g) => (place > 0 && g !== own ? [g] : [])).sort((a, b) => gates[a].place - gates[b].place);
+  const marks = [0, ...numbered.map((g) => gates[g].place), total + 1];
+  const lastLeg = numbered.length;
+  /** Leg -> the unnumbered gates on it, the start's own included. */
+  const sizes = marks.slice(1).map((m, i) => m - marks[i] - 1);
+  const longest = Math.max(...sizes);
+  const legOf = new Map(numbered.map((g, i) => [g, i]));
+  /** Not the start nor on a numbered gate: a cell with one leg and one tally. */
+  const plain = (x: number) => x !== start && !legOf.has(gateOf[x]);
+  const onGate = (x: number) => Number(gateOf[x] >= 0);
+  /** Gates crossed so far -> the leg. */
+  const legAt = Array.from({ length: total + 1 }, (_, k) => marks.findIndex((m, i) => k >= m && k < marks[i + 1]));
+
+  return classifySatInAttempts<{ trail: SlalomTrail }>(FIRST_ATTEMPT * to.length, (cnf) => {
+    /** seg[x][d]: the loop has the segment from x in direction d; -1 where it can't. */
+    const seg = to.map((ways) => ways.map(() => -1));
+    to.forEach((ways, x) => {
+      for (const d of [1, 2]) {
+        const y = ways[d];
+        if (y < 0 || !(live[x][d] || live[y][back(d)])) continue;
+        seg[x][d] = seg[y][back(d)] = cnf.fresh();
+        if (drawn[x][d]) cnf.clause(seg[x][d]);
+      }
+    });
+    const used = seg.map((ways) => {
+      const here = ways.filter((q) => q >= 0);
+      const on = cnf.any(here);
+      here.forEach((q, i) => cnf.clause(q ^ 1, ...here.filter((_, j) => j !== i)));
+      cnf.atMost(2, here);
       return on;
     });
     cnf.clause(used[start]);
     for (const { cells } of gates) cnf.exactly(1, cells.map((x) => used[x]));
 
-    /**
-     * past[x][k]: more than k gates are crossed once the loop is at x, a gate there included;
-     * a constant where deduction settles it, and the same literal as for k-1 where k is no
-     * count x can have.
-     */
-    const past = to.map((_, x): (number | boolean)[] => {
-      if (x === start || sharedWith[x] !== x) return [];
-      const can = gateOf[x] < 0 ? counts[x] : places[gateOf[x]];
-      const low = can.indexOf(1);
-      const high = can.lastIndexOf(1);
-      let q = -1;
-      return gates.map((_, k) => {
-        if (k < low) return true;
-        if (k >= high) return false;
-        if (!can[k]) return q;
-        const next = cnf.fresh();
-        if (q >= 0) cnf.clause(next ^ 1, q);
-        return (q = next);
-      });
-    });
-    const own = gateOf[start];
-    const first = cnf.fresh();
-    if (own < 0) cnf.clause(first ^ 1);
-    past[start] = gates.map((_, k) => (k === 0 ? first : false));
-    /** "More than k" at x: null is true and [] false. */
-    const over = (x: number, k: number): number[] | null => {
-      if (k < 0 || k >= total) return k < 0 ? null : [];
-      const q = past[sharedWith[x]][k];
-      return typeof q === "number" ? [q] : q ? null : [];
-    };
-    /** `a` implies `b`, given the literals `when`. */
-    const implies = (when: number[], a: number[] | null, b: number[] | null) => {
-      if (b !== null && a?.length !== 0) cnf.clause(...when.map((q) => q ^ 1), ...(a ?? []).map((q) => q ^ 1), ...b);
-    };
-
     // The start's own gate counts as the first crossed or as the last. The players read the
     // order off the loop's first way out of the start (right, left, down, up), the start's
     // gate last, and accept that or its reverse: so last that way round, first the other.
-    if (own >= 0) {
-      const ways = [1, 3, 2, 0].filter((d) => to[start][d] >= 0);
-      ways.forEach((d, i) => {
-        for (const e of ways.slice(i + 1)) {
-          if (go[start][d] >= 0 && from[start][e] >= 0) cnf.clause(go[start][d] ^ 1, from[start][e] ^ 1, first ^ 1);
-          if (go[start][e] >= 0 && from[start][d] >= 0) cnf.clause(go[start][e] ^ 1, from[start][d] ^ 1, first);
-        }
-      });
-      const { place } = gates[own];
-      if (place > 0) {
-        if (place > 1) cnf.clause(first ^ 1);
-        if (place < total) cnf.clause(first);
+    const first = cnf.fresh();
+    if (own < 0) cnf.clause(first ^ 1);
+    else if (gates[own].place > 0 && total > 1) cnf.clause(gates[own].place === 1 ? first : first ^ 1);
+
+    const { left, clockwise } = colourSides(cnf, canon.cells.length, canon.cells[0].length, seg);
+    /** Going from x in direction d along the loop if `ahead`, else against it. */
+    const heads = (x: number, d: number, ahead: number) => {
+      const inside = left(x, d);
+      // Ahead and inside on the left means anticlockwise; flipping any one flips another.
+      for (const [a, b, c] of [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]]) {
+        cnf.clause(seg[x][d] ^ 1, ahead ^ a, inside ^ b, clockwise ^ c);
       }
-    }
+    };
+
+    /** Does the cell stand for those it shares a leg and a tally with? */
+    const leads = (x: number) => plain(x) && sharedWith[x] === x && seg[x].some((q) => q >= 0);
+    /** Cell -> leg -> "it is in that leg". */
+    const legs = to.map((_, x): Map<number, number> => {
+      if (lastLeg === 0 || !leads(x)) return new Map();
+      const can = onGate(x) ? places[gateOf[x]] : counts[x];
+      const mine = new Map([...new Set(legAt.filter((_, k) => can[k]))].map((i) => [i, cnf.fresh()]));
+      // Of a gate's legs exactly one counts it. Other cells need no such clauses: along the
+      // loop the numbered gates settle the leg.
+      cnf.clause(...mine.values());
+      if (onGate(x)) cnf.atMost(1, [...mine.values()]);
+      return mine;
+    });
+    /** tally[x][k]: more than k unnumbered gates of its leg are crossed once the loop is at x. */
+    const tally = to.map((_, x) => {
+      if (!leads(x)) return [];
+      const more = Array.from({ length: longest }, cnf.fresh);
+      more.forEach((q, k) => k > 0 && cnf.clause(q ^ 1, more[k - 1]));
+      if (onGate(x)) cnf.clause(...more.slice(0, 1));
+      return more;
+    });
+    /** At a numbered gate's cell: is the earlier leg on its up or left side? */
+    const turned = to.map((_, x) => (legOf.has(gateOf[x]) ? cnf.fresh() : -1));
+    /** At the start: does the loop set out this way? */
+    const out = seg[start].map(() => cnf.fresh());
+    [1, 3, 2, 0].forEach((d, i, order) => {
+      for (const e of order.slice(i + 1)) {
+        const [a, b] = [seg[start][d], seg[start][e]];
+        if (a < 0 || b < 0) continue;
+        cnf.clause(a ^ 1, b ^ 1, out[d], out[e]);
+        cnf.clause(a ^ 1, b ^ 1, out[d] ^ 1, out[e] ^ 1);
+        // Without a numbered gate elsewhere either way round will do.
+        if (own < 0 || lastLeg === 0) continue;
+        cnf.clause(a ^ 1, b ^ 1, out[d] ^ 1, first ^ 1);
+        cnf.clause(a ^ 1, b ^ 1, out[d], first);
+      }
+    });
+    /** At a numbered gate's cell: is side d the one with the earlier leg? */
+    const before = (x: number, d: number) => turned[x] ^ (d === 0 || d === 3 ? 0 : 1);
+    /** The literal "x has leg i on its side d", or -1 if it can't. */
+    const leg = (x: number, d: number, i: number): number => {
+      if (x === start) return i === 0 ? out[d] : i === lastLeg ? out[d] ^ 1 : -1;
+      const gate = legOf.get(gateOf[x]);
+      if (gate === undefined) return legs[sharedWith[x]].get(i) ?? -1;
+      return i === gate ? before(x, d) : i === gate + 1 ? before(x, d) ^ 1 : -1;
+    };
+
+    seg[start].forEach((q, d) => q >= 0 && heads(start, d, out[d]));
+    turned.forEach((ahead, x) => {
+      // Right and down lead away from the earlier leg if that is on the left or up side.
+      if (ahead >= 0) for (const d of [1, 2]) if (seg[x][d] >= 0) heads(x, d, ahead);
+    });
+
+    /** Given `when`, the tally at y is that at x plus `up`. */
+    const adds = (when: number[], x: number, y: number, up: number) => {
+      const [a, b] = [tally[sharedWith[x]], tally[sharedWith[y]]];
+      const unless = when.map((q) => q ^ 1);
+      for (let k = 0; k <= longest; k++) {
+        const now = k < longest ? [b[k]] : [];
+        if (k < up) {
+          cnf.clause(...unless, ...now);
+          continue;
+        }
+        const was = k - up < longest ? [a[k - up]] : [];
+        if (was.length > 0) cnf.clause(...unless, was[0] ^ 1, ...now);
+        if (now.length > 0) cnf.clause(...unless, now[0] ^ 1, ...was);
+      }
+    };
+    /** Given `when`, the tally at x is n. */
+    const is = (when: number[], x: number, n: number) => {
+      const more = tally[sharedWith[x]];
+      const unless = when.map((q) => q ^ 1);
+      if (n < 0 || n > longest) cnf.clause(...unless);
+      else {
+        if (n > 0) cnf.clause(...unless, more[n - 1]);
+        if (n < longest) cnf.clause(...unless, more[n] ^ 1);
+      }
+    };
+    /** Given `when`, x is the last cell of leg i. The start's own gate has no part in a tally. */
+    const ends = (when: number[], x: number, i: number) => {
+      if (own < 0 || (i > 0 && i < lastLeg)) return is(when, x, sizes[i]);
+      if (lastLeg === 0) return is(when, x, sizes[i] - 1);
+      const counted = i === 0 ? first : first ^ 1;
+      is([...when, counted], x, sizes[i] - 1);
+      is([...when, counted ^ 1], x, sizes[i]);
+    };
+
     to.forEach((ways, x) => {
       cnf.checkTime();
       ways.forEach((y, d) => {
-        const arc = go[x][d];
-        if (arc < 0) return;
-        if (y !== start) {
-          const crossed = gateOf[y] >= 0 ? 1 : 0;
-          if (!crossed && sharedWith[x] === sharedWith[y]) return;
-          for (let k = 0; k <= total; k++) {
-            implies([arc], over(x, k - crossed), over(y, k));
-            implies([arc], over(y, k), over(x, k - crossed));
+        const q = seg[x][d];
+        if (q < 0) return;
+        if (plain(x) && !plain(y)) {
+          // Towards a numbered gate or the start, or just away from it.
+          const gate = y === start ? lastLeg : legOf.get(gateOf[y])!;
+          const leaving = y === start ? out[back(d)] : before(y, back(d)) ^ 1;
+          ends([q, leaving ^ 1], x, gate);
+          is([q, leaving], x, onGate(x));
+        }
+        if (y < x) return;
+        if (lastLeg > 0) {
+          for (let i = 0; i <= lastLeg; i++) {
+            const [a, b] = [leg(x, d, i), leg(y, back(d), i)];
+            if (a === b) continue;
+            if (a >= 0) cnf.clause(q ^ 1, a ^ 1, ...(b < 0 ? [] : [b]));
+            if (b >= 0) cnf.clause(q ^ 1, b ^ 1, ...(a < 0 ? [] : [a]));
           }
-        } else if (own < 0) implies([arc], null, over(x, total - 1));
-        else {
-          // All are crossed on the way back, the start's own too if it was the first.
-          implies([arc], null, over(x, total - 2));
-          implies([arc, first], null, over(x, total - 1));
-          implies([arc, first ^ 1], over(x, total - 1), []);
+        }
+        if (!plain(x) || !plain(y)) return;
+        if (onGate(x) || onGate(y)) {
+          const ahead = cnf.fresh();
+          heads(x, d, ahead);
+          adds([q, ahead], x, y, onGate(y));
+          adds([q, ahead ^ 1], y, x, onGate(x));
+        } else if (sharedWith[x] !== sharedWith[y]) adds([q], x, y, 0);
+      });
+    });
+
+    if (lastLeg > 0) {
+      // A cell with fewer than two ways on in a leg isn't used in it.
+      to.forEach((ways, x) => {
+        if (!plain(x) || (!onGate(x) && sharedWith[x] !== x)) return;
+        for (const [i, q] of legs[sharedWith[x]]) {
+          if (ways.filter((y, d) => seg[x][d] >= 0 && leg(y, back(d), i) >= 0).length < 2) cnf.clause(q ^ 1, used[x] ^ 1);
         }
       });
-    });
-
-    const isAt = (x: number, place: number) => [over(x, place - 1), over(x, place)] as const;
-    /** Place -> the literals "this gate has it", for the places without a numbered gate. */
-    const free = new Map(gates.map((_, i): [number, number[]] => [i + 1, []]));
-    for (const { place } of gates) free.delete(place);
-    gates.forEach(({ cells, place }, g) => {
-      if (g === own) return;
-      // Every cell of the gate that the loop can use has the gate's count.
-      const x = cells.find((y) => sharedWith[y] === y && gateOf[y] === g)!;
-      if (x === undefined) return;
-      const mine = [...free].flatMap(([p, all]): [number, number][] => {
-        if (place > 0 || !places[g][p]) return [];
-        const q = cnf.fresh();
-        all.push(q);
-        return [[p, q]];
+      sizes.forEach((count, i) => {
+        const crossed = gates.flatMap(({ cells }, g) => {
+          const x = g === own ? undefined : cells.find((y) => legs[y].size > 0);
+          return x === undefined ? [] : (legs[x].get(i) ?? []);
+        });
+        // The start's own gate is in the first leg or the last.
+        if (own >= 0 && i === 0) crossed.push(first);
+        if (own >= 0 && i === lastLeg) crossed.push(first ^ 1);
+        if (count === 1) {
+          // Written out: the search learns more from this than from a counter.
+          cnf.clause(...crossed);
+          cnf.atMost(1, crossed);
+        } else cnf.exactly(count, crossed);
       });
-      if (place === 0) cnf.exactly(1, mine.map(([, q]) => q));
-      for (const [p, q] of mine) {
-        const [reached, passed] = isAt(x, p);
-        implies([q], null, reached);
-        implies([q], passed, []);
-      }
-    });
-    // With the start on a gate, that one has the first or last place, whichever way it is.
-    if (own < 0) for (const all of free.values()) cnf.exactly(1, all);
+    }
 
     const segments = segmentsOf(canon.cells.length, canon.cells[0].length);
-    const line = segments.segments.map(([a, b]) => {
-      const d = b === a + 1 ? 1 : 2;
-      const either = [go[a][d], from[a][d]].filter((q) => q >= 0);
-      return either.length === 0 ? null : cnf.any(either);
-    });
+    const line = segments.segments.map(([a, b]) => seg[a][b === a + 1 ? 1 : 2]);
     return () => {
-      const joined = (x: number) => to[x].filter((_, d) => [go[x][d], from[x][d]].some((q) => q >= 0 && cnf.on(q)));
+      const joined = (x: number) => to[x].filter((_, d) => seg[x][d] >= 0 && cnf.on(seg[x][d]));
       const loops = groupsOf([start, ...used.flatMap((q, x) => (cnf.on(q) && x !== start ? [x] : []))], joined);
       for (const loop of loops.slice(1)) {
         const inside = new Set(loop);
-        const leaving = loop.flatMap((x) => go[x].filter((q, d) => q >= 0 && !inside.has(to[x][d])));
+        const leaving = loop.flatMap((x) => seg[x].filter((q, d) => q >= 0 && !inside.has(to[x][d])));
         for (const x of loop) cnf.clause(used[x] ^ 1, ...leaving);
       }
       if (loops.length > 1) return null;
-      const { edges } = toEdges(segments, (s) => line[s] !== null && cnf.on(line[s]!));
-      // The segments alone: a loop and its reverse are one answer.
-      return { solution: { trail: edges }, key: line.flatMap((q) => (q !== null && cnf.on(q) ? [q] : [])) };
+      const { edges } = toEdges(segments, (s) => line[s] >= 0 && cnf.on(line[s]));
+      return { solution: { trail: edges }, key: line.filter((q) => q >= 0 && cnf.on(q)) };
     };
   }, budget, options);
 }

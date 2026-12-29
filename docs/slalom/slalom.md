@@ -139,24 +139,30 @@ gate) and stores the trail for the on-track check. It uses the SAT solver (`src/
   - Gate counts: a cell can be reached with k gates crossed only if some walk from the start
     gets there with k, taking each numbered gate at its number, and can go on to finish.
   - Places: two gates never share one, and a place left to a single gate is that gate's.
-- The SAT encoding follows the walk round the loop: a variable per way along every segment
-  left, and per cell how many gates have been crossed on reaching it. The count goes up by one
-  at a gate and stays the same elsewhere, which puts the numbered gates in order. A loop and
-  its reverse are one answer.
-- Cells that must have the same count share its variables: a gate's cells, a drawn line, and a
-  corridor with one of its ends.
-- Each place in the order has exactly one gate. That follows from the rest, but without it one
-  17x17 took 7.7 s.
+- The SAT encoding (`sat.ts`) has a variable per segment left. For the order, the numbered
+  gates cut the loop into legs, and each cell has a leg, the same all along the loop until it
+  crosses a numbered gate. An unnumbered gate's leg matters, its place in the leg doesn't, so
+  each leg just crosses the right number of them. A loop and its reverse are one answer.
+- Inside and outside: the corners between the cells are coloured, a segment being on the loop
+  when its two sides differ. Going round, the inside is on the same hand at every numbered
+  gate, which ties gates at opposite ends of the board together. This made the open 45x31
+  below possible.
+- Each cell also has a tally of the unnumbered gates crossed in its leg so far, 0 at one
+  numbered gate and the leg's number at the next. It stops stray loops from crossing gates.
+  Without it, or without fixing it at both ends, some 17x17s with few numbers never finish.
+- Cells that must have the same leg and tally share the variables: a gate's cells, a drawn
+  line, and a corridor with one of its ends.
 - Loops away from the start are cut out lazily.
-- An unlucky variable order can take a hundred times the usual, so a search that isn't done
-  after 7 conflicts per cell (2000 on a 17x17) starts over in another order, with twice as
-  many each time.
-- As of 2026-12-29, over several variable orders each: 17x17s take under 0.2 s (1.2 s at
-  worst), a 45x31 0.3 s and a printed 64x50 with 98 gates 1.8 s (3.1 s at worst). Before the
-  deduction and the shared counts the 64x50 took 16-31 s.
-- On the 64x50 the count implications along a segment are needed in both directions: either
-  one alone would do in theory, and is several times slower.
-- Tried without gain: inside/outside colouring, and fixing the count of unused cells.
+- Some variable orders take many times as long as others, so a search that isn't done after 20
+  conflicts per cell starts over in another order, with twice as many each time.
+- As of 2026-12-29, over 20-40 variable orders each: 17x17s take under 0.05 s (0.13 s at
+  worst), a 45x31 0.1 s, a printed 64x50 with 98 gates 0.4 s (0.6 s at worst), and an open
+  45x31 with few corridors 0.8 s (5.7 s at worst). The encoding before this one counted all
+  the gates crossed at each cell instead of legs. It took 2 s for the 64x50 and didn't settle
+  the open 45x31 in 50 s.
+- Tried without gain, on the open 45x31: ruling out 2x2 loops up front, "a cell in a leg has
+  two neighbours in it", one gate per place within a leg, and the old counts with the
+  colouring (7 s).
 
 # Misc
 
