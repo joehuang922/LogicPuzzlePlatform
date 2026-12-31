@@ -1,7 +1,8 @@
 # Question relay: parsing plan
 
-Status: **proposed**. Scope: sudoku family only (types 1 sudoku, 2 combo, 29 unequal,
-52 zigzag, 53 chain).
+Status: Phase 1 **done**; Phases 2–3 proposed. Scope: the sudoku family (every
+`sudoku` / `*_sudoku` parser: sudoku, combo, unequal, zigzag, chain, diagonal, joint,
+framed, calc, diff-one and arrow sudoku).
 
 ## What a relay is
 
@@ -34,32 +35,43 @@ must handle both.
 | Grouping | One table: group id, collection id, and the ordered question ids with their label cells. A puzzle may be in more than one group. No relay across collections. |
 | Play mode | Not planned. The stored label cells keep it possible later without re-parsing. |
 
-## Phase 1: parsers find label cells
+## Phase 1: parsers find label cells (done)
 
-Shippable on its own, and it also protects the normal batch upload, where a label
-"B" could otherwise be read as an 8.
+Shippable on its own, and it also protects the normal upload, where a label "B" could
+otherwise be read as an 8.
 
-- A shared helper (in `cell_ocr.py`, next to `read_grid_clues`) finds label cells: an
-  inner square of roughly 70% of the cell, with a small letter in its top-left corner.
-  The square is found geometrically; the letter is read by EasyOCR restricted to A–Z.
-  Tuned in one place for every parser, per the OCR rules in CLAUDE.md.
-- The five sudoku-family parsers call it **before** reading digits; label cells are left
-  `0` in `hints`.
-- The parse response gets `relayLabels: [{ "label": "A", "r": 8, "c": 8 }]` beside
-  `canon` (not in it). Combo sudoku uses whole-board coordinates (subboard `y + r`,
-  `x + c`), so one cell has one address however many subboards share it.
-- The batch upload shows "this board has relay labels: use the relay tool" when the
-  field is non-empty.
-- A new Lambda mode, `relayLabels` (beside `nonogramStrip` and `puzzleHeader`), finds the
-  labels of one photo **before** any type is picked. It takes only the image, rectifies
-  the board with `rectify_board` as usual, runs the same helper on every cell, and
-  returns the grid size, the label cells and every cell's outline in the uploaded image's
-  pixels, so the page can draw labels on the photo and turn a tap into a cell. It reads
-  no digits, so it is quick. A board it can't lay out (combo sudoku's overlapping grids
-  may be one) answers with no grid; its labels come from the parse instead.
-- A contract test, like `test_cell_ocr_contract.py`, checks that every sudoku-family
-  parser calls the helper. The three photos become parser samples, read at full and
-  Android size.
+- `parsers/src/puzzle_parsers/relay_labels.py` finds label cells from their shape on a
+  whole-cell crop: the square's right and bottom sides, its top side right of the letter
+  and its left side below it, an empty middle, and the letter as a separate mark in the
+  top-left corner. That last test keeps out giant sudokus' answer boxes (a closed square,
+  no letter). The letter is read by EasyOCR, restricted to A–Z
+  (`OcrBackend.recognize_letters`); `"?"` when unread.
+- Every sudoku-family parser calls `find_relay_labels` on its givens' cells **before**
+  reading digits and passes the result to `read_cells` / `read_grid_clues`
+  (`relay_labels=`), which blank those cells: label cells read `0` in `hints`. Framed
+  sudoku blanks them for its cage sums too (the letter sits where a sum would).
+  `test_cell_ocr_contract.py` enforces it for every `sudoku` / `*_sudoku` package.
+- `PuzzleParser.parse` collects what the parser found, and the parse response carries
+  `relayLabels: [{ "label": "A", "r": 8, "c": 8 }]` beside `canon` (not in it). Combo
+  sudoku uses whole-board cells: subboard `(x, y)` (in rooms) cell `(r, c)` is
+  `(3y + r, 3x + c)`, so one cell has one address however many subboards share it.
+- The batch upload and the New Question form show a notice listing the labels: their
+  cells are blank, so the board may need the carried digit to have one solution.
+- Lambda mode `relayLabels` (beside `nonogramStrip` and `puzzleHeader`) finds the labels
+  of one photo before any type is picked: `rectify_board`, `find_grid_lines`, the same
+  label test on every cell. It returns `grid: { rows, cols, cells }` (each cell's outline
+  in the uploaded image's px, following the board's corners) and `labels`, or
+  `grid: null` with a `reason` when no board or grid is found (its labels then come from
+  the parse). It reads no digits.
+- Relay pages draw arrows that touch the boards. On Q165 the arrow at the board's corner
+  joined the border's contour and `rectify_board` took the wrong box. The shared border
+  search now has a step for this (`grid_utils._find_border_via_axis_lines`: horizontal
+  and vertical strokes only, each side fit as a straight line through the middle of the
+  board's outline), and its full-resolution corner refinement no longer shrinks a
+  well-inked board to a block of its rooms.
+- Tests: `parsers/tests/test_relay_labels.py` reads the three samples (givens, labels,
+  the `relayLabels` mode) at full and Android size, and checks that no other
+  sudoku-family sample has a label. The givens are in `relay-16x.canon.json`.
 
 ## Phase 2: database and API
 

@@ -24,6 +24,7 @@ from puzzle_parsers.cell_ocr import crop_cell, read_cells
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.joint_sudoku.models import JointSudokuBoard
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import find_relay_labels
 from puzzle_parsers.unequal_sudoku.grid_detector import (
     MAX_SIZE,
     MIN_SIZE,
@@ -86,7 +87,11 @@ class JointSudokuParser(PuzzleParser):
             self._board_located(img_array, lattice.quad())
 
         rois = [[crop_cell(gray, s.y, s.bottom, s.x, s.right) for s in row] for row in lattice.cells]
-        hints = read_cells(self._ocr, rois, allow_multi_digits=False, max_value=lattice.size)
+        cell_boxes = [[(s.y, s.bottom, s.x, s.right) for s in row] for row in lattice.cells]
+        relay = find_relay_labels(self._ocr, gray, cell_boxes)
+        hints = read_cells(
+            self._ocr, rois, allow_multi_digits=False, max_value=lattice.size, relay_labels=relay
+        )
 
         right, down = _read_joints(_ink_mask(gray, lattice), lattice)
         board = JointSudokuBoard(hints=hints, right=right, down=down)

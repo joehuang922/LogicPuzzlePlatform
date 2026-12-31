@@ -145,3 +145,26 @@ def test_calc_sudoku_reads_single_digit_givens_and_multi_digit_gap_numbers():
     src = (PKG / "calc_sudoku" / "parser.py").read_text()
     assert "rois, allow_multi_digits=False, max_value=n" in src
     assert "allow_multi_digits=True" in src
+
+
+# Relay labels (docs/relay): a sudoku-family board can mark a cell with a
+# boxed letter carried from the question before it. Every sudoku-family parser
+# finds them with relay_labels.find_relay_labels before reading its givens and
+# passes them on (relay_labels=), so a letter never reads as a given ("B" as 8)
+# and the parse reports them.
+def _sudoku_family() -> list[str]:
+    return sorted(p.name for p in PKG.iterdir() if p.is_dir() and (p.name == "sudoku" or p.name.endswith("_sudoku")))
+
+
+def test_sudoku_family_found():
+    assert {"sudoku", "combo_sudoku", "zigzag_sudoku"} <= set(_sudoku_family())
+
+
+@pytest.mark.parametrize("pkg", _sudoku_family())
+def test_sudoku_family_blanks_relay_labels(pkg):
+    src = "\n".join(p.read_text() for p in (PKG / pkg).glob("*.py") if p.name != "__main__.py")
+    assert "find_relay_labels(" in src, f"{pkg} doesn't look for relay labels"
+    reads = re.findall(r"\b(?:read_cells|read_grid_clues)\((?:[^()]|\([^()]*\))*\)", src, re.DOTALL)
+    assert reads, f"{pkg} reads no cells"
+    missing = [r for r in reads if "relay_labels=" not in r and "digits_only" not in r]
+    assert not missing, f"{pkg} reads cells without relay_labels=:\n" + "\n".join(missing)

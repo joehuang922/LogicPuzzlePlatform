@@ -19,3 +19,5 @@ class PuzzleData(BaseModel):
     grid: dict = {}
     constraints: list[dict] = []
     solution: dict | None = None
+    # Relay label cells ({"label", "r", "c"}; see relay_labels), outside the canon.
+    relay_labels: list[dict] = []

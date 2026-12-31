@@ -68,6 +68,14 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
        hull + collinear-vertex removal. A larger close kernel recovers a badly
        broken border but risks fusing a nearby title into it; edge-support
        scoring rejects the fused result, so we can safely try several.
+    1b. Axis-line board. Only when step 1 found nothing well supported: a
+       drawing that touches the border (a relay's arrow pointing at the
+       board's corner) joins the border's contour, whose hull then takes the
+       arrow's tip as a corner. Keeping only horizontal and vertical strokes
+       drops most of such a drawing, and each side is fit as a straight line
+       through the middle of the board's outline, so what is left of it near a
+       corner or a short stub off a side (the arrow's head, a down arrow under
+       the board) doesn't count (``_find_border_via_axis_lines``).
     2. Dark-pixel projection box — immune to titles (relative threshold) and to
        a single page-gutter seam. Used when no contour candidate is well
        supported, e.g. a title sits close above a dashed board. The box is
@@ -113,6 +121,14 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
                 return quad
         return best
 
+    axis = _find_border_via_axis_lines(gray)
+    if (
+        axis is not None
+        and _edge_support(gray, axis) >= _AXIS_BOARD_SUPPORT_MIN
+        and _holds_grid(gray, axis)
+    ):
+        return axis
+
     # No well-supported contour: try the projection box and keep whichever of
     # the two has stronger edge support.
     box = _projection_box_quad(gray)
@@ -141,6 +157,83 @@ def find_quadrilateral_border(gray: NDArray) -> NDArray:
         return quad
 
     return best if best is not None else fallback
+
+
+# Step 1b (axis-line board): strokes shorter than this fraction of the image's
+# shorter side are dropped (digits, text, diagonal drawings); each side is fit
+# through the middle of the outline, leaving out this fraction at either end;
+# and the result is taken only when it is this well inked.
+_AXIS_STROKE_FRAC = 0.04
+_AXIS_SIDE_TRIM = 0.1
+_AXIS_BOARD_SUPPORT_MIN = 0.95
+
+
+def _find_border_via_axis_lines(gray: NDArray) -> NDArray | None:
+    """The board as the largest shape of horizontal and vertical strokes, its
+    sides fit as straight lines (see step 1b of ``find_quadrilateral_border``)."""
+    h, w = gray.shape
+    ink = cv2.adaptiveThreshold(
+        cv2.GaussianBlur(gray, (5, 5), 0), 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 15
+    )
+    length = max(15, int(_AXIS_STROKE_FRAC * min(h, w)))
+    strokes = cv2.bitwise_or(
+        cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (length, 1))),
+        cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, length))),
+    )
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(strokes, connectivity=8)
+    if n < 2:
+        return None
+    i = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    x, y, bw, bh = stats[i, :4]
+    if bw < 0.15 * w or bh < 0.15 * h:
+        return None
+    return _fit_outline_quad(labels[y:y + bh, x:x + bw] == i, x, y)
+
+
+def _fit_outline_quad(mask: NDArray, x0: int, y0: int) -> NDArray | None:
+    """Corners of the quad whose sides are fit through the outline of ``mask``
+    (a shape whose box starts at ``x0, y0``), each side from the middle of its
+    run only, with outliers dropped."""
+    h, w = mask.shape
+    rows = np.arange(int(_AXIS_SIDE_TRIM * h), int((1 - _AXIS_SIDE_TRIM) * h))
+    cols = np.arange(int(_AXIS_SIDE_TRIM * w), int((1 - _AXIS_SIDE_TRIM) * w))
+    rows = rows[mask[rows].any(axis=1)]
+    cols = cols[mask[:, cols].any(axis=0)]
+    if len(rows) < 10 or len(cols) < 10:
+        return None
+    by_row, by_col = mask[rows], mask[:, cols]
+    left = by_row.argmax(axis=1)
+    right = w - 1 - by_row[:, ::-1].argmax(axis=1)
+    top = by_col.argmax(axis=0)
+    bottom = h - 1 - by_col[::-1].argmax(axis=0)
+    # x = a*y + b for the left and right sides, y = a*x + b for the top and bottom.
+    sides = [_robust_line(rows, v) for v in (left, right)] + [_robust_line(cols, v) for v in (top, bottom)]
+    if any(s is None for s in sides):
+        return None
+    lft, rgt, top_line, bot = sides
+
+    def corner(vertical: tuple[float, float], horizontal: tuple[float, float]) -> list[float]:
+        a1, b1 = vertical
+        a2, b2 = horizontal
+        yy = (a2 * b1 + b2) / (1 - a1 * a2)
+        return [a1 * yy + b1 + x0, yy + y0]
+
+    return np.float32([corner(lft, top_line), corner(rgt, top_line), corner(rgt, bot), corner(lft, bot)])
+
+
+def _robust_line(t: NDArray, u: NDArray) -> tuple[float, float] | None:
+    """``u = a*t + b`` by least squares, refit without points far off it."""
+    t, u = t.astype(float), u.astype(float)
+    keep = np.ones(len(t), bool)
+    a = b = 0.0
+    for _ in range(5):
+        a, b = np.polyfit(t[keep], u[keep], 1)
+        resid = np.abs(u - (a * t + b))
+        nxt = resid < max(2.0, 3 * float(np.median(resid[keep])))
+        if nxt.sum() < 0.3 * len(t) or (nxt == keep).all():
+            break
+        keep = nxt
+    return float(a), float(b)
 
 
 # A projection box with weaker support than this may span several boards, and a
@@ -630,6 +723,8 @@ def rectify_board(
     if s < 1 or (cx1 - cx0) * (cy1 - cy0) < _REFINE_MAX_AREA * w * h:
         crop = gray[cy0:cy1, cx0:cx1]
         quad = (find_quadrilateral_border(crop) + np.float32([cx0, cy0])).astype(np.float32)
+        if _refine_lost_board(gray, coarse, quad):
+            quad = np.float32(coarse)
     else:
         quad = coarse
     _check_board_shape(quad)
@@ -640,6 +735,20 @@ def rectify_board(
     from puzzle_parsers.flatten import flatten_board  # flatten imports this module
 
     return flatten_board(image, board, line_image=border_image, debug_dir=debug_dir)
+
+
+# The search inside the first board's box only sharpens its corners, or finds
+# the board inside a loose first box. A result under this fraction of a first
+# board that is itself well inked and holds a grid is a part of that board
+# instead: on relay 165 at Android size, a block of rooms framed by thick walls,
+# found once the relay arrow had pulled the border's own contour out of shape.
+_REFINE_MIN_AREA = 0.7
+
+
+def _refine_lost_board(gray: NDArray, coarse: NDArray, refined: NDArray) -> bool:
+    if cv2.contourArea(np.float32(refined)) >= _REFINE_MIN_AREA * cv2.contourArea(np.float32(coarse)):
+        return False
+    return _edge_support(gray, coarse) >= _AXIS_BOARD_SUPPORT_MIN and _holds_grid(gray, coarse)
 
 
 # A found "board" whose shorter side is under this fraction of its longer side, or

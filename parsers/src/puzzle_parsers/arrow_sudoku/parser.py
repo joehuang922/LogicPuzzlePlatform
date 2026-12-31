@@ -16,6 +16,7 @@ from puzzle_parsers.base import PuzzleParser
 from puzzle_parsers.cell_ocr import read_grid_clues
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 
 if TYPE_CHECKING:
     from puzzle_parsers.recognition import OcrBackend
@@ -47,13 +48,16 @@ class ArrowSudokuParser(PuzzleParser):
 
         # Givens are single digits 1-9, as on a 9x9 sudoku. A ring reads as 0 and a
         # straight run as 1, so the arrows' ink goes first.
+        erased = erase_arrows(geom, arrows)
+        relay = find_relay_labels(self._ocr, erased, grid_boxes(geom.h_lines, geom.v_lines))
         hints = read_grid_clues(
             self._ocr,
-            erase_arrows(geom, arrows),
+            erased,
             geom.h_lines,
             geom.v_lines,
             allow_multi_digits=False,
             max_value=SIZE,
+            relay_labels=relay,
         )
 
         if debug_dir:

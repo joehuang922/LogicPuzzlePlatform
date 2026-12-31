@@ -29,6 +29,7 @@ from numpy.typing import NDArray
 
 if TYPE_CHECKING:
     from puzzle_parsers.recognition import OcrBackend
+    from puzzle_parsers.relay_labels import RelayLabel
 
 CELL_MARGIN_Y = 0.15
 CELL_MARGIN_X = 0.10
@@ -94,12 +95,21 @@ def read_cells(
     allow_zero: bool = False,
     max_value: int | None = None,
     allow_question: bool = False,
+    relay_labels: Sequence[RelayLabel] = (),
 ) -> list[list[int]]:
     """Read one clue per crop (dark digits on a light ground).
 
     Empty or unreadable cells are ``0``, or ``-1`` when ``allow_zero``; a ``?``
-    is ``QUESTION_MARK`` when ``allow_question``.
+    is ``QUESTION_MARK`` when ``allow_question``. The cells of
+    ``relay_labels`` (``relay_labels.find_relay_labels``) hold no clue: they
+    read empty, whatever the letter and its square look like.
     """
+    if relay_labels:
+        skip = {(lab.r, lab.c) for lab in relay_labels}
+        cell_rois = [
+            [_white(roi) if (r, c) in skip else roi for c, roi in enumerate(row)]
+            for r, row in enumerate(cell_rois)
+        ]
     empty = -1 if allow_zero else 0
     if ocr is None:
         return [[empty] * len(row) for row in cell_rois]
@@ -138,10 +148,16 @@ def read_grid_clues(
     allow_zero: bool = False,
     max_value: int | None = None,
     allow_question: bool = False,
+    relay_labels: Sequence[RelayLabel] = (),
 ) -> list[list[int]]:
     """Crop and read every cell of a grid in one batch."""
     rois = crop_grid_cells(image, h_lines, v_lines)
     return read_cells(
         ocr, rois, allow_multi_digits=allow_multi_digits,
         allow_zero=allow_zero, max_value=max_value, allow_question=allow_question,
+        relay_labels=relay_labels,
     )
+
+
+def _white(roi: NDArray) -> NDArray:
+    return np.full_like(roi, 255)

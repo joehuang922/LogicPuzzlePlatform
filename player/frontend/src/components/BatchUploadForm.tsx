@@ -9,6 +9,7 @@ import CanonPreview from "./CanonPreview";
 import PuzzleEditorModal, { hasVisualEditor } from "./PuzzleEditorModal";
 import NonogramParseCheck, { checkMarks } from "./NonogramParseCheck";
 import { NonogramCheck, asNonogramCanon, checkParsedNonogram } from "../utils/parsedNonogramRepair";
+import { relayLabelNotice } from "../utils/relay";
 
 /** Puzzle type id of Nonogram, whose parse gets the clue self-check. */
 const NONOGRAM_TYPE = 6;
@@ -42,6 +43,8 @@ interface BatchItem {
   allowUnverified?: boolean;
   // Nonogram: the parse self-check (misread clues found and fixed by line logic).
   nonogramCheck?: NonogramCheck | null;
+  // Relay label cells the parse found and left blank (see utils/relay).
+  relayNotice?: string | null;
 }
 
 function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?: number; h?: number } {
@@ -236,6 +239,12 @@ function BatchItemRow({
               style={{ padding: "0.2rem 0.5rem", fontSize: "0.7rem", borderRadius: 3 }}
             />
           )}
+        </div>
+      )}
+
+      {item.status === "success" && item.relayNotice && (
+        <div style={{ marginTop: "0.5rem", marginLeft: 80, color: "#b26a00", fontSize: "0.8rem" }}>
+          {item.relayNotice}
         </div>
       )}
 
@@ -477,6 +486,7 @@ export default function BatchUploadForm({
         status: "success",
         canonRepr: parsedJson,
         nonogramCheck: null,
+        relayNotice: relayLabelNotice(res.relayLabels),
         dataUrl,
         error: undefined,
         title: item.title || res.metadata?.title || "",

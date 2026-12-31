@@ -18,6 +18,7 @@ from puzzle_parsers.metadata_extract import (
     locate_board,
 )
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import collect_relay_labels
 from puzzle_parsers.validate import validate_canon
 
 # How long parse() waits, once the board is parsed, for a metadata call that is
@@ -76,8 +77,9 @@ class PuzzleParser(ABC):
         try:
             if not self.locates_board:
                 self._start_metadata(lambda: _generic_crop(image))
-            with timed(f"{self.puzzle_type} _parse total"):
+            with timed(f"{self.puzzle_type} _parse total"), collect_relay_labels() as labels:
                 data = self._parse(image)
+            data.relay_labels = [label.as_dict() for label in labels]
         except BaseException:
             for future in pending:
                 future.cancel()

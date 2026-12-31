@@ -1,3 +1,5 @@
+import type { RelayLabel } from "../utils/relay";
+
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 // Statuses returned when Aurora is still resuming from a paused state or the
@@ -708,6 +710,8 @@ export interface ParseImageResponse {
    * on older parsers.
    */
   metadata?: { title: string | null; author: string | null; difficulty?: number | null };
+  /** Relay label cells (sudoku family), blanked in the canon; see utils/relay. */
+  relayLabels?: RelayLabel[];
 }
 
 /**

@@ -66,6 +66,12 @@ This is a solo project. Do not create pull requests or feature branches.
   types (`DualIntegerTarget`, `DirectedIntegerTarget`, `SymbolTarget`, ...);
   no parser builds its own montage, prompt or empty-cell test. Blank a crop
   to white to keep a cell out. The same contract tests enforce it.
+- Every sudoku-family parser (`sudoku`, `*_sudoku`) finds relay label cells (a boxed
+  letter whose digit is carried from another question, see `docs/relay`) with
+  `relay_labels.find_relay_labels` on its givens' cells before reading digits, and
+  passes them as `relay_labels=` to `read_cells` / `read_grid_clues`, which blank them.
+  Tune the label test in `relay_labels.py` for everyone. The same contract test
+  enforces it.
 - Such a parser's type id must be in `_OCR_TYPES` in `parsers/lambda_handler.py`.
   `parsers/tests/test_cell_ocr_contract.py` enforces both rules.
 - Every parser crops a cell with `cell_ocr.crop_cell(image, y1, y2, x1, x2,

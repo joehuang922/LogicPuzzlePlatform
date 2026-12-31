@@ -36,6 +36,7 @@ from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.framed_sudoku.grid_detector import SIZE, detect_framed_sudoku_grid
 from puzzle_parsers.framed_sudoku.models import FramedSudokuBoard, FramedSudokuEdges
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 
 if TYPE_CHECKING:
     from puzzle_parsers.recognition import OcrBackend
@@ -228,6 +229,9 @@ class FramedSudokuParser(PuzzleParser):
         h_walls, v_walls = _cage_walls(gray, geom)
         H, V, n = geom.h_lines, geom.v_lines, SIZE
 
+        # A relay label's letter sits where a sum would: its cell holds neither.
+        relay = find_relay_labels(self._ocr, gray, grid_boxes(H, V))
+
         # Sums: the top-left corner of each cage's first cell (reading order),
         # digit-tall ink only; every other cell is blanked, as it holds no sum.
         heads = _cage_heads(h_walls, v_walls)
@@ -246,7 +250,7 @@ class FramedSudokuParser(PuzzleParser):
             ]
             for r in range(n)
         ]
-        sums = read_cells(self._ocr, sum_rois, allow_multi_digits=True)
+        sums = read_cells(self._ocr, sum_rois, allow_multi_digits=True, relay_labels=relay)
 
         # Givens: single digits 1-9, read with the sum's corner blanked where a sum is.
         blanked = gray.copy()
@@ -257,7 +261,9 @@ class FramedSudokuParser(PuzzleParser):
                     x2 = int(V[c] + _SUM_BLANK[1] * (V[c + 1] - V[c]))
                     blanked[H[r] : y2, V[c] : x2] = 255
         given_rois = [[crop_cell(blanked, H[r], H[r + 1], V[c], V[c + 1]) for c in range(n)] for r in range(n)]
-        hints = read_cells(self._ocr, given_rois, allow_multi_digits=False, max_value=SIZE)
+        hints = read_cells(
+            self._ocr, given_rois, allow_multi_digits=False, max_value=SIZE, relay_labels=relay
+        )
 
         if debug_dir:
             save_cell_labels(

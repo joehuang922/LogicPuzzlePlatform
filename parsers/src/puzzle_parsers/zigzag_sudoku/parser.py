@@ -13,6 +13,7 @@ from puzzle_parsers.cell_ocr import read_grid_clues
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.grid_utils import classify_border_thickness
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 from puzzle_parsers.zigzag_sudoku.grid_detector import SIZE, detect_zigzag_sudoku_grid
 from puzzle_parsers.zigzag_sudoku.models import ZigzagSudokuBoard, ZigzagSudokuEdges
 
@@ -48,8 +49,10 @@ class ZigzagSudokuParser(PuzzleParser):
         h_walls, v_walls = classify_border_thickness(gray, geom, debug_dir=debug_dir)
 
         # Givens are single digits 1-9, as on a 9x9 sudoku.
+        relay = find_relay_labels(self._ocr, gray, grid_boxes(geom.h_lines, geom.v_lines))
         hints = read_grid_clues(
-            self._ocr, gray, geom.h_lines, geom.v_lines, allow_multi_digits=False, max_value=SIZE
+            self._ocr, gray, geom.h_lines, geom.v_lines, allow_multi_digits=False, max_value=SIZE,
+            relay_labels=relay,
         )
 
         if debug_dir:

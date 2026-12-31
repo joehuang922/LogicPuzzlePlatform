@@ -364,6 +364,46 @@ def _difficulty_scale(body: dict) -> int | None:
     return value
 
 
+def _relay_labels(body: dict) -> dict:
+    """The relay labels of one photo, before its type is picked (the web relay page).
+
+    Body: ``image`` (base64). Returns ``rows``, ``cols``, ``labels``
+    (``{"label", "r", "c"}``; label ``"?"`` when its letter wasn't read) and
+    ``cells`` (each cell's outline in the image's px), or ``grid: null`` with
+    the reason when no board or grid is found: its labels then come from the parse.
+    """
+    import base64
+
+    import cv2
+    import numpy as np
+
+    from puzzle_parsers.relay_labels import locate_relay_labels
+
+    image_b64 = body.get("image")
+    if not image_b64:
+        return {"statusCode": 400, "headers": HEADERS, "body": json.dumps({"error": "image (base64) is required"})}
+    img = cv2.imdecode(np.frombuffer(base64.b64decode(image_b64), np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return {"statusCode": 400, "headers": HEADERS, "body": json.dumps({"error": "Could not decode image"})}
+    print(f"  - relay labels {img.shape}")
+    try:
+        found = locate_relay_labels(img, _get_ocr())
+    except (ParseError, ValueError) as e:
+        print(f"  - no grid: {e}")
+        return {"statusCode": 200, "headers": HEADERS, "body": json.dumps({"grid": None, "reason": str(e)})}
+    print(f"  - {found['rows']}x{found['cols']}, labels {found['labels']}")
+    return {
+        "statusCode": 200,
+        "headers": HEADERS,
+        "body": json.dumps({
+            "grid": {"rows": found["rows"], "cols": found["cols"], "cells": found["cells"]},
+            "labels": found["labels"],
+            "imageWidth": int(img.shape[1]),
+            "imageHeight": int(img.shape[0]),
+        }),
+    }
+
+
 def _puzzle_header(body: dict) -> dict:
     """Title / author / difficulty from a scan of a puzzle's header alone.
 
@@ -448,6 +488,8 @@ def handler(event, context):
             return _nonogram_strip(body)
         if body.get("mode") == "puzzleHeader":
             return _puzzle_header(body)
+        if body.get("mode") == "relayLabels":
+            return _relay_labels(body)
         if body.get("mode") == "diagnose":
             return _diagnose(body)
         image_b64 = body.get("image")
@@ -492,6 +534,9 @@ def handler(event, context):
             "headers": HEADERS,
             "body": json.dumps({
                 "canon": result.grid,
+                # Relay label cells ({"label", "r", "c"}), blanked in the canon;
+                # sudoku-family parsers only (see docs/relay).
+                "relayLabels": result.relay_labels,
                 # Best-effort title/author/difficulty (1..5) read from around the
                 # board; any may be null. Clients only use it to pre-fill
                 # editable fields.

@@ -40,6 +40,7 @@ import { runLimited, withRetry } from "../utils/runLimited";
 import { cardStyle, fieldStyle, inputStyle, errorStyle } from "../styles/admin";
 import { DIFFICULTY_OPTIONS, DIFFICULTY_LABELS } from "../constants";
 import { sizeLabel, sizeSortValue } from "../utils/puzzleBrowse";
+import { relayLabelNotice } from "../utils/relay";
 
 /** Puzzle type id of Nonogram, whose parse gets the clue self-check. */
 const NONOGRAM_TYPE = 6;
@@ -644,6 +645,8 @@ function QuestionForm({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
+  // Relay label cells the parse found and left blank (see utils/relay).
+  const [relayNotice, setRelayNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [editorOpen, setEditorOpen] = useState(false);
 
@@ -855,6 +858,7 @@ function QuestionForm({
       const dataUrl = reader.result as string;
       setImagePreview(dataUrl);
       setParseError(null);
+      setRelayNotice(null);
       setParsing(true);
 
       try {
@@ -863,6 +867,7 @@ function QuestionForm({
         const res = await parseImage(base64, Number(puzzleType), scale);
         const parsedJson = JSON.stringify(res.canon, null, 2);
         setCanonRepr(parsedJson);
+        setRelayNotice(relayLabelNotice(res.relayLabels));
         checkSeq.current++;
         setNonogramCheck(null);
         if (Number(puzzleType) === NONOGRAM_TYPE) void runNonogramCheck(parsedJson);
@@ -952,6 +957,7 @@ function QuestionForm({
             </div>
           )}
           {parseError && <p style={{ ...errorStyle, marginTop: "0.5rem" }}>{parseError}</p>}
+          {relayNotice && <p style={{ color: "#b26a00", fontSize: "0.85rem", marginTop: "0.5rem" }}>{relayNotice}</p>}
           {imagePreview && (
             <div style={{ marginTop: "0.5rem" }}>
               <img src={imagePreview} alt="Uploaded puzzle" style={{ maxWidth: 300, maxHeight: 300, border: "1px solid #ddd", borderRadius: 4 }} />

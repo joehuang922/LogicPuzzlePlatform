@@ -16,6 +16,7 @@ from puzzle_parsers.combo_sudoku.models import ComboSudokuBoard, SubBoard
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.models import PuzzleData
 from puzzle_parsers.recognition import OcrBackend
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 
 
 class ComboSudokuParser(PuzzleParser):
@@ -64,7 +65,11 @@ class ComboSudokuParser(PuzzleParser):
 
         gray = cv2.cvtColor(img_array, cv2.COLOR_BGR2GRAY)
         canvas, lines = flatten_rooms(gray, layout)
-        values = read_grid_clues(self.ocr, canvas, lines[0], lines[1], allow_multi_digits=False)
+        # Label positions are whole-board cells: subboard (x, y) cell (r, c) is (3y + r, 3x + c).
+        relay = find_relay_labels(self.ocr, canvas, grid_boxes(lines[0], lines[1]))
+        values = read_grid_clues(
+            self.ocr, canvas, lines[0], lines[1], allow_multi_digits=False, relay_labels=relay
+        )
 
         boards = _pick_boards(layout.boards, values)
         subboards = [

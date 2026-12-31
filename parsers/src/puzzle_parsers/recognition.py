@@ -544,6 +544,15 @@ class OcrBackend(ABC):
         """Recognize all subboard digits from the full puzzle image."""
         ...
 
+    def recognize_letters(self, crops: list[NDArray], *, allowlist: str) -> list[str | None]:
+        """Read one capital letter per crop (dark on light); ``None`` when unread.
+
+        For the small letters that name relay label cells (see
+        ``relay_labels``). Only the local EasyOCR path reads them; other
+        backends read none. Use ``relay_labels`` rather than calling this.
+        """
+        return [None] * len(crops)
+
     @property
     @abstractmethod
     def supports_full_image(self) -> bool:
@@ -1010,6 +1019,25 @@ class EasyOcrBackend(OcrBackend):
             grid.append(flat_digits[idx : idx + len(row)])
             idx += len(row)
         return grid
+
+    def recognize_letters(self, crops: list[NDArray], *, allowlist: str) -> list[str | None]:
+        import cv2
+
+        letters: list[str | None] = []
+        for crop in crops:
+            gray = crop if crop.ndim == 2 else cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+            rendered = None if gray.size == 0 or _is_blank(gray) else _render_glyph(gray)
+            if rendered is None:
+                letters.append(None)
+                continue
+            line, box, _ = rendered
+            results = self._reader.recognize(
+                line, horizontal_list=[box], free_list=[], allowlist=allowlist,
+                detail=1, paragraph=False,
+            )
+            text = results[0][1].strip() if results else ""
+            letters.append(text if len(text) == 1 and text in allowlist else None)
+        return letters
 
     def recognize_full_image(
         self, image_path: str, num_subboards: int

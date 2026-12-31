@@ -31,6 +31,7 @@ from puzzle_parsers.cell_ocr import crop_cell, read_cells
 from puzzle_parsers.chain_sudoku.models import ChainLinks, ChainSudokuBoard
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.models import PuzzleData
+from puzzle_parsers.relay_labels import find_relay_labels
 from puzzle_parsers.unequal_sudoku.grid_detector import (
     MAX_SIZE,
     MIN_SIZE,
@@ -197,7 +198,11 @@ class ChainSudokuParser(PuzzleParser):
             [crop_cell(gray, s.y, s.bottom, s.x, s.right) for s in row]
             for row in lattice.cells
         ]
-        hints = read_cells(self._ocr, rois, allow_multi_digits=False, max_value=lattice.size)
+        cell_boxes = [[(s.y, s.bottom, s.x, s.right) for s in row] for row in lattice.cells]
+        relay = find_relay_labels(self._ocr, gray, cell_boxes)
+        hints = read_cells(
+            self._ocr, rois, allow_multi_digits=False, max_value=lattice.size, relay_labels=relay
+        )
         board = ChainSudokuBoard(hints=hints, links=read_links(gray, lattice))
 
         if debug_dir:

@@ -11,6 +11,7 @@ from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.cell_ocr import read_grid_clues
 from puzzle_parsers.grid_utils import classify_border_thickness, find_grid_lines, rectify_board
 from puzzle_parsers.recognition import GeminiOcrBackend, OcrBackend
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 from puzzle_parsers.models import PuzzleData
 from puzzle_parsers.sudoku.models import SudokuBoard
 
@@ -124,9 +125,10 @@ class SudokuParser(PuzzleParser):
             cv2.imwrite(str(debug_path / "03_gridlines.png"), vis)
 
         # Clues are single digits only on a 9x9 board.
+        labels = find_relay_labels(self.ocr, native_gray, grid_boxes(grid.h_lines, grid.v_lines))
         hints = read_grid_clues(
             self.ocr, native_gray, grid.h_lines, grid.v_lines,
-            allow_multi_digits=size > 9, max_value=size,
+            allow_multi_digits=size > 9, max_value=size, relay_labels=labels,
         )
         return SudokuBoard(room_width=room_width, room_height=room_height, hints=hints)
 

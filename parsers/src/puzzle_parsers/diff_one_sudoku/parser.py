@@ -12,6 +12,7 @@ from PIL import Image
 from puzzle_parsers.base import PuzzleParser
 from puzzle_parsers.board_grid import BoardGrid
 from puzzle_parsers.cell_ocr import read_grid_clues
+from puzzle_parsers.relay_labels import find_relay_labels, grid_boxes
 from puzzle_parsers.debug_overlay import save_cell_labels
 from puzzle_parsers.diff_one_sudoku.grid_detector import SIZE, detect_diff_one_sudoku_grid
 from puzzle_parsers.diff_one_sudoku.models import DiffOneSudokuBoard
@@ -121,8 +122,10 @@ class DiffOneSudokuParser(PuzzleParser):
         gray = cv2.cvtColor(geom.warped, cv2.COLOR_BGR2GRAY)
 
         # Givens are single digits 1-9, as on a 9x9 sudoku.
+        relay = find_relay_labels(self._ocr, gray, grid_boxes(geom.h_lines, geom.v_lines))
         hints = read_grid_clues(
-            self._ocr, gray, geom.h_lines, geom.v_lines, allow_multi_digits=False, max_value=SIZE
+            self._ocr, gray, geom.h_lines, geom.v_lines, allow_multi_digits=False, max_value=SIZE,
+            relay_labels=relay,
         )
         right, down = read_double_lines(gray, geom)
 
