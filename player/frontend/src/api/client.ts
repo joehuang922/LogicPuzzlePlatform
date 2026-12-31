@@ -882,6 +882,50 @@ export async function parseNonogramStrip(
   return res.json() as Promise<StripReadingResponse>;
 }
 
+/** A photo's board grid and relay labels, read before its type is picked. */
+export interface RelayLabelsResponse {
+  /** Null when no board or grid was found (`reason` says why). */
+  grid: {
+    rows: number;
+    cols: number;
+    /** cells[r][c]: the cell's corners [TL, TR, BR, BL] as [x, y] in the sent image's px. */
+    cells: [number, number][][][];
+  } | null;
+  labels?: RelayLabel[];
+  reason?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+}
+
+/** The relay labels of one board photo, any sudoku-family type (the relay page). */
+export async function parseRelayLabels(image: string): Promise<RelayLabelsResponse> {
+  let res: Response;
+  try {
+    res = await fetch(PARSER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "relayLabels", image }),
+      signal: PARSE_TIMEOUT_MS === null ? undefined : AbortSignal.timeout(PARSE_TIMEOUT_MS),
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      throw new Error("Reading timed out (2min).");
+    }
+    throw err;
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      if (body.error) detail = body.error;
+    } catch {}
+    const err = new Error(`Label error ${res.status}: ${detail}`) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return res.json() as Promise<RelayLabelsResponse>;
+}
+
 export type PuzzleHeader = NonNullable<ParseImageResponse["metadata"]>;
 
 /**

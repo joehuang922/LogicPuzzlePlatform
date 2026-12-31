@@ -4,6 +4,7 @@ import Play from "./pages/Play";
 import Sandbox from "./pages/Sandbox";
 import Admin from "./pages/Admin";
 import NonogramStrips from "./pages/NonogramStrips";
+import RelayParse from "./pages/RelayParse";
 import AdminDashboard from "./pages/AdminDashboard";
 import Profile from "./pages/Profile";
 import { useIsMobile } from "./hooks/useIsMobile";
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/nonogram-strips" element={<NonogramStrips />} />
+        <Route path="/admin/relay" element={<RelayParse />} />
       </Routes>
     </div>
   );

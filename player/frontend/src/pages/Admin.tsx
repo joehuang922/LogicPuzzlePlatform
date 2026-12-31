@@ -1921,6 +1921,10 @@ export default function Admin() {
         <Link to="/admin/nonogram-strips">Big nonogram from clue strips →</Link>{" "}
         <span style={{ color: "#666" }}>for a board too big for one photo</span>
       </p>
+      <p>
+        <Link to="/admin/relay">Question relay →</Link>{" "}
+        <span style={{ color: "#666" }}>consecutive sudoku questions linked by labelled cells</span>
+      </p>
       <ReviewQueue puzzleTypes={puzzleTypes} collections={collections} />
       <CollectionBrowser collections={collections} puzzleTypes={puzzleTypes} onDataChanged={loadData} />
       <PublisherManager publishers={publishers} onChanged={loadData} />

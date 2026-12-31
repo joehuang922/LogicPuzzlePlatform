@@ -1,6 +1,6 @@
 # Question relay: parsing plan
 
-Status: Phases 1–2 **done** (Phase 2 needs the table created, below); Phase 3 proposed. Scope: the sudoku family (every
+Status: Phases 1–3 **done** (Phase 2 needs the table created, below). Scope: the sudoku family (every
 `sudoku` / `*_sudoku` parser: sudoku, combo, unequal, zigzag, chain, diagonal, joint,
 framed, calc, diff-one and arrow sudoku).
 
@@ -198,6 +198,24 @@ Usable on a phone, like the strip page (reorder by up/down buttons, not drag).
    carried digits as givens, so the gate checks it as usual (timeouts can be overridden
    as in the batch upload). Then `POST /relay-groups`. If that call fails, the puzzles
    exist and the page offers "retry grouping" without re-creating them.
+
+As built (`player/frontend/src/pages/RelayParse.tsx`, logic in `utils/relay.ts`, linking
+in `workers/relayLink.worker.ts`):
+
+- Steps 2 and 3 share one section: each board card has its photo (labels drawn on it:
+  orange gives the digit, blue takes it), type, title, author, difficulty and labels.
+  Tap a cell to add, rename or remove a label. A photo with no grid found takes labels by
+  row and column instead.
+- Review (step 5) is on the same cards: the parsed board, Edit, and any disagreement
+  between the parse's labels and the arranged ones.
+- Conflict: when a board has no solution with a carried digit but is unique alone, it
+  and the board giving the digit are both marked, whichever was solved first.
+- Continuing a saved relay (picked in step 1) is included: its untaken `out` labels and
+  their saved digits are carried in, and the new boards are appended with
+  `PATCH /relay-groups/:id`. Each carried letter must be on one of the new boards, and
+  a letter the group already links can't be reused.
+- Combo sudoku's stored width and height are `3 * max(x) + 9`: its subboard positions
+  count rooms.
 
 A misread on board *i* can give a wrong digit that still leaves board *i+1* unique; the
 conflict check only catches it when both boards are unique alone. The review against the
