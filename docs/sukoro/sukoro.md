@@ -96,7 +96,8 @@ adjacent, and all numbers are one connected group. Marks are never required and 
   recommends.
 - Desktop: keyboard, with arrow keys to move the selection. **Right-click** is a shortcut
   that cycles unset → × → ○ → unset without selecting; it leaves a written number alone.
-- Mobile: a bar at the bottom with 1-4, ○, ×, clear and dismiss.
+- Mobile: a bar at the bottom with 1-4, ○, ×, clear (`⌫`, so it isn't taken for ×) and
+  dismiss.
 - No pencil notes.
 - **Appearance:** white cells, thin solid grid lines, thicker outer border. Givens bold
   black, player numbers blue, ○ and × smaller and gray.
@@ -139,13 +140,21 @@ count: its number is still to be found. Solving without × completes the puzzle 
   also show a cut-off neighbouring board; the border finder must take the whole one.
 - **OCR:** EasyOCR through `cell_ocr.read_grid_clues`, `allow_multi_digits=False` (single
   digits by rule) and `max_value=4`. No Gemini.
-- **Tests:** the three boards pinned at full size and 2000px.
+- **Tests:** the three boards are pinned as `<sample>.canon.json` and read exactly at full
+  size, 2000px and 1200px (`tests/test_sukoro_parser.py`).
 
 ## Solver
 
-To be filled in once built. Plan: a SAT plugin with a variable per cell and number. The
-neighbour counts and the equal-neighbour rule are encoded directly; that the numbers form one
-group is enforced lazily, with a clause added only when an answer breaks it.
+`player/solver/src/plugins/sukoro` proves uniqueness at create/edit (the auto-solve gate) and
+stores the numbers for the on-track check. It uses the SAT solver (`src/sat/`).
+
+- A variable per cell ("holds a number") and one per cell and number. A cell that holds `n`
+  has exactly `n` neighbours that hold a number, and equal numbers can't be adjacent. Which
+  cells hold a number settles every number, so those variables alone tell answers apart.
+- That the numbers are one group is enforced lazily: clauses are added when an answer breaks
+  it.
+- Checked against brute force on 3,000 random boards up to 4x4. Over 40 variable orders each,
+  the 10x10 samples take ~5 ms and at most 12 ms.
 
 ## Android port
 

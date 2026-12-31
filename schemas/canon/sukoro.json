@@ -1,0 +1,19 @@
+{
+  "title": "Sukoro Canonical Representation",
+  "description": "Rectangular grid where some cells hold a given number from 1 to 4. The solver writes numbers 1-4 in some of the other cells: every number is how many orthogonally adjacent cells hold a number, equal numbers are never orthogonally adjacent, and all numbers form one orthogonally connected group.",
+  "type": "object",
+  "required": ["cells"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid of integers. 0 = no given, 1-4 = a given number.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "minItems": 1
+      },
+      "minItems": 1
+    }
+  }
+}

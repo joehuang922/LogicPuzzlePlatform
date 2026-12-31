@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.sp
  * (note) entry; it's disabled via [noteModeDisabled] when the selected cell holds
  * a committed answer.
  *
+ * [extra] adds keys (label to value) after the digits for a puzzle's own marks (Sukoro's
+ * ○ and ×), entered through [onDigit]; clear then reads ⌫, so it isn't taken for a × mark.
+ *
  * Puzzles whose values can be multi-digit use [NumberPad] instead.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -43,6 +46,7 @@ fun DigitBar(
     noteModeDisabled: Boolean = false,
     max: Int = 9,
     marked: Set<Int> = emptySet(),
+    extra: List<Pair<String, Int>> = emptyList(),
 ) {
     val button = if (max > 9) 40.dp else 46.dp
     FlowRow(
@@ -72,6 +76,11 @@ fun DigitBar(
                 }
             }
         }
+        for ((label, value) in extra) {
+            OutlinedButton(onClick = { onDigit(value) }, modifier = Modifier.size(button), contentPadding = noPadding) {
+                Text(label, fontSize = 18.sp)
+            }
+        }
         if (onToggleNoteMode != null) {
             if (noteMode) {
                 Button(
@@ -98,7 +107,7 @@ fun DigitBar(
             modifier = Modifier.size(button),
             contentPadding = noPadding,
         ) {
-            Text("✕", fontSize = 16.sp)
+            Text(if (extra.isEmpty()) "✕" else "⌫", fontSize = 16.sp)
         }
         OutlinedButton(
             onClick = onDismiss,

@@ -360,6 +360,16 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `sukoro numbers, circles and crosses against the stored grid`() {
+        val p = puzzle(74, """{"cells":[[1,0,0],[0,0,0]]}""", """{"numbers":[[1,2,1],[0,0,0]]}""")
+        assertEquals(true, SukoroEngine.matchesSolution(p, mapOf("1,0" to 2, "2,0" to 5, "0,1" to 6)))
+        assertEquals(false, SukoroEngine.matchesSolution(p, mapOf("1,0" to 3)))
+        assertEquals(false, SukoroEngine.matchesSolution(p, mapOf("1,1" to 1)))
+        assertEquals(false, SukoroEngine.matchesSolution(p, mapOf("1,1" to 5)))
+        assertEquals(false, SukoroEngine.matchesSolution(p, mapOf("2,0" to 6)))
+    }
+
+    @Test
     fun `nikuzuke borders against the stored answer`() {
         val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
         val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")

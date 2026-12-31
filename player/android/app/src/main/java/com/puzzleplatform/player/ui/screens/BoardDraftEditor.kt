@@ -56,6 +56,7 @@ import com.puzzleplatform.player.ui.board.NonogramMiniBoard
 import com.puzzleplatform.player.ui.board.NurikabeMiniBoard
 import com.puzzleplatform.player.ui.board.ChainBlockMiniBoard
 import com.puzzleplatform.player.ui.board.KurodokoMiniBoard
+import com.puzzleplatform.player.ui.board.SukoroMiniBoard
 import com.puzzleplatform.player.ui.board.NikuzukeMiniBoard
 import com.puzzleplatform.player.ui.board.HeyamaruMiniBoard
 import com.puzzleplatform.player.ui.board.ThreeWayRoadMiniBoard
@@ -474,6 +475,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(kurodoko = t(it.kurodoko)) } },
         )
+        AuthoringType.SUKORO -> SukoroEditor(
+            draft = board.sukoro,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(sukoro = t(it.sukoro)) } },
+        )
         AuthoringType.NIKUZUKE -> NikuzukeEditor(
             draft = board.nikuzuke,
             selectedCell = selectedCell,
@@ -658,6 +665,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.CORNER_CHAIN -> NurikabeMiniBoard(draft = board.cornerChain, hasProblems = hasProblems, size = size)
         AuthoringType.CHAIN_BLOCK -> ChainBlockMiniBoard(draft = board.chainBlock, hasProblems = hasProblems, size = size)
         AuthoringType.KURODOKO -> KurodokoMiniBoard(draft = board.kurodoko, hasProblems = hasProblems, size = size)
+        AuthoringType.SUKORO -> SukoroMiniBoard(draft = board.sukoro, hasProblems = hasProblems, size = size)
         AuthoringType.NIKUZUKE -> NikuzukeMiniBoard(draft = board.nikuzuke, hasProblems = hasProblems, size = size)
         AuthoringType.HEYAMARU -> HeyamaruMiniBoard(draft = board.heyamaru, hasProblems = hasProblems, size = size)
         AuthoringType.THREE_WAY_ROAD ->

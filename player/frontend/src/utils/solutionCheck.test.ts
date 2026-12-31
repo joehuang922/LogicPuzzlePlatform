@@ -455,6 +455,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "1,0": 2 })).toBe(false);
   });
 
+  it("sukoro: numbers, circles and crosses against the stored grid", () => {
+    const p = puzzle(74, { cells: [[1, 0, 0], [0, 0, 0]] }, { numbers: [[1, 2, 1], [0, 0, 0]] });
+    expect(matchesSolution(p, { "1,0": 2, "2,0": 5, "0,1": 6 })).toBe(true);
+    expect(matchesSolution(p, { "1,0": 3 })).toBe(false);
+    expect(matchesSolution(p, { "1,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "1,1": 5 })).toBe(false);
+    expect(matchesSolution(p, { "2,0": 6 })).toBe(false);
+  });
+
   it("nikuzuke: borders against the stored answer", () => {
     const p = puzzle(54, { cells: [[2, 0], [0, 2]], skeletons: [] }, { grids: { h: [[1, 1]], v: [[0], [0]] } });
     expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 1 })).toBe(true);

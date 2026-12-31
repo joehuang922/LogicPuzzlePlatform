@@ -40,6 +40,7 @@ from puzzle_parsers.staring_arrows_2.models import StaringArrows2Board
 from puzzle_parsers.fake_arrow.models import FakeArrowBoard
 from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.kurodoko.models import KurodokoBoard
+from puzzle_parsers.sukoro.models import SukoroBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.balloon_box.models import BalloonBoxBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
@@ -101,6 +102,7 @@ MODELS = {
     "staring-arrows-2": StaringArrows2Board,
     "chain-block": ChainBlockBoard,
     "kurodoko": KurodokoBoard,
+    "sukoro": SukoroBoard,
     "nikuzuke": NikuzukeBoard,
     "balloon-box": BalloonBoxBoard,
     "heyamaru": HeyamaruBoard,

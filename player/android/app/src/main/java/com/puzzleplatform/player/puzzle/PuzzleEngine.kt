@@ -120,6 +120,7 @@ object PuzzleEngines {
         TetroChainKEngine,
         ChainBlockEngine,
         KurodokoEngine,
+        SukoroEngine,
         NikuzukeEngine,
         HeyamaruEngine,
         ThreeWayRoadEngine,

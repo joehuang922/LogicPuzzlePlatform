@@ -1016,6 +1016,20 @@ export interface KurodokoAnswer {
   states: number[][];
 }
 
+// Sukoro (type 74). The player writes numbers 1-4 in some cells; every number counts its
+// orthogonal neighbours that hold a number.
+export interface SukoroCanon {
+  // rows x cols; 0 = no given, 1-4 = a given
+  cells: number[][];
+}
+
+export interface SukoroAnswer {
+  // rows x cols; 0 = no number, 1-4; givens included
+  numbers: number[][];
+  // rows x cols; 0 none, 1 circle (a number goes here), 2 cross (stays empty)
+  marks?: number[][];
+}
+
 // Nikuzuke (type 54). Number clues and gray skeletons (cell-centre paths, 8-way steps);
 // the player draws borders into blocks, each one clue = its size, a skeleton's cells in one
 // block, crossing skeletons in different blocks.

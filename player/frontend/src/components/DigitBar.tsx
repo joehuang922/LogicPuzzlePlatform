@@ -14,9 +14,12 @@ interface DigitBarProps {
   max?: number;
   // Digits shown as selected, e.g. the active cell's pencil marks.
   marked?: Set<number>;
+  // Keys after the digits for a puzzle's own marks (Sukoro's ○ and ×), entered through
+  // onDigit. Clear then reads ⌫, so it isn't taken for a × mark.
+  extra?: { label: string; value: number }[];
 }
 
-export default function DigitBar({ onDigit, onClear, onDismiss, noteMode, onToggleMode, modeDisabled, max = 9, marked }: DigitBarProps) {
+export default function DigitBar({ onDigit, onClear, onDismiss, noteMode, onToggleMode, modeDisabled, max = 9, marked, extra }: DigitBarProps) {
   const btn = max > 9 ? smallBtnStyle : digitBtnStyle;
   // Portalled to <body>: the bar is pinned to the screen bottom, and a transformed
   // ancestor (the Play page's zoom frame) would otherwise move and scale it.
@@ -29,6 +32,11 @@ export default function DigitBar({ onDigit, onClear, onDismiss, noteMode, onTogg
           onClick={() => onDigit(d)}
         >
           {d}
+        </button>
+      ))}
+      {extra?.map(({ label, value }) => (
+        <button key={label} style={btn} onClick={() => onDigit(value)}>
+          {label}
         </button>
       ))}
       {onToggleMode && (
@@ -48,7 +56,7 @@ export default function DigitBar({ onDigit, onClear, onDismiss, noteMode, onTogg
         </button>
       )}
       <button style={{ ...btn, color: "#c62828", borderColor: "#c62828" }} onClick={onClear}>
-        ✕
+        {extra ? "⌫" : "✕"}
       </button>
       <button style={{ ...btn, color: "#666", borderColor: "#999" }} onClick={onDismiss}>
         ↩

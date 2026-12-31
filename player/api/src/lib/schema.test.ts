@@ -534,3 +534,11 @@ describe("kurodoko canon (type 73)", () => {
     expect(() => validateCanon(73, { cells: [[-1, 0], [0, 2]] })).toThrow();
   });
 });
+
+describe("sukoro canon (type 74)", () => {
+  it("accepts a grid of 0-4 and rejects ragged rows and other numbers", () => {
+    expect(() => validateCanon(74, { cells: [[2, 0], [0, 4]] })).not.toThrow();
+    expect(() => validateCanon(74, { cells: [[2, 0], [0]] })).toThrow(/rectangular/);
+    expect(() => validateCanon(74, { cells: [[5, 0], [0, 2]] })).toThrow();
+  });
+});

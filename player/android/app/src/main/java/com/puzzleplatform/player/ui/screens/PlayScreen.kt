@@ -134,6 +134,8 @@ import com.puzzleplatform.player.ui.board.TetroChainKBoard
 import com.puzzleplatform.player.ui.board.ThreeWayRoadBoard
 import com.puzzleplatform.player.ui.board.ChainBlockBoard
 import com.puzzleplatform.player.ui.board.KurodokoBoard
+import com.puzzleplatform.player.ui.board.SUKORO_MARK_KEYS
+import com.puzzleplatform.player.ui.board.SukoroBoard
 import com.puzzleplatform.player.ui.board.TilePaintBoard
 import com.puzzleplatform.player.ui.board.ZebraRopeBoard
 import com.puzzleplatform.player.ui.board.PicturesqueMazeBoard
@@ -149,6 +151,7 @@ import com.puzzleplatform.player.puzzle.NonogramEngine
 import com.puzzleplatform.player.puzzle.NonogramHinter
 import com.puzzleplatform.player.puzzle.PuzzleEngines
 import com.puzzleplatform.player.puzzle.SudokuEngine
+import com.puzzleplatform.player.puzzle.SukoroEngine
 import com.puzzleplatform.player.puzzle.SudokuHinter
 import com.puzzleplatform.player.ui.formatElapsed
 
@@ -237,6 +240,7 @@ fun PlayScreen(
                         53 -> state.puzzle?.let { ChainSudokuEngine.size(it) } ?: 6
                         64 -> state.puzzle?.let { JointSudokuEngine.size(it) } ?: 7
                         66 -> state.puzzle?.let { CalcSudokuEngine.size(it) } ?: 9
+                        74 -> SukoroEngine.MAX
                         else -> 9
                     }
                     val noteMode = state.noteMode && !cellHasAnswer
@@ -248,6 +252,7 @@ fun PlayScreen(
                         onToggleNoteMode = if (notesEnabled) vm::toggleNoteMode else null,
                         noteModeDisabled = cellHasAnswer,
                         max = maxDigit,
+                        extra = if (type == 74) SUKORO_MARK_KEYS else emptyList(),
                         marked = if (noteMode && maxDigit > 9) {
                             (1..maxDigit).filterTo(HashSet()) { state.userValues["n:$selected:$it"] == 1 }
                         } else {
@@ -971,6 +976,14 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Sukoro: tap a cell without a given; the DigitBar has 1-4, ○ and ×.
+                                74 -> SukoroBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    selectedCell = state.selectedCell,
+                                    onSelectCell = vm::selectCell,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Heyamaru: a tap cycles unset -> ○ -> ◎ -> dot -> unset.
