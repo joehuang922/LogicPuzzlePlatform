@@ -50,6 +50,13 @@ Shippable on its own, and it also protects the normal batch upload, where a labe
   `x + c`), so one cell has one address however many subboards share it.
 - The batch upload shows "this board has relay labels: use the relay tool" when the
   field is non-empty.
+- A new Lambda mode, `relayLabels` (beside `nonogramStrip` and `puzzleHeader`), finds the
+  labels of one photo **before** any type is picked. It takes only the image, rectifies
+  the board with `rectify_board` as usual, runs the same helper on every cell, and
+  returns the grid size, the label cells and every cell's outline in the uploaded image's
+  pixels, so the page can draw labels on the photo and turn a tap into a cell. It reads
+  no digits, so it is quick. A board it can't lay out (combo sudoku's overlapping grids
+  may be one) answers with no grid; its labels come from the parse instead.
 - A contract test, like `test_cell_ocr_contract.py`, checks that every sudoku-family
   parser calls the helper. The three photos become parser samples, read at full and
   Android size.
@@ -111,19 +118,34 @@ Usable on a phone, like the strip page (reorder by up/down buttons, not drag).
 1. **Set up.** Pick the collection (required, not sealed) and optionally a group name.
    Optionally continue an existing group of that collection: its unpaired `out` labels
    and their digits are loaded from the saved solutions.
-2. **Add images.** One question per image. Each card shows the photo, a type picker
-   (defaults to the previous card's type) and its place in the order. The question
-   number is read with the existing `puzzleHeader` parser mode to sort the cards
-   initially; the admin can reorder.
-3. **Parse.** Each card is parsed by its own type's parser, a few at a time (the same
+2. **Add images.** One question per image. Each is sent to the `relayLabels` mode (and
+   `puzzleHeader`, for the question number), a few at a time.
+3. **Arrange.** Each card shows the photo with its labels drawn on it and a summary,
+   e.g. "Q164: A", "Q165: A + B", "Q166: B + C". From these:
+   - The page suggests an order by following shared letters from one board to the next,
+     starting from the earliest letter (ties broken by question number). The admin can
+     reorder.
+   - The admin fixes labels on the photo: tap a cell to add a label, change its letter,
+     move it or remove it.
+   - The admin picks each board's type (defaults to the previous card's type).
+   - Label problems are listed live, against the current order:
+     - **Orphan label**: a letter on only one board. The board it pairs with must be in
+       the set: either it wasn't uploaded, or its label wasn't found (add it by hand). An
+       `in` orphan blocks parsing and creating. An `out` orphan on the **last** board is
+       allowed (the chain continues in a later upload), but is still shown so it is a
+       conscious choice. A label paired with a dangling `out` of the group being
+       continued is not an orphan.
+     - A letter on three or more boards, or on two cells of one board.
+     - A pair whose `in` board comes before its `out` board in the order.
+4. **Parse.** Each card is parsed by its own type's parser, a few at a time (the same
    concurrency limit as the batch upload).
-4. **Review.** Each board is shown with its label cells marked. The board is edited in
-   the existing visual editor (`PuzzleEditorModal`); labels in a small list beside it
-   (letter, row, column: add, remove, change).
-5. **Link** (in a worker, with `@puzzle/solver`; pure logic in `utils/relay.ts`):
-   - Check the labels against the order: each letter is on at most two boards; the
-     earlier is `out`, the later `in`. Anything else is a format problem and blocks
-     creating.
+5. **Review.** Each board is shown with its label cells marked. The board is edited in
+   the existing visual editor (`PuzzleEditorModal`). The labels from step 3 are the ones
+   used; the parse blanks those cells whatever it read there. If the parse's own label
+   detection disagrees with them (a label found or missed), the card says so.
+6. **Link** (in a worker, with `@puzzle/solver`; pure logic in `utils/relay.ts`):
+   - Roles come from the order: in each pair the earlier board is `out`, the later
+     `in`. The label problems of step 3 are re-checked; any left blocks creating.
    - Repeat until nothing changes: solve every board that is unique with its current
      givens; read its label digits; write each into the partner board's cell as a given.
    - Each board ends as **solved**, **waiting** (an `in` label whose digit is not known
@@ -131,7 +153,7 @@ Usable on a phone, like the strip page (reorder by up/down buttons, not drag).
      them was misread) or **no solution** (a misread).
    - Order does not affect the digits (a label holds the same digit on both boards); it
      only sets the roles.
-6. **Create.** Each board is created through the existing create endpoint, with the
+7. **Create.** Each board is created through the existing create endpoint, with the
    carried digits as givens, so the gate checks it as usual (timeouts can be overridden
    as in the batch upload). Then `POST /relay-groups`. If that call fails, the puzzles
    exist and the page offers "retry grouping" without re-creating them.
@@ -143,8 +165,9 @@ scan stays the real check.
 ## Tests
 
 - Parser: label detection on the three samples (cells and letters), at full and Android
-  size; the contract test.
-- `utils/relay.ts` (Vitest): roles from order, the fixpoint, conflicts, waiting boards,
+  size, through both the parsers and the `relayLabels` mode; the contract test.
+- `utils/relay.ts` (Vitest): suggested order, orphan and other label problems, roles from
+  order, the fixpoint, conflicts, waiting boards,
   continuation from loaded `out` labels. The hand-transcribed Q164–166 boards are a
   fixture.
 - API: every refusal of `POST`/`PATCH /relay-groups`, and `GET` reporting members that
@@ -155,11 +178,3 @@ scan stays the real check.
 1. Phase 1 (parsers): ships alone.
 2. Phase 2 table, applied by hand, then the API.
 3. Phase 3 page; continuing an existing group can follow as a second step.
-
-## Open questions
-
-- UX step b said "prompt labels" before parsing. This plan finds labels during the parse
-  and shows them at review. Was something meant before the parse (e.g. the admin marking
-  label cells on the photo)?
-- An `in` label whose source question was never photographed: allow the admin to type the
-  digit (stored as an `in` label with no partner), or require the source board?
