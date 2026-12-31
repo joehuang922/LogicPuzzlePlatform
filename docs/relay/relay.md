@@ -1,6 +1,6 @@
 # Question relay: parsing plan
 
-Status: Phase 1 **done**; Phases 2–3 proposed. Scope: the sudoku family (every
+Status: Phases 1–2 **done** (Phase 2 needs the table created, below); Phase 3 proposed. Scope: the sudoku family (every
 `sudoku` / `*_sudoku` parser: sudoku, combo, unequal, zigzag, chain, diagonal, joint,
 framed, calc, diff-one and arrow sudoku).
 
@@ -115,7 +115,7 @@ player/api/db.sh "SHOW CREATE TABLE puzzle_relay_groups"   # check
 - No foreign keys into `puzzle_questions` are needed: puzzles are only soft-deleted, so a
   member id always resolves. A reader skips deleted members.
 
-Until the table exists, the relay-group endpoints answer 503 with the command above;
+Until the table exists, the relay-group endpoints answer with an error that gives the command above;
 nothing else uses it.
 
 ### Endpoints (admin only)
@@ -127,8 +127,26 @@ nothing else uses it.
   that digit in the canon.
 - `GET /relay-groups?srcCollection=` and `GET /relay-groups/:id` (members, their labels,
   their solutions).
-- `PATCH /relay-groups/:id`: append members (continuing a chain later); same checks.
+- `PATCH /relay-groups/:id` `{ name?, append? }`: rename, or append members
+  (continuing a chain later); the whole chain is checked again.
 - `DELETE /relay-groups/:id`: removes the grouping only; the puzzles stay.
+
+The chain check (`player/api/src/lib/relayGroups.ts`, `chainProblems`) refuses with 400
+and a `problems` list; each problem is a hard block:
+
+- a member missing, deleted, from another collection, not of a sudoku-family type, or
+  listed twice;
+- a label off the board, two labels on one cell, or one letter twice on a board;
+- an orphan: an `in` label with no earlier `out` (its source board isn't in the chain),
+  or an `out` label with no later `in` on any board but the last;
+- a letter on more than two boards, or its roles against the order (the earlier board
+  is `out`);
+- a pair whose puzzles have no proven solution (`validation_status` other than
+  `unique`), whose two solutions disagree at the cells, or whose `in` cell isn't a given
+  of the carried digit.
+
+Its test builds the sample relay (Q164–166) from `relay-16x.canon.json` and solves it
+with the platform's solver.
 
 Existing puzzle operations (edit, move, delete) are not guarded: the puzzles stand alone.
 `GET` reports a member that no longer fits (deleted, moved out of the collection, or its

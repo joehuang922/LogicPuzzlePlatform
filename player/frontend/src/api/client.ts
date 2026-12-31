@@ -265,6 +265,67 @@ export function deletePublisher(id: number) {
   return request<null>(`/publishers/${id}`, { method: "DELETE" });
 }
 
+/** A label cell of a relay member (docs/relay); combo sudoku uses whole-board cells. */
+export interface RelayGroupLabel {
+  label: string;
+  r: number;
+  c: number;
+  /** "out": the digit leaves this question; "in": it was carried in (a given). */
+  role: "in" | "out";
+}
+
+export interface RelayGroupMember {
+  puzzleId: string;
+  labels: RelayGroupLabel[];
+}
+
+export interface RelayGroup {
+  id: number;
+  srcCollection: number;
+  name: string | null;
+  /** In chain order. */
+  members: RelayGroupMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RelayGroupPuzzle {
+  id: string;
+  title?: string | null;
+  puzzleType?: number;
+  srcCollection?: number | null;
+  deleted?: boolean;
+  missing?: boolean;
+  validationStatus?: string | null;
+  canonRepr?: unknown;
+  solutionRepr?: unknown;
+}
+
+export function listRelayGroups(srcCollection: number) {
+  return request<{ groups: RelayGroup[] }>(`/relay-groups?srcCollection=${srcCollection}`);
+}
+
+/** The group, its members' puzzles in chain order, and what no longer fits in it. */
+export function getRelayGroup(id: number) {
+  return request<{ group: RelayGroup; puzzles: RelayGroupPuzzle[]; problems: string[] }>(`/relay-groups/${id}`);
+}
+
+/** Refused (400) when the chain has problems: orphan labels, a carried digit that
+ * isn't a given or disagrees, a member from another collection or type. */
+export function createRelayGroup(data: { srcCollection: number; name?: string | null; members: RelayGroupMember[] }) {
+  return request<{ group: RelayGroup }>("/relay-groups", { method: "POST", body: JSON.stringify(data) });
+}
+
+/** Rename, or continue the chain with `append`ed members (checked as a whole). */
+export function updateRelayGroup(id: number, data: { name?: string | null; append?: RelayGroupMember[] }) {
+  return request<{ group: RelayGroup }>(`/relay-groups/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+/** Removes the grouping only; its puzzles stay. */
+export function deleteRelayGroup(id: number) {
+  return request<null>(`/relay-groups/${id}`, { method: "DELETE" });
+}
+
 /**
  * Uploads an image to the assets namespace and returns its stable public
  * (CloudFront) URL. Asks the API for a presigned PUT URL, then uploads the

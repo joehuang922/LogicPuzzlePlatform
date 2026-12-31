@@ -77,6 +77,24 @@ export class ApiStack extends cdk.Stack {
     props.cluster.secret!.grantRead(publishersHandler);
     props.cluster.grantDataApiAccess(publishersHandler);
 
+    // Question relay groups (docs/relay): admin CRUD over puzzle_relay_groups.
+    const relayGroupsHandler = new lambda.Function(this, "RelayGroupsHandler", {
+      runtime: lambda.Runtime.NODEJS_20_X,
+      handler: "handlers/relay-groups.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../../api/dist")),
+      environment: {
+        CLUSTER_ARN: props.cluster.clusterArn,
+        SECRET_ARN: props.cluster.secret!.secretArn,
+        DATABASE_NAME: props.databaseName,
+      },
+      // 29s = API Gateway's max integration timeout. Gives the DB layer's
+      // resume-retry loop room to outlast an Aurora cold start (~10-25s).
+      timeout: cdk.Duration.seconds(29),
+    });
+
+    props.cluster.secret!.grantRead(relayGroupsHandler);
+    props.cluster.grantDataApiAccess(relayGroupsHandler);
+
     const api = new apigw.RestApi(this, "PuzzleApi", {
       restApiName: "Puzzle Platform API",
       defaultCorsPreflightOptions: {
@@ -130,6 +148,16 @@ export class ApiStack extends cdk.Stack {
     const singlePublisher = publishers.addResource("{id}");
     singlePublisher.addMethod("PATCH", publisherIntegration);
     singlePublisher.addMethod("DELETE", publisherIntegration);
+
+    // Relay groups: list a collection's / create, and read / extend or rename / delete one.
+    const relayGroups = api.root.addResource("relay-groups");
+    const relayGroupIntegration = new apigw.LambdaIntegration(relayGroupsHandler);
+    relayGroups.addMethod("GET", relayGroupIntegration);
+    relayGroups.addMethod("POST", relayGroupIntegration);
+    const singleRelayGroup = relayGroups.addResource("{id}");
+    singleRelayGroup.addMethod("GET", relayGroupIntegration);
+    singleRelayGroup.addMethod("PATCH", relayGroupIntegration);
+    singleRelayGroup.addMethod("DELETE", relayGroupIntegration);
 
     // Assets: mints presigned S3 PUT URLs so the browser can upload binaries
     // (e.g. cover images) directly to the assets bucket, then serves them back
