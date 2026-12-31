@@ -31,12 +31,12 @@ export class Cnf {
     for (const set of subsets(lits, n + 1)) this.clause(...set.map((q) => q ^ 1), ...unless);
   }
 
-  /** Exactly n of these hold, however many there are. */
-  exactly(n: number, lits: number[]): void {
+  /** Exactly n of these hold, however many there are, or one of `unless` does. */
+  exactly(n: number, lits: number[], ...unless: number[]): void {
     const over = moreThan(lits, this.fresh, this.clause, n + 1);
-    if (n > lits.length) this.clause();
-    else if (n > 0) this.clause(over[n - 1]);
-    if (n < lits.length) this.clause(over[n] ^ 1);
+    if (n > lits.length) this.clause(...unless);
+    else if (n > 0) this.clause(over[n - 1], ...unless);
+    if (n < lits.length) this.clause(over[n] ^ 1, ...unless);
   }
 
   exactlyOne(lits: number[]): void {

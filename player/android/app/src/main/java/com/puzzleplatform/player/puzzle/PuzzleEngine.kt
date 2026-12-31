@@ -121,6 +121,7 @@ object PuzzleEngines {
         ChainBlockEngine,
         KurodokoEngine,
         SukoroEngine,
+        YajisanKazusanEngine,
         NikuzukeEngine,
         HeyamaruEngine,
         ThreeWayRoadEngine,

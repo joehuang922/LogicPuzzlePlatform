@@ -455,6 +455,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "1,0": 2 })).toBe(false);
   });
 
+  it("yajisan-kazusan: shaded cells and dots against the stored grid, clue cells too", () => {
+    const p = puzzle(75, { cells: [[{ dir: "right", num: 2 }, null, null]] }, { states: [[1, 0, 0]] });
+    expect(matchesSolution(p, { "0,0": 1, "2,0": 2 })).toBe(true);
+    expect(matchesSolution(p, { "0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "1,0": 1 })).toBe(false);
+  });
+
   it("sukoro: numbers, circles and crosses against the stored grid", () => {
     const p = puzzle(74, { cells: [[1, 0, 0], [0, 0, 0]] }, { numbers: [[1, 2, 1], [0, 0, 0]] });
     expect(matchesSolution(p, { "1,0": 2, "2,0": 5, "0,1": 6 })).toBe(true);

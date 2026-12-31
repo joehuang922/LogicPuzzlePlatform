@@ -136,6 +136,7 @@ import com.puzzleplatform.player.ui.board.ChainBlockBoard
 import com.puzzleplatform.player.ui.board.KurodokoBoard
 import com.puzzleplatform.player.ui.board.SUKORO_MARK_KEYS
 import com.puzzleplatform.player.ui.board.SukoroBoard
+import com.puzzleplatform.player.ui.board.YajisanKazusanBoard
 import com.puzzleplatform.player.ui.board.TilePaintBoard
 import com.puzzleplatform.player.ui.board.ZebraRopeBoard
 import com.puzzleplatform.player.ui.board.PicturesqueMazeBoard
@@ -973,6 +974,12 @@ fun PlayScreen(
                                     liveValidate = state.liveValidate,
                                 )
                                 73 -> KurodokoBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                75 -> YajisanKazusanBoard(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,

@@ -144,14 +144,19 @@ As Yajilix, without the kinds:
   Yajilin. Not in `_OCR_TYPES`.
 - **Risk:** a misread number can't be told by its size, as false clues are normal. The
   solver's uniqueness check is the safety net.
-- **Tests:** the three boards pinned at full size and 2000px with the Gemini reads stubbed;
-  live reads of the three photos checked by hand once during the build.
+- **Tests:** the three boards pinned at full size, 2000px and 1200px with the Gemini reads stubbed;
+  live reads of the three photos (2000px) checked during the build: all 81 clues right.
 
 ## Solver
 
-To be filled in once built. Plan: a SAT plugin with a variable per cell. A clue's count holds
-unless its cell is shaded; that the unshaded cells are one area is enforced lazily, as
-Kurodoko.
+`player/solver/src/plugins/yajisan-kazusan` proves uniqueness at create/edit (the auto-solve
+gate) and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per cell ("unshaded"). Each clue counts the shaded cells of its line, unless its
+  own cell is shaded.
+- That the unshaded cells are one area is enforced lazily: clauses are added when an answer
+  breaks it.
+- Checked against brute force on 3,000 random boards up to 4x4. Over 60 variable orders each,
+  the 10x10 samples take ~4 ms, at most 12 ms.
 
 ## Android port
 
@@ -160,7 +165,8 @@ Kurodoko.
   with `liveValidate` from the ported rules.
 - **Admin review editor** (`YajisanKazusanAuthoring`, `YajisanKazusanEditor`): tap a cell to
   select it, then set its number and arrow or clear it, as Yajilin's clue editor; add and
-  delete rows and columns; problems list. `YajisanKazusanMiniBoard` for the batch tile.
+  delete rows and columns; problems list. The canon is Yajilin's, so the draft, its edits and
+  the batch tile are too (`YajilinDraft`, `YajilinAuthoring`, `YajilinMiniBoard`).
 - Not a picture puzzle, not incubating.
 
 # Misc

@@ -1,0 +1,14 @@
+{
+  "cells": [
+    [null, null, null, null, {"dir": "down", "num": 2}, null, {"dir": "right", "num": 7}, null, null, null],
+    [null, null, null, null, {"dir": "left", "num": 2}, null, {"dir": "right", "num": 2}, null, null, null],
+    [null, {"dir": "right", "num": 1}, null, null, null, null, null, null, null, null],
+    [null, {"dir": "down", "num": 2}, null, null, null, {"dir": "left", "num": 3}, null, {"dir": "right", "num": 7}, null, null],
+    [{"dir": "up", "num": 1}, null, null, null, null, {"dir": "left", "num": 2}, null, {"dir": "down", "num": 3}, null, {"dir": "down", "num": 2}],
+    [{"dir": "down", "num": 1}, null, {"dir": "down", "num": 2}, null, {"dir": "left", "num": 0}, null, null, null, null, {"dir": "up", "num": 2}],
+    [null, null, {"dir": "left", "num": 0}, null, {"dir": "down", "num": 7}, null, null, null, {"dir": "down", "num": 1}, null],
+    [null, null, null, null, null, null, null, null, {"dir": "down", "num": 0}, null],
+    [null, null, null, {"dir": "right", "num": 3}, null, {"dir": "up", "num": 0}, null, null, null, null],
+    [null, null, null, {"dir": "right", "num": 7}, null, {"dir": "left", "num": 2}, null, null, null, null]
+  ]
+}

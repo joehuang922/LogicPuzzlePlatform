@@ -542,3 +542,13 @@ describe("sukoro canon (type 74)", () => {
     expect(() => validateCanon(74, { cells: [[5, 0], [0, 2]] })).toThrow();
   });
 });
+
+describe("yajisan-kazusan canon (type 75)", () => {
+  const clue = { dir: "right", num: 9 };
+  it("accepts any arrow clue, too big ones included, and rejects ragged rows and bad clues", () => {
+    expect(() => validateCanon(75, { cells: [[clue, null], [null, { dir: "up", num: 0 }]] })).not.toThrow();
+    expect(() => validateCanon(75, { cells: [[clue, null], [null]] })).toThrow(/rectangular/);
+    expect(() => validateCanon(75, { cells: [[{ dir: "right", num: -1 }]] })).toThrow();
+    expect(() => validateCanon(75, { cells: [[{ num: 1 }]] })).toThrow();
+  });
+});

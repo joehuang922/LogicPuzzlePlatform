@@ -645,6 +645,13 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, board.length, board[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Yajisan-Kazusan: { states: rows x cols, 1 = shaded }; "col,row" -> 1 shaded, 2 a dot.
+  75: (canon, s) => {
+    const board = canon.cells as unknown[][] | undefined;
+    if (!Array.isArray(board) || !Array.isArray(board[0])) return null;
+    const sol = grid(s.states, board.length, board[0].length);
+    return sol && onOff(sol, "", 1, 2, false);
+  },
   // Sukoro: { numbers: rows x cols, 0 = empty }; "col,row" -> 1-4 a number, 5 a circle (some
   // number goes here), 6 a cross (stays empty).
   74: (canon, s) => {

@@ -481,6 +481,12 @@ fun BoardDraftEditor(
             onSelectCell = onSelectCell,
             onChange = { t -> onChange { it.copy(sukoro = t(it.sukoro)) } },
         )
+        AuthoringType.YAJISAN_KAZUSAN -> YajisanKazusanEditor(
+            draft = board.yajisanKazusan,
+            selectedCell = selectedCell,
+            onSelectCell = onSelectCell,
+            onChange = { t -> onChange { it.copy(yajisanKazusan = t(it.yajisanKazusan)) } },
+        )
         AuthoringType.NIKUZUKE -> NikuzukeEditor(
             draft = board.nikuzuke,
             selectedCell = selectedCell,
@@ -666,6 +672,8 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.CHAIN_BLOCK -> ChainBlockMiniBoard(draft = board.chainBlock, hasProblems = hasProblems, size = size)
         AuthoringType.KURODOKO -> KurodokoMiniBoard(draft = board.kurodoko, hasProblems = hasProblems, size = size)
         AuthoringType.SUKORO -> SukoroMiniBoard(draft = board.sukoro, hasProblems = hasProblems, size = size)
+        AuthoringType.YAJISAN_KAZUSAN ->
+            YajilinMiniBoard(draft = board.yajisanKazusan, hasProblems = hasProblems, size = size)
         AuthoringType.NIKUZUKE -> NikuzukeMiniBoard(draft = board.nikuzuke, hasProblems = hasProblems, size = size)
         AuthoringType.HEYAMARU -> HeyamaruMiniBoard(draft = board.heyamaru, hasProblems = hasProblems, size = size)
         AuthoringType.THREE_WAY_ROAD ->

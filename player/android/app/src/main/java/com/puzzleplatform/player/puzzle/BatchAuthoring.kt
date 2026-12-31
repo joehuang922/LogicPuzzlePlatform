@@ -143,6 +143,7 @@ enum class AuthoringType(
     CHAIN_BLOCK("Chain Block", "チェンブロ", ChainBlockAuthoring.PUZZLE_TYPE),
     KURODOKO("Kurodoko", "黒どこ", KurodokoAuthoring.PUZZLE_TYPE),
     SUKORO("Sukoro", "数コロ", SukoroAuthoring.PUZZLE_TYPE),
+    YAJISAN_KAZUSAN("Yajisan-Kazusan", "やじさんかずさん", YajisanKazusanAuthoring.PUZZLE_TYPE),
     ZIGZAG_SUDOKU("Zigzag Sudoku", "ジグザグ数独", ZigzagSudokuAuthoring.PUZZLE_TYPE),
     FRAMED_SUDOKU("Framed Sudoku", "フレーム数独", FramedSudokuAuthoring.PUZZLE_TYPE),
     CHAIN_SUDOKU("Chain Sudoku", "数鎖数独", ChainSudokuAuthoring.PUZZLE_TYPE),

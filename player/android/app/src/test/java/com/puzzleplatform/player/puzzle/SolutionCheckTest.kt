@@ -370,6 +370,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `yajisan-kazusan shaded cells and dots against the stored grid, clue cells too`() {
+        val p = puzzle(75, """{"cells":[[{"dir":"right","num":2},null,null]]}""", """{"states":[[1,0,0]]}""")
+        assertEquals(true, YajisanKazusanEngine.matchesSolution(p, mapOf("0,0" to 1, "2,0" to 2)))
+        assertEquals(false, YajisanKazusanEngine.matchesSolution(p, mapOf("0,0" to 2)))
+        assertEquals(false, YajisanKazusanEngine.matchesSolution(p, mapOf("1,0" to 1)))
+    }
+
+    @Test
     fun `nikuzuke borders against the stored answer`() {
         val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
         val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")

@@ -1211,3 +1211,20 @@ export interface ColorNonogramAnswer {
   /** rows x cols; 0 = unset, 1..n = that palette color, -1 = crossed (known empty). */
   cells: number[][];
 }
+
+// Yajisan-Kazusan (type 75). A number counts the shaded cells in its arrow's direction. The
+// player shades cells, clue cells too: the clue in a shaded cell is void.
+export interface YajisanKazusanClue {
+  dir: "up" | "down" | "left" | "right";
+  num: number;
+}
+
+export interface YajisanKazusanCanon {
+  // rows x cols; null = no clue
+  cells: (YajisanKazusanClue | null)[][];
+}
+
+export interface YajisanKazusanAnswer {
+  // rows x cols; 0 unset, 1 shaded, 2 dot (marked unshaded); clue cells included
+  states: number[][];
+}

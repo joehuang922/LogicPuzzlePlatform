@@ -84,6 +84,8 @@ data class BoardDraft(
     val chainBlock: ChainBlockDraft = ChainBlockDraft(),
     val kurodoko: KurodokoDraft = KurodokoDraft(),
     val sukoro: SukoroDraft = SukoroDraft(),
+    // The canon is Yajilin's, so the draft is too.
+    val yajisanKazusan: YajilinDraft = YajilinDraft(),
     val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
     val heyamaru: HeyawakeDraft = HeyawakeDraft(),
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
@@ -161,6 +163,7 @@ data class BoardDraft(
         AuthoringType.CHAIN_BLOCK -> ChainBlockAuthoring.problems(chainBlock)
         AuthoringType.KURODOKO -> KurodokoAuthoring.problems(kurodoko)
         AuthoringType.SUKORO -> SukoroAuthoring.problems(sukoro)
+        AuthoringType.YAJISAN_KAZUSAN -> YajisanKazusanAuthoring.problems(yajisanKazusan)
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.problems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
@@ -384,6 +387,8 @@ data class BoardDraft(
             CanonBoard(KurodokoAuthoring.canonFromDraft(kurodoko), kurodoko.cols, kurodoko.rows)
         AuthoringType.SUKORO ->
             CanonBoard(SukoroAuthoring.canonFromDraft(sukoro), sukoro.cols, sukoro.rows)
+        AuthoringType.YAJISAN_KAZUSAN ->
+            CanonBoard(YajilinAuthoring.canonFromDraft(yajisanKazusan), yajisanKazusan.cols, yajisanKazusan.rows)
         AuthoringType.NIKUZUKE ->
             CanonBoard(NikuzukeAuthoring.canonFromDraft(nikuzuke), nikuzuke.cols, nikuzuke.rows)
         AuthoringType.HEYAMARU ->
@@ -492,6 +497,7 @@ data class BoardDraft(
             AuthoringType.CHAIN_BLOCK -> BoardDraft(chainBlock = ChainBlockAuthoring.draftFromCanon(canon))
             AuthoringType.KURODOKO -> BoardDraft(kurodoko = KurodokoAuthoring.draftFromCanon(canon))
             AuthoringType.SUKORO -> BoardDraft(sukoro = SukoroAuthoring.draftFromCanon(canon))
+            AuthoringType.YAJISAN_KAZUSAN -> BoardDraft(yajisanKazusan = YajilinAuthoring.draftFromCanon(canon))
             AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAMARU -> BoardDraft(heyamaru = HeyamaruAuthoring.draftFromCanon(canon))
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))

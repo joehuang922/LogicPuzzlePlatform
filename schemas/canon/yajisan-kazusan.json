@@ -1,0 +1,50 @@
+{
+  "title": "Yajisan-Kazusan Canonical Representation",
+  "description": "Rectangular grid where some cells hold a number with an arrow. The player shades cells, clue cells included; a clue in a shaded cell is void.",
+  "type": "object",
+  "required": [
+    "cells"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid. null = no clue, object = a clue: the number of shaded cells in the arrow's direction, if the clue's own cell is unshaded. Numbers too big for the board are legal (their cells are shaded).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "dir",
+                "num"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dir": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down",
+                    "left",
+                    "right"
+                  ]
+                },
+                "num": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "minItems": 1
+      },
+      "minItems": 1
+    }
+  }
+}

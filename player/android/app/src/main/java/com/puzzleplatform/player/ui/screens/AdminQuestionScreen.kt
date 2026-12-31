@@ -409,6 +409,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and numbers side by side, fix mis-read " +
                                         "numbers and phantom lines, and set its title. A red tile has no " +
                                         "givens, two equal ones side by side, or one too big for its place."
+                                AuthoringType.YAJISAN_KAZUSAN ->
+                                    "Tap a tile to review its photo and clues side by side, fix mis-read " +
+                                        "arrows, numbers or phantom lines, and set its title. A red tile has no " +
+                                        "clues, an arrow off the board, or a number as big as the board."
                                 AuthoringType.HEYAMARU ->
                                     "Tap a tile to review its photo and rooms side by side, fix mis-read " +
                                         "clues, walls or phantom lines, and set its title. A red tile has " +
@@ -875,6 +879,9 @@ private fun ReviewScreen(
                     AuthoringType.SUKORO ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to pick its " +
                             "number (✕ for none), delete a phantom line, or add a missed one."
+                    AuthoringType.YAJISAN_KAZUSAN ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to fix " +
+                            "its arrow or number, delete a phantom line, or add a missed one."
                     AuthoringType.HEYAMARU ->
                         "Compare the photo with the rooms — pinch to zoom the photo, tap a cell to fix " +
                             "its room's clue (up to twice its cells) or walls, delete a phantom line, or add a missed one."
