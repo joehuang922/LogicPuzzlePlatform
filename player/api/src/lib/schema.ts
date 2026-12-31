@@ -58,6 +58,7 @@ import halfFullPaintSchema from "../../../../schemas/canon/half-full-paint.json"
 import melonPieSchema from "../../../../schemas/canon/melon-pie.json";
 import tetroChainKSchema from "../../../../schemas/canon/tetro-chain-k.json";
 import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
+import kurodokoSchema from "../../../../schemas/canon/kurodoko.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
@@ -142,6 +143,7 @@ const validators: Record<number, ValidateFunction> = {
   64: ajv.compile(jointSudokuSchema),
   65: ajv.compile(framedSudokuSchema),
   72: ajv.compile(arrowSudokuSchema),
+  73: ajv.compile(kurodokoSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -928,6 +930,14 @@ const semanticChecks: Record<number, (data: any) => void> = {
     const cols = data.cells[0].length;
     if (data.cells.some((row) => row.length !== cols)) {
       throw new Error("Invalid chain block: cells must be rectangular");
+    }
+  },
+  // Kurodoko: the clue grid is rectangular. Mirrors kurodokoFormatProblems in
+  // frontend/src/components/kurodokoRules.ts.
+  73: (data: { cells: number[][] }) => {
+    const cols = data.cells[0].length;
+    if (data.cells.some((row) => row.length !== cols)) {
+      throw new Error("Invalid kurodoko: cells must be rectangular");
     }
   },
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in

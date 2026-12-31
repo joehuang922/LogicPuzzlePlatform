@@ -1,0 +1,19 @@
+{
+  "title": "Kurodoko Canonical Representation",
+  "description": "Rectangular grid where some cells hold a circled number. The solver shades cells without a number: each number is how many unshaded cells it sees straight up, down, left and right up to the next shaded cell or the edge, its own cell included once; shaded cells never touch orthogonally and the unshaded cells form one connected area.",
+  "type": "object",
+  "required": ["cells"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "m x n grid of integers. 0 = empty cell, n > 0 = a clue that sees n unshaded cells, itself included. Clue cells are never shaded.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "integer", "minimum": 0 },
+        "minItems": 1
+      },
+      "minItems": 1
+    }
+  }
+}

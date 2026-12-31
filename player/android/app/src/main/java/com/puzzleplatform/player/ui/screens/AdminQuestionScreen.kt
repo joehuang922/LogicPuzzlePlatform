@@ -401,6 +401,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and clues side by side, fix mis-read " +
                                         "numbers or ? clues and phantom lines, and set its title. A red tile has " +
                                         "no clues, clues side by side or a number bigger than the board."
+                                AuthoringType.KURODOKO ->
+                                    "Tap a tile to review its photo and clues side by side, fix mis-read " +
+                                        "numbers and phantom lines, and set its title. A red tile has " +
+                                        "no clues, a 1, or a number bigger than its row and column allow."
                                 AuthoringType.HEYAMARU ->
                                     "Tap a tile to review its photo and rooms side by side, fix mis-read " +
                                         "clues, walls or phantom lines, and set its title. A red tile has " +
@@ -861,6 +865,9 @@ private fun ReviewScreen(
                     AuthoringType.CHAIN_BLOCK ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
                             "block size or set it to ?, delete a phantom line, or add a missed one."
+                    AuthoringType.KURODOKO ->
+                        "Compare the photo with the grid — pinch to zoom the photo, tap a cell to type its " +
+                            "number (blank for none), delete a phantom line, or add a missed one."
                     AuthoringType.HEYAMARU ->
                         "Compare the photo with the rooms — pinch to zoom the photo, tap a cell to fix " +
                             "its room's clue (up to twice its cells) or walls, delete a phantom line, or add a missed one."

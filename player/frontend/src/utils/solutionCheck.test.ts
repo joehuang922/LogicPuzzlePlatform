@@ -448,6 +448,13 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "0,1": 2 })).toBe(false);
   });
 
+  it("kurodoko: shaded cells and dots against the stored grid", () => {
+    const p = puzzle(73, { cells: [[2, 0, 0], [0, 0, 4]] }, { states: [[0, 1, 0], [0, 0, 0]] });
+    expect(matchesSolution(p, { "1,0": 1, "2,0": 2 })).toBe(true);
+    expect(matchesSolution(p, { "0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "1,0": 2 })).toBe(false);
+  });
+
   it("nikuzuke: borders against the stored answer", () => {
     const p = puzzle(54, { cells: [[2, 0], [0, 2]], skeletons: [] }, { grids: { h: [[1, 1]], v: [[0], [0]] } });
     expect(matchesSolution(p, { "h:0,0": 1, "h:0,1": 1 })).toBe(true);

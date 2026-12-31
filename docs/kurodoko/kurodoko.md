@@ -115,10 +115,10 @@ Nurikabe and Chain Block. Solving without dots completes the puzzle below 100%.
 
 ### Interactions
 
-Nurikabe's clue editor:
+Chain Block's clue editor:
 
 - Click a cell and type its number; empty or `0` clears it.
-- Rows / Cols inputs resize the grid (clues that still fit are kept).
+- `+` / `−` buttons add or remove the bottom row and the right column.
 - Clues show circled, as in the player.
 
 ### Format problems (hard block, also in the API's `semanticChecks`)
@@ -141,17 +141,24 @@ Nurikabe's clue editor:
   shows cut-off neighbouring boards; the border finder must take the whole one.
 - **Clue OCR:** EasyOCR through `cell_ocr`, `allow_multi_digits=True`. No Gemini: every
   number is circled the same way, so the circle carries no information.
-- **Circles:** the circle nearly fills the cell, so the default crop keeps arcs of it in the
-  corners. The digits are cropped from inside the circle instead (`crop_cell` with a larger
-  margin, as Hashi does). The margin has to keep both digits of a `19`.
-- **Tests:** the three boards are pinned as `<sample>.canon.json`, read at full size and
-  2000px. None of them has a two-digit clue. The two-digit clues visible on puzzle 7 are
-  checked as single crops.
+- **Circles:** the circle nearly fills the cell, so the default crop keeps arcs of it, which
+  read as an extra `6` on small images. Kurodoko crops with a margin of 0.15 on all sides. On
+  the samples 0.12-0.18 reads everything; from 0.2 up the edges of a `19` are cut.
+- **Tests:** the three boards are pinned as `<sample>.canon.json` and read exactly at full
+  size, 2000px and 1200px (`tests/test_kurodoko_parser.py`). None of them has a two-digit
+  clue, so `10`, `11` and `19` are read off the two rows of puzzle 7 visible under puzzle 6.
 
 ## Solver
 
-Written in Phase 11. Plan: a SAT encoding (`src/sat/`) with one variable per cell, exact
-view lengths per clue, and connectivity added as clauses only when an answer breaks it.
+`player/solver/src/plugins/kurodoko` proves uniqueness at create/edit (the auto-solve gate)
+and stores the shading for the on-track check. It uses the SAT solver (`src/sat/`).
+- A variable per cell ("unshaded") and, per clue, one for each cell in line with it ("the
+  clue sees it": it and every cell between are unshaded). Each clue sees exactly its number,
+  itself included.
+- That the unshaded cells are one area is enforced lazily: clauses are added when an answer
+  breaks it.
+- Checked against brute force on 3,000 random boards up to 4x4. Over 40 variable orders each,
+  the 9x9 samples take ~5 ms and the 17x17 at most 80 ms.
 
 ## Android port
 

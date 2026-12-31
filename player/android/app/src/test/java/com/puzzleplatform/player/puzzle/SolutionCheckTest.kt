@@ -352,6 +352,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `kurodoko shaded cells and dots against the stored grid`() {
+        val p = puzzle(73, """{"cells":[[2,0,0],[0,0,4]]}""", """{"states":[[0,1,0],[0,0,0]]}""")
+        assertEquals(true, KurodokoEngine.matchesSolution(p, mapOf("1,0" to 1, "2,0" to 2)))
+        assertEquals(false, KurodokoEngine.matchesSolution(p, mapOf("0,1" to 1)))
+        assertEquals(false, KurodokoEngine.matchesSolution(p, mapOf("1,0" to 2)))
+    }
+
+    @Test
     fun `nikuzuke borders against the stored answer`() {
         val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
         val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")

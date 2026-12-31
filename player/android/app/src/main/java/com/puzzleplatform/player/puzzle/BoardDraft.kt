@@ -82,6 +82,7 @@ data class BoardDraft(
     val melonPie: MelonPieEngine.Board = MelonPieEngine.Board(0, 0, emptyList()),
     val tetroChainK: KuralinDraft = KuralinDraft(),
     val chainBlock: ChainBlockDraft = ChainBlockDraft(),
+    val kurodoko: KurodokoDraft = KurodokoDraft(),
     val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
     val heyamaru: HeyawakeDraft = HeyawakeDraft(),
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
@@ -157,6 +158,7 @@ data class BoardDraft(
         AuthoringType.MELON_PIE -> MelonPieAuthoring.problems(melonPie)
         AuthoringType.TETRO_CHAIN_K -> TetroChainKAuthoring.problems(tetroChainK)
         AuthoringType.CHAIN_BLOCK -> ChainBlockAuthoring.problems(chainBlock)
+        AuthoringType.KURODOKO -> KurodokoAuthoring.problems(kurodoko)
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.problems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
@@ -207,6 +209,7 @@ data class BoardDraft(
         AuthoringType.MELON_PIE -> MelonPieAuthoring.formatProblems(melonPie)
         AuthoringType.TETRO_CHAIN_K -> TetroChainKAuthoring.formatProblems(tetroChainK)
         AuthoringType.CHAIN_BLOCK -> ChainBlockAuthoring.formatProblems(chainBlock)
+        AuthoringType.KURODOKO -> KurodokoAuthoring.formatProblems(kurodoko)
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.formatProblems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.formatProblems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.formatProblems(threeWayRoad)
@@ -374,6 +377,8 @@ data class BoardDraft(
             CanonBoard(TetroChainKAuthoring.canonFromDraft(tetroChainK), tetroChainK.cols, tetroChainK.rows)
         AuthoringType.CHAIN_BLOCK ->
             CanonBoard(ChainBlockAuthoring.canonFromDraft(chainBlock), chainBlock.cols, chainBlock.rows)
+        AuthoringType.KURODOKO ->
+            CanonBoard(KurodokoAuthoring.canonFromDraft(kurodoko), kurodoko.cols, kurodoko.rows)
         AuthoringType.NIKUZUKE ->
             CanonBoard(NikuzukeAuthoring.canonFromDraft(nikuzuke), nikuzuke.cols, nikuzuke.rows)
         AuthoringType.HEYAMARU ->
@@ -480,6 +485,7 @@ data class BoardDraft(
             AuthoringType.MELON_PIE -> BoardDraft(melonPie = MelonPieAuthoring.draftFromCanon(canon))
             AuthoringType.TETRO_CHAIN_K -> BoardDraft(tetroChainK = TetroChainKAuthoring.draftFromCanon(canon))
             AuthoringType.CHAIN_BLOCK -> BoardDraft(chainBlock = ChainBlockAuthoring.draftFromCanon(canon))
+            AuthoringType.KURODOKO -> BoardDraft(kurodoko = KurodokoAuthoring.draftFromCanon(canon))
             AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAMARU -> BoardDraft(heyamaru = HeyamaruAuthoring.draftFromCanon(canon))
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))

@@ -1004,6 +1004,18 @@ export interface ChainBlockAnswer {
   states: number[][];
 }
 
+// Kurodoko (type 73). Circled numbers count the unshaded cells they see in the four
+// directions, their own cell included; the player shades cells.
+export interface KurodokoCanon {
+  // rows x cols; 0 = empty, n > 0 = clue n. Clue cells are never shaded.
+  cells: number[][];
+}
+
+export interface KurodokoAnswer {
+  // rows x cols; 0 unset, 1 shaded, 2 dot (marked unshaded); clue cells are 0
+  states: number[][];
+}
+
 // Nikuzuke (type 54). Number clues and gray skeletons (cell-centre paths, 8-way steps);
 // the player draws borders into blocks, each one clue = its size, a skeleton's cells in one
 // block, crossing skeletons in different blocks.

@@ -526,3 +526,11 @@ describe("arrow sudoku canon (type 72)", () => {
     expect(() => validateCanon(72, withArrows([[8, 8], [9, 8]]))).toThrow();
   });
 });
+
+describe("kurodoko canon (type 73)", () => {
+  it("accepts a clue grid and rejects ragged rows and negative clues", () => {
+    expect(() => validateCanon(73, { cells: [[2, 0], [0, 12]] })).not.toThrow();
+    expect(() => validateCanon(73, { cells: [[2, 0], [0]] })).toThrow(/rectangular/);
+    expect(() => validateCanon(73, { cells: [[-1, 0], [0, 2]] })).toThrow();
+  });
+});

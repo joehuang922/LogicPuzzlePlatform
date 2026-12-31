@@ -141,6 +141,7 @@ enum class AuthoringType(
     COLOR_NONOGRAM("Color Nonogram", "カラーロジック", ColorNonogramAuthoring.PUZZLE_TYPE),
     HALF_FULL_PAINT("Half-Full Paint", "半全ペイント", HalfFullPaintAuthoring.PUZZLE_TYPE),
     CHAIN_BLOCK("Chain Block", "チェンブロ", ChainBlockAuthoring.PUZZLE_TYPE),
+    KURODOKO("Kurodoko", "黒どこ", KurodokoAuthoring.PUZZLE_TYPE),
     ZIGZAG_SUDOKU("Zigzag Sudoku", "ジグザグ数独", ZigzagSudokuAuthoring.PUZZLE_TYPE),
     FRAMED_SUDOKU("Framed Sudoku", "フレーム数独", FramedSudokuAuthoring.PUZZLE_TYPE),
     CHAIN_SUDOKU("Chain Sudoku", "数鎖数独", ChainSudokuAuthoring.PUZZLE_TYPE),

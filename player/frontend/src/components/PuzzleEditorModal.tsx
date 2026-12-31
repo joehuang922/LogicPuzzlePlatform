@@ -64,6 +64,7 @@ import HalfFullPaintEditor from "./HalfFullPaintEditor";
 import MelonPieEditor from "./MelonPieEditor";
 import TetroChainKEditor from "./TetroChainKEditor";
 import ChainBlockEditor from "./ChainBlockEditor";
+import KurodokoEditor from "./KurodokoEditor";
 import NikuzukeEditor from "./NikuzukeEditor";
 import HeyamaruEditor from "./HeyamaruEditor";
 import OreDangoEditor from "./OreDangoEditor";
@@ -84,7 +85,7 @@ export const EDITOR_TYPE_NAMES = [
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "double-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
-  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box", "color-nonogram", "arrow-sudoku",
+  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box", "color-nonogram", "arrow-sudoku", "kurodoko",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -161,6 +162,7 @@ function CanonEditor({
     case "melon-pie": return <MelonPieEditor initialJson={canonRepr} onChange={onChange} />;
     case "tetro-chain-k": return <TetroChainKEditor initialJson={canonRepr} onChange={onChange} />;
     case "chain-block": return <ChainBlockEditor initialJson={canonRepr} onChange={onChange} />;
+    case "kurodoko": return <KurodokoEditor initialJson={canonRepr} onChange={onChange} />;
     case "zigzag-sudoku": return <ZigzagSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "diagonal-sudoku": return <DiagonalSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "joint-sudoku": return <JointSudokuEditor initialJson={canonRepr} onChange={onChange} />;

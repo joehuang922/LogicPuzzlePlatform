@@ -119,6 +119,7 @@ object PuzzleEngines {
         MelonPieEngine,
         TetroChainKEngine,
         ChainBlockEngine,
+        KurodokoEngine,
         NikuzukeEngine,
         HeyamaruEngine,
         ThreeWayRoadEngine,
