@@ -31,7 +31,7 @@ must handle both.
 | Tool | A dedicated web admin page, `/admin/relay`, like `/admin/nonogram-strips`. Web only. It reuses the existing per-type parsers; nothing about reading a board is forked. |
 | Types | Sudoku family only for now. The admin picks each board's type by hand. |
 | Saved puzzles | Each board is saved as an ordinary puzzle of its own type, with the carried digit as a normal given, **always** (even when the board is unique without it, like Q166). Every client plays it unchanged. |
-| Grouping | A relay group is stored: group id, collection id, ordered question ids, and the label cells. No relay across collections. |
+| Grouping | One table: group id, collection id, and the ordered question ids with their label cells. A puzzle may be in more than one group. No relay across collections. |
 | Play mode | Not planned. The stored label cells keep it possible later without re-parsing. |
 
 ## Phase 1: parsers find label cells
@@ -56,60 +56,53 @@ Shippable on its own, and it also protects the normal batch upload, where a labe
 
 ## Phase 2: database and API
 
-### Tables
+### Table
+
+One table. A group only describes a chain: every member is a standalone puzzle with its
+carried digit already a given, so nothing a puzzle needs lives here, and a label cell
+can never hold a different digit than the given it became.
 
 ```sql
 CREATE TABLE IF NOT EXISTS puzzle_relay_groups (
   id             INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
   src_collection INT          NOT NULL,
   name           VARCHAR(255) NULL,          -- e.g. "Q164–166"
+  -- In chain order:
+  -- [{ "puzzleId": "...",
+  --    "labels": [{ "label": "A", "r": 8, "c": 0, "role": "in" | "out" }] }]
+  members        JSON         NOT NULL,
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (src_collection) REFERENCES puzzle_collections(id)
 );
-
-CREATE TABLE IF NOT EXISTS puzzle_relay_members (
-  group_id   INT          NOT NULL,
-  position   INT          NOT NULL,          -- 0-based order in the chain
-  puzzle_id  VARCHAR(36)  NOT NULL UNIQUE,   -- a puzzle is in at most one group
-  -- [{ "label": "A", "r": 8, "c": 0, "role": "in" | "out" }]
-  labels     JSON         NOT NULL,
-  PRIMARY KEY (group_id, position),
-  FOREIGN KEY (group_id)  REFERENCES puzzle_relay_groups(id),
-  FOREIGN KEY (puzzle_id) REFERENCES puzzle_questions(id)
-);
 ```
 
-The ordered list of question ids is stored as member rows rather than a JSON array, so
-the database itself enforces that the ids exist, that a puzzle is in only one group, and
-lets "which group is this puzzle in" be one indexed lookup. The label cells live on the
-member that holds them. A label's digit is not stored: it is in the members' saved
-solutions.
+- A puzzle may appear in more than one group; nothing requires it to be in only one.
+- A label's digit is not stored: it is the given in the `in` member's canon (and the
+  cell's digit in both members' saved solutions).
+- Roles: in each letter's pair, the board earlier in the chain is `out` and the later one
+  is `in`. An `out` label with no partner yet is allowed: it is how the last board of a
+  batch (Q166's C) waits for the next question.
+- No foreign keys into `puzzle_questions` are needed: puzzles are only soft-deleted, so a
+  member id always resolves. A reader skips deleted members.
 
-Roles: in each letter's pair, the board earlier in the chain is `out` and the later one
-is `in`. An `out` label with no partner yet is allowed: it is how the last board of a
-batch (Q166's C) waits for the next question.
-
-Applied with `ALTER`/`CREATE` through `db.sh` and recorded in `schema.sql`, as in
-`docs/auto-solve/plan.md`. The tables must exist before the API that uses them is pushed.
+Applied with `CREATE TABLE` through `db.sh` and recorded in `schema.sql`, as in
+`docs/auto-solve/plan.md`. The table must exist before the API that uses it is pushed.
 
 ### Endpoints (admin only)
 
-- `POST /relay-groups` `{ srcCollection, name?, members: [{ puzzleId, labels }] }`.
-  Refused unless every puzzle exists, is live, is in `srcCollection`, is in no other group,
-  and the collection is not sealed. It also checks the chain against the saved solutions:
-  for every letter with both roles, the two cells hold the same digit in the two
-  solutions, and the `in` cell is a given of that digit in the canon.
+- `POST /relay-groups` `{ srcCollection, name?, members }`. Refused unless every puzzle
+  exists, is live and is in `srcCollection`, and the collection is not sealed. It also
+  checks the chain against the saved solutions: for every letter with both roles, the
+  two cells hold the same digit in the two solutions, and the `in` cell is a given of
+  that digit in the canon.
 - `GET /relay-groups?srcCollection=` and `GET /relay-groups/:id` (members, their labels,
   their solutions).
 - `PATCH /relay-groups/:id`: append members (continuing a chain later); same checks.
 - `DELETE /relay-groups/:id`: removes the grouping only; the puzzles stay.
 
-### Integrity with existing puzzle operations
-
-- **Move** a member to another collection: refused while it is in a group.
-- **Delete** a member: refused while it is in a group (delete the group first).
-- **Edit** a member's canon: after the gate re-solves it, its label cells are checked
-  again; an edit that breaks the chain is refused with the label that broke.
+Existing puzzle operations (edit, move, delete) are not guarded: the puzzles stand alone.
+`GET` reports a member that no longer fits (deleted, moved out of the collection, or its
+`in` given edited away) so the admin can see it.
 
 ## Phase 3: the relay page
 
@@ -154,13 +147,13 @@ scan stays the real check.
 - `utils/relay.ts` (Vitest): roles from order, the fixpoint, conflicts, waiting boards,
   continuation from loaded `out` labels. The hand-transcribed Q164–166 boards are a
   fixture.
-- API: every refusal of `POST`/`PATCH /relay-groups`, and the move / delete / edit
-  guards.
+- API: every refusal of `POST`/`PATCH /relay-groups`, and `GET` reporting members that
+  no longer fit.
 
 ## Order of work
 
 1. Phase 1 (parsers): ships alone.
-2. Phase 2 tables, applied by hand, then the API.
+2. Phase 2 table, applied by hand, then the API.
 3. Phase 3 page; continuing an existing group can follow as a second step.
 
 ## Open questions
@@ -170,5 +163,3 @@ scan stays the real check.
   label cells on the photo)?
 - An `in` label whose source question was never photographed: allow the admin to type the
   digit (stored as an `in` label with no partner), or require the source board?
-- Delete guard: refuse deleting a member (as above), or drop it from the group and leave a
-  gap?
