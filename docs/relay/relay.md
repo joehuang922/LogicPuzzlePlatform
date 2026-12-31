@@ -91,9 +91,20 @@ CREATE TABLE IF NOT EXISTS puzzle_relay_groups (
   --    "labels": [{ "label": "A", "r": 8, "c": 0, "role": "in" | "out" }] }]
   members        JSON         NOT NULL,
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (src_collection) REFERENCES puzzle_collections(id)
 );
 ```
+
+**To apply** (once, from the repo root, with `player/api/.env.local` set up):
+
+```sh
+player/api/db.sh --file docs/relay/relay-groups.sql
+player/api/db.sh "SHOW CREATE TABLE puzzle_relay_groups"   # check
+```
+
+`docs/relay/relay-groups.sql` holds the same statement. It is also recorded in
+`player/api/schema.sql`.
 
 - A puzzle may appear in more than one group; nothing requires it to be in only one.
 - A label's digit is not stored: it is the given in the `in` member's canon (and the
@@ -104,8 +115,8 @@ CREATE TABLE IF NOT EXISTS puzzle_relay_groups (
 - No foreign keys into `puzzle_questions` are needed: puzzles are only soft-deleted, so a
   member id always resolves. A reader skips deleted members.
 
-Applied with `CREATE TABLE` through `db.sh` and recorded in `schema.sql`, as in
-`docs/auto-solve/plan.md`. The table must exist before the API that uses it is pushed.
+Until the table exists, the relay-group endpoints answer 503 with the command above;
+nothing else uses it.
 
 ### Endpoints (admin only)
 

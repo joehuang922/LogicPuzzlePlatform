@@ -36,6 +36,18 @@ CREATE TABLE IF NOT EXISTS puzzle_collections (
   FOREIGN KEY (publisher_id) REFERENCES puzzle_publishers(id)
 );
 
+-- Question relay groups (docs/relay): consecutive questions linked by label cells.
+-- members (JSON, chain order): [{ "puzzleId", "labels": [{ "label", "r", "c", "role": "in" | "out" }] }].
+CREATE TABLE IF NOT EXISTS puzzle_relay_groups (
+  id             INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  src_collection INT          NOT NULL,
+  name           VARCHAR(255) NULL,
+  members        JSON         NOT NULL,
+  created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (src_collection) REFERENCES puzzle_collections(id)
+);
+
 CREATE TABLE IF NOT EXISTS player_account (
   id           INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name         VARCHAR(255) NOT NULL,
