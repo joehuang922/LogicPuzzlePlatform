@@ -333,7 +333,8 @@ function LevelSection({ xp, error }: { xp: PlayerXp | null; error: string | null
           {" · "}{xp.total.toLocaleString()} XP total
           <span style={{ color: "#888" }}>
             {" "}(XP from solves {xp.fromSolves.toLocaleString()}, missions {xp.fromMissions.toLocaleString()}, set bonuses {xp.fromSetBonuses.toLocaleString()}
-            {(xp.fromCampaigns ?? 0) > 0 && `, focus milestones ${xp.fromCampaigns!.toLocaleString()}`})
+            {(xp.fromCampaigns ?? 0) > 0 && `, focus milestones ${xp.fromCampaigns!.toLocaleString()}`}
+            {(xp.fromRelays ?? 0) > 0 && `, relays ${xp.fromRelays!.toLocaleString()}`})
           </span>
         </div>
       </div>

@@ -32,6 +32,7 @@ const SECTIONS: { category: string; label: string }[] = [
   { category: "diversity", label: "Variety" },
   { category: "difficulty", label: "Difficulty" },
   { category: "collection", label: "Collections" },
+  { category: "relay", label: "Relays" },
   { category: "type", label: "Per type" },
 ];
 

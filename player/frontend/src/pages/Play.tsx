@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState, useRef, useCallback, useImperativeHandle, forwardRef } from "react";
-import { useParams, useLocation, useSearchParams, Link } from "react-router-dom";
+import { useParams, useLocation, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { unlockTitle } from "../utils/achievementFolding";
-import { getPuzzle, listPuzzleTypes, saveSnapshot, listSnapshots, getSnapshotById, SnapshotSummary, AchievementUnlock, SolveXp } from "../api/client";
+import { getPuzzle, listPuzzleTypes, saveSnapshot, listSnapshots, getSnapshotById, createAttempt, SnapshotSummary, AchievementUnlock, SolveXp, Puzzle, RelayGroup } from "../api/client";
+import { loadRelayContext, RelayPlayContext } from "../api/relayContext";
+import { RelayCellsContext, RelayCellsValue } from "../components/RelayCellLayer";
+import RelayCelebration from "../components/RelayCelebration";
+import { completedBy, lockMessage, lockOf, relayCellsOf, relayName, takersOf } from "../utils/relayPlay";
+import { cellDigit } from "../utils/relay";
 import SolveXpPanel from "../components/SolveXpPanel";
 import { PuzzleDefinition } from "../types/puzzle";
 import PuzzleBoard from "../components/PuzzleBoard";
@@ -14,6 +19,26 @@ import { BoardUiMemoryProvider } from "../hooks/useBoardUiState";
 import ZoomFrame from "../components/ZoomFrame";
 import { MoveHistory, sameValues, type Values } from "../utils/moveHistory";
 import { matchesSolution } from "../utils/solutionCheck";
+
+const PLAYER_ID = 1;
+
+/** Whether this puzzle's carried digits have been shown arriving (once per browser). */
+const ARRIVED_KEY = (id: string) => `relay.arrived.${id}`;
+function takeArrival(id: string): boolean {
+  try {
+    if (localStorage.getItem(ARRIVED_KEY(id))) return false;
+    localStorage.setItem(ARRIVED_KEY(id), "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A question the solve just unlocked in a relay, and what it carried there. */
+interface RelayNext {
+  puzzle: Puzzle;
+  carried: { label: string; digit: number | undefined }[];
+}
 
 function formatElapsed(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -67,6 +92,7 @@ const Timer = forwardRef<TimerHandle, { startOffset?: number; resetKey?: number 
 
 export default function Play() {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -99,6 +125,12 @@ export default function Play() {
   const [debugOpen, setDebugOpen] = useState(false);
   const [debugJson, setDebugJson] = useState("");
   const [liveValidate, setLiveValidate] = useState(false);
+
+  // Relay play (docs/relay/relay.md, Phase 4): undefined while loading, null outside a relay.
+  const [relay, setRelay] = useState<RelayPlayContext | null | undefined>(undefined);
+  const [relayArriving, setRelayArriving] = useState(false);
+  const [relayDone, setRelayDone] = useState<RelayGroup | null>(null);
+  const [relayNext, setRelayNext] = useState<RelayNext[]>([]);
 
   const timerRef = useRef<TimerHandle>(null);
   const userValuesRef = useRef<Record<string, number>>({});
@@ -257,8 +289,41 @@ export default function Play() {
     timerRef.current?.stop();
     setFinalTime(elapsedSeconds);
     await persistCompletion(elapsedSeconds);
+    if (relay) {
+      const solvedNow = new Set(relay.solved).add(puzzle.id);
+      // The questions this solve opened, with the digits it carried to them.
+      setRelayNext(
+        takersOf(puzzle.id, relay.groups).flatMap((t) => {
+          const taker = relay.puzzles.get(t.puzzleId);
+          if (!taker || solvedNow.has(t.puzzleId) || lockOf(t.puzzleId, relay.groups, solvedNow).length > 0) return [];
+          const cells = relayCellsOf(t.puzzleId, relay.groups, taker.puzzleType, taker.canonRepr);
+          return [{
+            puzzle: taker,
+            carried: t.labels.map((label) => {
+              const cell = cells.find((c) => c.label === label && c.role === "in");
+              return { label, digit: cell ? cellDigit(taker.puzzleType, taker.canonRepr, cell.r, cell.c) : undefined };
+            }),
+          }];
+        })
+      );
+      const done = completedBy(puzzle.id, relay.groups, relay.solved);
+      setRelay({ ...relay, solved: solvedNow });
+      if (done.length > 0) {
+        setRelayDone(done[0]);
+        return;
+      }
+    }
     setShowCongratsDialog(true);
-  }, [puzzle, attemptId, persistCompletion]);
+  }, [puzzle, attemptId, persistCompletion, relay]);
+
+  async function startRelayNext(next: Puzzle) {
+    const result = await createAttempt({
+      player: PLAYER_ID,
+      question: next.id,
+      initialAnswer: extractAnswer(next as unknown as PuzzleDefinition, {}),
+    });
+    navigate(`/play/${next.id}?attempt=${result.attemptId}`);
+  }
 
   const handleRetryCompletion = useCallback(async () => {
     setRetrying(true);
@@ -276,6 +341,37 @@ export default function Play() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // The puzzle's relays, if any: locks it until its givers are solved and marks its cells.
+  const puzzleCollection = (puzzle as (PuzzleDefinition & { srcCollection?: number | null }) | null)?.srcCollection;
+  useEffect(() => {
+    if (!puzzle) return;
+    let cancelled = false;
+    loadRelayContext(puzzleCollection, PLAYER_ID)
+      .then((ctx) => {
+        if (cancelled) return;
+        const mine = ctx && ctx.groups.some((g) => g.members.some((m) => m.puzzleId === puzzle.id)) ? ctx : null;
+        setRelay(mine);
+        if (mine && !mine.solved.has(puzzle.id) && lockOf(puzzle.id, mine.groups, mine.solved).length === 0) {
+          const hasCarried = relayCellsOf(puzzle.id, mine.groups, puzzle.puzzleType, puzzle.canonRepr).some((c) => c.role === "in");
+          if (hasCarried) setRelayArriving(takeArrival(puzzle.id));
+        }
+      })
+      // Relays can't be read: play it as an ordinary puzzle.
+      .catch(() => { if (!cancelled) setRelay(null); });
+    return () => { cancelled = true; };
+    // Once per puzzle; solving updates `relay` in place.
+  }, [puzzle?.id, puzzleCollection]);
+
+  const relayCells = useMemo<RelayCellsValue | null>(() => {
+    if (!relay || !puzzle) return null;
+    return { cells: relayCellsOf(puzzle.id, relay.groups, puzzle.puzzleType, puzzle.canonRepr), arriving: relayArriving };
+  }, [relay?.groups, puzzle, relayArriving]);
+  const relayLock = relay && puzzle && !relay.solved.has(puzzle.id) && !completedRef.current ? lockOf(puzzle.id, relay.groups, relay.solved) : [];
+  const relayTitles = useMemo(
+    () => new Map([...(relay?.puzzles.values() ?? [])].map((p) => [p.id, p.title] as [string, string | null])),
+    [relay?.puzzles]
+  );
 
   const puzzleType = puzzle?.puzzleType;
   useEffect(() => {
@@ -348,7 +444,7 @@ export default function Play() {
     setShowLoadDialog(false);
   }
 
-  if (loading) return <p>Loading puzzle...</p>;
+  if (loading || (puzzle && relay === undefined)) return <p>Loading puzzle...</p>;
   if (error) return <p style={{ color: "red" }}>Error: {error}</p>;
   if (!puzzle) return <p>Puzzle not found.</p>;
 
@@ -469,14 +565,31 @@ export default function Play() {
           </button>
         )}
       </div>
+      {relayLock.length > 0 ? (
+        <div style={{ padding: "2rem 1rem", textAlign: "center", background: "#f7f5ff", border: "1px solid #d9d2ff", borderRadius: 8 }}>
+          <div style={{ fontSize: "2.2rem" }}>🔒</div>
+          <div style={{ fontWeight: 600, margin: "0.4rem 0" }}>This question is part of a relay</div>
+          <div style={{ color: "#555", marginBottom: "0.9rem" }}>{lockMessage(relayLock, relayTitles)}</div>
+          <div style={{ display: "flex", gap: "0.6rem", justifyContent: "center", flexWrap: "wrap" }}>
+            {relayLock.map((l) => relay!.puzzles.get(l.puzzleId)).filter((p): p is Puzzle => !!p).map((p) => (
+              <button key={p.id} style={btnPrimary} onClick={() => startRelayNext(p)}>
+                Play {p.title || "the previous question"} →
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <BoardUiMemoryProvider memory={boardUiMemory}>
         {/* Fillomino (14) has its own pan & zoom viewport with keyboard follow. */}
         <ZoomFrame disabled={puzzle.puzzleType === 14}>
           <div onPointerDownCapture={handleBoardPointerDown}>
-            <PuzzleBoard key={`${boardKey}:${restoreKey}`} puzzle={puzzle} initialAnswer={currentAnswer} restoreValues={restoredValues} onValuesChange={handleValuesChange} onComplete={handleComplete} liveValidate={liveValidate} />
+            <RelayCellsContext.Provider value={relayCells}>
+              <PuzzleBoard key={`${boardKey}:${restoreKey}`} puzzle={puzzle} initialAnswer={currentAnswer} restoreValues={restoredValues} onValuesChange={handleValuesChange} onComplete={handleComplete} liveValidate={liveValidate} />
+            </RelayCellsContext.Provider>
           </div>
         </ZoomFrame>
       </BoardUiMemoryProvider>
+      )}
 
       <div style={{ marginTop: "1rem" }}>
         <button
@@ -512,6 +625,21 @@ export default function Play() {
                 </button>
               </div>
             )}
+            {relayNext.length > 0 && (
+              <div style={{ marginTop: "0.75rem", padding: "0.75rem", background: "#f7f5ff", border: "1px solid #d9d2ff", borderRadius: 6, textAlign: "left" }}>
+                {relayNext.map((n) => (
+                  <div key={n.puzzle.id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "space-between", flexWrap: "wrap" }}>
+                    <span>
+                      🏃 {n.carried.map((c) => (c.digit !== undefined ? `${c.label} = ${c.digit}` : c.label)).join(", ")} carried to{" "}
+                      <strong>{n.puzzle.title || "the next question"}</strong>
+                    </span>
+                    <button style={btnPrimary} onClick={() => startRelayNext(n.puzzle)}>
+                      Next in relay: {n.puzzle.title || "next"} →
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             {solveXp && <SolveXpPanel xp={solveXp} />}
             {newAchievements.length > 0 && (
               <div style={{ marginTop: "1rem", textAlign: "left" }}>
@@ -537,6 +665,19 @@ export default function Play() {
             </div>
           </div>
         </div>
+      )}
+
+      {relayDone && relay && (
+        <RelayCelebration
+          group={relayDone}
+          name={relayName(relayDone, relayTitles)}
+          puzzles={relay.puzzles}
+          bonusXp={solveXp?.relaysCompleted?.find((r) => r.groupId === relayDone.id)?.xp ?? null}
+          onContinue={() => {
+            setRelayDone(null);
+            setShowCongratsDialog(true);
+          }}
+        />
       )}
 
       {showLoadDialog && (

@@ -15,7 +15,7 @@ describe("achievement series", () => {
 
   it("unlocks a level once the series measure reaches its threshold", () => {
     const [first, second] = definitionsOf(typeSeries([{ id: 7, jpLabel: "Masyu" }]));
-    const stats = { totalSolved: 2, solvedByType: { 7: 2 }, typesWithSolves: 1, solvedByDifficulty: {}, completedCollections: 0 };
+    const stats = { totalSolved: 2, solvedByType: { 7: 2 }, typesWithSolves: 1, solvedByDifficulty: {}, completedCollections: 0, completedRelays: 0 };
     expect(first.evaluate(stats)).toBe(true);
     expect(second.evaluate(stats)).toBe(false);
   });

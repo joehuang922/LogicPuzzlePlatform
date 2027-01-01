@@ -1,3 +1,4 @@
+import RelayCellLayer from "./RelayCellLayer";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useIsMobile } from "../hooks/useIsMobile";
 import DigitBar from "./DigitBar";
@@ -308,6 +309,7 @@ export default function ComboSudokuBoard({ subboards, initialUserValues, onValue
         }}
       >
         <g transform={`translate(${PAD},${PAD})`}>
+        <RelayCellLayer part="under" cellX={(c) => c * CELL_SIZE} cellY={(r) => r * CELL_SIZE} size={CELL_SIZE} />
         {/* Hint highlight: the next cell to fill, in amber. */}
         {hint?.kind === "cell" && (() => {
           const [col, row] = hint.key.split(",").map(Number);
@@ -424,6 +426,8 @@ export default function ComboSudokuBoard({ subboards, initialUserValues, onValue
             </g>
           );
         })}
+
+        <RelayCellLayer part="over" cellX={(c) => c * CELL_SIZE} cellY={(r) => r * CELL_SIZE} size={CELL_SIZE} />
 
         {/* Hover/click targets for all board cells */}
         {Array.from(cellsInBoard).map((key) => {

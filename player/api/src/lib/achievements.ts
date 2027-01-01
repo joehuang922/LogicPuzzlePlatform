@@ -1,6 +1,7 @@
 import { executeStatement } from "./db";
+import { loadRelayRuns } from "./relayPlay";
 
-export type AchievementCategory = "total" | "diversity" | "type" | "difficulty" | "collection";
+export type AchievementCategory = "total" | "diversity" | "type" | "difficulty" | "collection" | "relay";
 
 /**
  * Every achievement belongs to a series: one measure of the player's stats and
@@ -38,6 +39,8 @@ export interface PlayerStats {
   typesWithSolves: number;
   solvedByDifficulty: Record<number, number>;
   completedCollections: number;
+  /** Relays whose chain the player has completed (lib/relayPlay.ts). */
+  completedRelays: number;
 }
 
 export interface UnlockedAchievement {
@@ -105,6 +108,17 @@ const STATIC_SERIES: AchievementSeries[] = [
     levels: [
       { id: "collection_complete_1", threshold: 1, name: "Completionist", description: "Complete a sealed collection (10+ puzzles)", icon: "📚" },
       { id: "collection_complete_3", threshold: 3, name: "Collector", description: "Complete 3 sealed collections (10+ puzzles)", icon: "🏅" },
+    ],
+  },
+  {
+    id: "relay_complete",
+    name: "Relays completed",
+    category: "relay",
+    measure: (s) => s.completedRelays,
+    levels: [
+      { id: "relay_complete_1", threshold: 1, name: "Baton Pass", description: "Complete a question relay", icon: "🏃" },
+      { id: "relay_complete_3", threshold: 3, name: "Relay Runner", description: "Complete 3 question relays", icon: "🎽" },
+      { id: "relay_complete_10", threshold: 10, name: "Anchor Leg", description: "Complete 10 question relays", icon: "🏁" },
     ],
   },
 ];
@@ -207,6 +221,7 @@ export async function computePlayerStats(playerId: number): Promise<PlayerStats>
     typesWithSolves: Object.keys(solvedByType).length,
     solvedByDifficulty,
     completedCollections: collResult.records.length,
+    completedRelays: (await loadRelayRuns(playerId)).length,
   };
 }
 

@@ -8,6 +8,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   type: "#4caf50",
   difficulty: "#f44336",
   collection: "#9c27b0",
+  relay: "#ff7043",
 };
 
 /** The Profile page's Achievements tab: one folded row per series, by category. */

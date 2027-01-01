@@ -1,3 +1,4 @@
+import RelayCellLayer from "./RelayCellLayer";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useBoardUiState } from "../hooks/useBoardUiState";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -297,6 +298,7 @@ export default function ChainSudokuBoard({
         }}
       >
         <g transform={`translate(${PAD},${PAD})`}>
+          <RelayCellLayer part="under" cellX={cellX} cellY={cellY} size={GAP_CELL} />
           <BoxPlates dims={dims} />
           <ChainLinks links={canon.links} />
 
@@ -351,6 +353,7 @@ export default function ChainSudokuBoard({
               );
             })
           )}
+          <RelayCellLayer part="over" cellX={cellX} cellY={cellY} size={GAP_CELL} />
 
           {/* Pencil-mark notes in a 3x3 sub-layout. */}
           {Object.entries(notes).map(([key, set]) => {
