@@ -120,6 +120,7 @@ import com.puzzleplatform.player.ui.board.ChainSudokuBoard
 import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
 import com.puzzleplatform.player.ui.board.KuralinBoard
+import com.puzzleplatform.player.ui.board.MiddleLoopBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
@@ -983,6 +984,15 @@ fun PlayScreen(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Middle Loop: drag draws the loop; a tap cycles the cell's mark
+                                // (none -> × -> •) through the shared shade/mark cycle.
+                                76 -> MiddleLoopBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
+                                    onApplyChanges = vm::putUserValues,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Sukoro: tap a cell without a given; the DigitBar has 1-4, ○ and ×.

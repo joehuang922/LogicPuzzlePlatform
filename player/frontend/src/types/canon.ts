@@ -1228,3 +1228,28 @@ export interface YajisanKazusanAnswer {
   // rows x cols; 0 unset, 1 shaded, 2 dot (marked unshaded); clue cells included
   states: number[][];
 }
+
+// Middle Loop (type 76).
+export interface MiddleLoopDot {
+  // doubled coordinates: cell (r, c) center is (2r+1, 2c+1). odd/odd = a cell center,
+  // odd/even = the line between two columns, even/odd = between two rows. Never even/even.
+  dr: number;
+  dc: number;
+}
+
+export interface MiddleLoopCanon {
+  width: number;
+  height: number;
+  dots: MiddleLoopDot[];
+}
+
+export interface MiddleLoopAnswer {
+  edges: {
+    // h: height x (width-1) — loop segment between (r,c) and (r,c+1); 1 = drawn, 0 = none
+    h: number[][];
+    // v: (height-1) x width — loop segment between (r,c) and (r+1,c); 1 = drawn, 0 = none
+    v: number[][];
+  };
+  // height x width; the player's own marks: 0 = none, 1 = × (off the loop), 2 = • (on it)
+  marks?: number[][];
+}

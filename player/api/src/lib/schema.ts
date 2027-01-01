@@ -61,6 +61,7 @@ import chainBlockSchema from "../../../../schemas/canon/chain-block.json";
 import kurodokoSchema from "../../../../schemas/canon/kurodoko.json";
 import sukoroSchema from "../../../../schemas/canon/sukoro.json";
 import yajisanKazusanSchema from "../../../../schemas/canon/yajisan-kazusan.json";
+import middleLoopSchema from "../../../../schemas/canon/middle-loop.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
@@ -148,6 +149,7 @@ const validators: Record<number, ValidateFunction> = {
   73: ajv.compile(kurodokoSchema),
   74: ajv.compile(sukoroSchema),
   75: ajv.compile(yajisanKazusanSchema),
+  76: ajv.compile(middleLoopSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -958,6 +960,21 @@ const semanticChecks: Record<number, (data: any) => void> = {
     const cols = data.cells[0].length;
     if (data.cells.some((row) => row.length !== cols)) {
       throw new Error("Invalid yajisan-kazusan: cells must be rectangular");
+    }
+  },
+  // Middle Loop: every dot is inside the board, in a cell's centre or on the line between two
+  // cells, one per place. Mirrors middleLoopFormatProblems in
+  // frontend/src/components/middleLoopRules.ts.
+  76: (data: { width: number; height: number; dots: { dr: number; dc: number }[] }) => {
+    const seen = new Set<string>();
+    for (const { dr, dc } of data.dots) {
+      const key = `${dr},${dc}`;
+      if (dr > 2 * data.height - 1 || dc > 2 * data.width - 1) {
+        throw new Error(`Invalid middle-loop: dot at (${key}) is outside the ${data.width}x${data.height} grid`);
+      }
+      if (dr % 2 === 0 && dc % 2 === 0) throw new Error(`Invalid middle-loop: dot at (${key}) is on a grid corner`);
+      if (seen.has(key)) throw new Error(`Invalid middle-loop: two dots at (${key})`);
+      seen.add(key);
     }
   },
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in

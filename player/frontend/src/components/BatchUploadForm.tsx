@@ -80,7 +80,7 @@ function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?
   if (typeId === 20 && typeof canon.width === "number" && typeof canon.height === "number") {
     return { w: canon.width as number, h: canon.height as number };
   }
-  if ((typeId === 21 || typeId === 28 || typeId === 36 || typeId === 44 || typeId === 45 || typeId === 48 || typeId === 49 || typeId === 50 || typeId === 55 || typeId === 56) && typeof canon.width === "number" && typeof canon.height === "number") {
+  if ((typeId === 21 || typeId === 28 || typeId === 36 || typeId === 44 || typeId === 45 || typeId === 48 || typeId === 49 || typeId === 50 || typeId === 55 || typeId === 56 || typeId === 76) && typeof canon.width === "number" && typeof canon.height === "number") {
     return { w: canon.width as number, h: canon.height as number };
   }
   // Ore Dango: sized by its lattice of points.

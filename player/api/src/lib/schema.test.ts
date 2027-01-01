@@ -552,3 +552,16 @@ describe("yajisan-kazusan canon (type 75)", () => {
     expect(() => validateCanon(75, { cells: [[{ num: 1 }]] })).toThrow();
   });
 });
+
+describe("middle-loop canon (type 76)", () => {
+  const board = (...dots: [number, number][]) => ({ width: 4, height: 3, dots: dots.map(([dr, dc]) => ({ dr, dc })) });
+  it("accepts dots in cells and on lines, and rejects corners, the border, off the board and doubles", () => {
+    expect(() => validateCanon(76, board([1, 1], [1, 2], [2, 1], [5, 7]))).not.toThrow();
+    expect(() => validateCanon(76, board())).not.toThrow();
+    expect(() => validateCanon(76, board([2, 2]))).toThrow(/corner/);
+    expect(() => validateCanon(76, board([0, 1]))).toThrow();
+    expect(() => validateCanon(76, board([6, 1]))).toThrow(/outside/);
+    expect(() => validateCanon(76, board([1, 8]))).toThrow(/outside/);
+    expect(() => validateCanon(76, board([1, 2], [1, 2]))).toThrow(/two dots/);
+  });
+});

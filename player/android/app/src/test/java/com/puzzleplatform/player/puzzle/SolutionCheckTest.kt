@@ -378,6 +378,14 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `middle loop segments and marks against the stored loop`() {
+        val p = puzzle(76, """{"width":3,"height":2,"dots":[{"dr":1,"dc":2}]}""", """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
+        assertEquals(true, MiddleLoopEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1, "m:1,1" to 2, "m:0,2" to 1)))
+        assertEquals(false, MiddleLoopEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+        assertEquals(false, MiddleLoopEngine.matchesSolution(p, mapOf("m:0,0" to 1)))
+    }
+
+    @Test
     fun `nikuzuke borders against the stored answer`() {
         val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
         val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")

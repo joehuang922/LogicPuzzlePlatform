@@ -186,6 +186,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 75:
         from puzzle_parsers.yajisan_kazusan.parser import YajisanKazusanParser
         return YajisanKazusanParser()
+    if puzzle_type == 76:
+        from puzzle_parsers.middle_loop.parser import MiddleLoopParser
+        return MiddleLoopParser()
     if puzzle_type == 52:
         from puzzle_parsers.zigzag_sudoku.parser import ZigzagSudokuParser
         return ZigzagSudokuParser(ocr_backend=ocr)

@@ -652,6 +652,12 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
     const sol = grid(s.states, board.length, board[0].length);
     return sol && onOff(sol, "", 1, 2, false);
   },
+  // Middle Loop: Country Road's answer and keys, on a height x width board.
+  76: (canon, s) => {
+    const { width, height } = canon as { width?: number; height?: number };
+    if (!width || !height) return null;
+    return segmentsAndMarks({ cells: Array.from({ length: height }, () => Array(width).fill(0)) }, s);
+  },
   // Sukoro: { numbers: rows x cols, 0 = empty }; "col,row" -> 1-4 a number, 5 a circle (some
   // number goes here), 6 a cross (stays empty).
   74: (canon, s) => {

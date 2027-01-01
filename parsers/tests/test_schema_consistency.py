@@ -42,6 +42,7 @@ from puzzle_parsers.chain_block.models import ChainBlockBoard
 from puzzle_parsers.kurodoko.models import KurodokoBoard
 from puzzle_parsers.sukoro.models import SukoroBoard
 from puzzle_parsers.yajisan_kazusan.models import YajisanKazusanBoard
+from puzzle_parsers.middle_loop.models import MiddleLoopBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.balloon_box.models import BalloonBoxBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
@@ -105,6 +106,7 @@ MODELS = {
     "kurodoko": KurodokoBoard,
     "sukoro": SukoroBoard,
     "yajisan-kazusan": YajisanKazusanBoard,
+    "middle-loop": MiddleLoopBoard,
     "nikuzuke": NikuzukeBoard,
     "balloon-box": BalloonBoxBoard,
     "heyamaru": HeyamaruBoard,

@@ -1,0 +1,47 @@
+{
+  "title": "Middle Loop Canonical Representation",
+  "description": "A width x height grid with dashed interior lines and a solid outer border. Black dots sit at cell centers or at the middle of the line between two cells, encoded in doubled coordinates where cell (r, c) center is (2r+1, 2c+1). The solver draws one loop through cell centers; every dot is the midpoint of the straight part of the loop it lies on.",
+  "type": "object",
+  "required": [
+    "width",
+    "height",
+    "dots"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "width": {
+      "description": "Number of columns.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "description": "Number of rows.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "dots": {
+      "description": "The black dots, no two in one place.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "dr",
+          "dc"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "dr": {
+            "description": "Doubled row coordinate. Interior: 1 <= dr <= 2*height - 1.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "dc": {
+            "description": "Doubled column coordinate. Interior: 1 <= dc <= 2*width - 1. At least one of dr, dc is odd.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

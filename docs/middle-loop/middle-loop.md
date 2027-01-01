@@ -154,24 +154,30 @@ straight part through it is equally long both ways and turns at both ends.
 - **Board and grid:** `rectify_board` (which flattens), then the dashed grid lines. Every photo
   also shows parts of neighbouring boards; the border finder must take the whole one.
 - **Dots:** solid black discs about a third of a cell across. Each possible place (cell centres
-  and line middles) is tested for a disc; thin dashes and corners don't pass. On the photos the
-  dots lie within 0.1 of a half-cell step of their place, so there is little room for doubt.
-- **Tests:** the three boards pinned at full size and 2000px.
+  and line middles) is tested for brightness against the paper around it (`ring_probe.fill_ratio`).
+  On the samples a dot is at most 0.28 and every other place at least 0.88; the cut is 0.5.
+- **Tests:** the three boards pinned at full size, 2000px and 1200px.
 
 ## Solver
 
-To be filled in once built. Plan: a SAT plugin with a variable per segment. Each cell has none
-or two; for each dot, the line reaches k steps one way exactly when it reaches k steps the
-other. That there is a single loop is enforced lazily with the loop code L-Ring and Yajilix
-share (`plugins/loop/segments.ts`).
+`player/solver/src/plugins/middle-loop/`, a SAT plugin.
+
+- A variable per segment; each cell has none or two. "The line runs straight from this cell for
+  more than k segments" comes from L-Ring (`armLengths`), and a dot is a midpoint when that
+  holds for the same k on both sides of it.
+- One loop is enforced lazily: when the dots are on several loops, each of those must be left
+  by the line, and the board is solved again. Loops without a dot are dropped.
+- Checked against brute force on 3,000 random boards up to 4x5, and it gives the CP-SAT answers
+  of the three samples and the printed answer of the example.
+- Speed: about 5 ms on each 10x10 sample, 17 ms at most over 60 variable orders each.
 
 ## Android port
 
-- **Player:** `MiddleLoopEngine` and `MiddleLoopBoard` on `ZoomableBoard`, with Masyu's drag
-  for the loop, taps through `vm::tapShadeCell` for the marks (`ShadeMarkEngine`, × as
+- **Player:** `MiddleLoopEngine` and `MiddleLoopBoard` on `ZoomableBoard`, with Country Road's
+  drag for the loop, taps through `vm::tapShadeCell` for the marks (`ShadeMarkEngine`, × as
   "shaded", • as "marked"), and `liveValidate` from the ported rules.
 - **Admin review editor** (`MiddleLoopAuthoring`, `MiddleLoopEditor`): tap near a place to add
-  or remove a dot, add or remove the bottom row and right column, problems list. As Kuralin, a
+  or remove a dot, add or remove a row or column at any edge, problems list. As Kuralin, a
   miscounted grid shifts every dot, so there is no deleting of a middle line.
   `MiddleLoopMiniBoard` for the batch tile.
 - Not a picture puzzle, not incubating.
