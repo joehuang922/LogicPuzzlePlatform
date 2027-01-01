@@ -330,6 +330,7 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   41: segmentsAndMarks,
   46: segmentsAndMarks,
   47: segmentsAndMarks,
+  77: segmentsAndMarks, // Dotchi Loop
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {

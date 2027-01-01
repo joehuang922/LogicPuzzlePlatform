@@ -416,6 +416,10 @@ fun AdminQuestionScreen(
                                 AuthoringType.MIDDLE_LOOP ->
                                     "Tap a tile to review its photo and dots side by side, fix mis-read " +
                                         "dots or a miscounted grid, and set its title. A red tile has no dots."
+                                AuthoringType.DOTCHI_LOOP ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "circles or walls, and set its title. A red tile has a wall that ends " +
+                                        "inside a room, no white circles or only one room."
                                 AuthoringType.HEYAMARU ->
                                     "Tap a tile to review its photo and rooms side by side, fix mis-read " +
                                         "clues, walls or phantom lines, and set its title. A red tile has " +
@@ -823,6 +827,10 @@ private fun ReviewScreen(
                     AuthoringType.MIDDLE_LOOP ->
                         "Compare the photo with the grid — pinch to zoom the photo, tap a cell's center or the " +
                             "line between two cells to add or remove a dot, or add or remove a row or column at the edge."
+                    AuthoringType.DOTCHI_LOOP ->
+                        "Compare the photo with the grid — pinch to zoom the photo. In Circles, tap a cell to " +
+                            "cycle its circle; in Walls, tap a line between two cells to toggle its wall. " +
+                            "Add or remove a row or column at the edge."
                     AuthoringType.NORINORI ->
                         "Compare the photo with the rooms — pinch to zoom the photo, tap a cell to fix " +
                             "its walls, delete a phantom line, or add a missed one."

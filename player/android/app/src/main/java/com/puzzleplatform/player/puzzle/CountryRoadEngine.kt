@@ -182,6 +182,53 @@ object CountryRoadEngine : ShadeMarkEngine {
         return reached == used
     }
 
+    /**
+     * The segments, as value keys, no single loop can have: those at a cell with three or more,
+     * and a closed loop that leaves out another segment or, as [holdsAll] tells from its cells
+     * and segments, something else the loop must pass (web: brokenSegments).
+     */
+    fun brokenSegments(
+        rows: Int,
+        cols: Int,
+        loop: Loop,
+        holdsAll: (cells: Set<Pair<Int, Int>>, segments: Set<String>) -> Boolean,
+    ): Set<String> {
+        val deg = degrees(rows, cols, loop)
+        // Each segment with the two cells it joins.
+        class Segment(val key: String, val ends: List<Pair<Int, Int>>)
+        val segments = buildList {
+            for (r in 0 until rows) for (c in 0 until cols) {
+                if (c < cols - 1 && loop.h[r][c] == 1) add(Segment(hKey(r, c), listOf(r to c, r to c + 1)))
+                if (r < rows - 1 && loop.v[r][c] == 1) add(Segment(vKey(r, c), listOf(r to c, r + 1 to c)))
+            }
+        }
+        val at = HashMap<Pair<Int, Int>, MutableList<Int>>()
+        val red = HashSet<String>()
+        segments.forEachIndexed { i, s ->
+            for (cell in s.ends) {
+                at.getOrPut(cell) { mutableListOf() }.add(i)
+                if (deg[cell.first][cell.second] > 2) red.add(s.key)
+            }
+        }
+        val seen = BooleanArray(segments.size)
+        for (first in segments.indices) {
+            if (seen[first]) continue
+            seen[first] = true
+            val piece = mutableListOf(first)
+            var next = 0
+            while (next < piece.size) {
+                for (cell in segments[piece[next++]].ends) for (j in at.getValue(cell)) {
+                    if (!seen[j]) { seen[j] = true; piece.add(j) }
+                }
+            }
+            val cells = piece.flatMap { segments[it].ends }.toSet()
+            if (cells.any { (r, c) -> deg[r][c] != 2 }) continue
+            val keys = piece.map { segments[it].key }.toSet()
+            if (piece.size < segments.size || !holdsAll(cells, keys)) red.addAll(keys)
+        }
+        return red
+    }
+
     /** Pairs of cells [unused] says are unused touching across a wall. */
     private fun unusedAcrossWalls(board: Board, unused: (Int, Int) -> Boolean): List<Pair<Pair<Int, Int>, Pair<Int, Int>>> =
         buildList {

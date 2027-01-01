@@ -70,6 +70,7 @@ import KurodokoEditor from "./KurodokoEditor";
 import SukoroEditor from "./SukoroEditor";
 import YajisanKazusanEditor from "./YajisanKazusanEditor";
 import MiddleLoopEditor from "./MiddleLoopEditor";
+import DotchiLoopEditor from "./DotchiLoopEditor";
 import NikuzukeEditor from "./NikuzukeEditor";
 import HeyamaruEditor from "./HeyamaruEditor";
 import OreDangoEditor from "./OreDangoEditor";
@@ -90,7 +91,7 @@ export const EDITOR_TYPE_NAMES = [
   "zebra-rope", "whimsical-knight", "omino-tree", "minus-room", "tile-paint", "country-road", "perfect-l-ring", "double-l-ring", "mannequin-gate-2",
   "picturesque-maze", "irregular-nonogram", "yajilix", "majority-yajilix", "half-full-paint", "melon-pie", "tetro-chain-k", "chain-block", "zigzag-sudoku", "chain-sudoku",
   "nikuzuke", "heyamaru", "three-way-road", "dumbbell", "ore-dango", "dot-plate", "staring-arrows-2", "fake-arrow", "block-kakuro",
-  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box", "color-nonogram", "arrow-sudoku", "kurodoko", "sukoro", "yajisan-kazusan", "middle-loop",
+  "diagonal-sudoku", "joint-sudoku", "framed-sudoku", "calc-sudoku", "diff-1-sudoku", "number-skeleton", "balloon-box", "color-nonogram", "arrow-sudoku", "kurodoko", "sukoro", "yajisan-kazusan", "middle-loop", "dotchi-loop",
 ];
 
 export function hasVisualEditor(typeName: string | undefined): boolean {
@@ -171,6 +172,7 @@ function CanonEditor({
     case "sukoro": return <SukoroEditor initialJson={canonRepr} onChange={onChange} />;
     case "yajisan-kazusan": return <YajisanKazusanEditor initialJson={canonRepr} onChange={onChange} />;
     case "middle-loop": return <MiddleLoopEditor initialJson={canonRepr} onChange={onChange} />;
+    case "dotchi-loop": return <DotchiLoopEditor initialJson={canonRepr} onChange={onChange} />;
     case "zigzag-sudoku": return <ZigzagSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "diagonal-sudoku": return <DiagonalSudokuEditor initialJson={canonRepr} onChange={onChange} />;
     case "joint-sudoku": return <JointSudokuEditor initialJson={canonRepr} onChange={onChange} />;

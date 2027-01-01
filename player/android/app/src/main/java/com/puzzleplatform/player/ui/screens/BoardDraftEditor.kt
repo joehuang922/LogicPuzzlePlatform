@@ -50,6 +50,7 @@ import com.puzzleplatform.player.ui.board.HitoriBoard
 import com.puzzleplatform.player.ui.board.KakuroMiniBoard
 import com.puzzleplatform.player.ui.board.KuralinMiniBoard
 import com.puzzleplatform.player.ui.board.MiddleLoopMiniBoard
+import com.puzzleplatform.player.ui.board.DotchiLoopMiniBoard
 import com.puzzleplatform.player.ui.board.WhimsicalKnightMiniBoard
 import com.puzzleplatform.player.ui.board.ZebraRopeMiniBoard
 import com.puzzleplatform.player.ui.board.MasyuMiniBoard
@@ -492,6 +493,10 @@ fun BoardDraftEditor(
             draft = board.middleLoop,
             onChange = { t -> onChange { it.copy(middleLoop = t(it.middleLoop)) } },
         )
+        AuthoringType.DOTCHI_LOOP -> DotchiLoopEditor(
+            draft = board.dotchiLoop,
+            onChange = { t -> onChange { it.copy(dotchiLoop = t(it.dotchiLoop)) } },
+        )
         AuthoringType.NIKUZUKE -> NikuzukeEditor(
             draft = board.nikuzuke,
             selectedCell = selectedCell,
@@ -680,6 +685,7 @@ fun BoardDraftMiniBoard(type: AuthoringType, board: BoardDraft, size: Dp) {
         AuthoringType.YAJISAN_KAZUSAN ->
             YajilinMiniBoard(draft = board.yajisanKazusan, hasProblems = hasProblems, size = size)
         AuthoringType.MIDDLE_LOOP -> MiddleLoopMiniBoard(draft = board.middleLoop, hasProblems = hasProblems, size = size)
+        AuthoringType.DOTCHI_LOOP -> DotchiLoopMiniBoard(draft = board.dotchiLoop, hasProblems = hasProblems, size = size)
         AuthoringType.NIKUZUKE -> NikuzukeMiniBoard(draft = board.nikuzuke, hasProblems = hasProblems, size = size)
         AuthoringType.HEYAMARU -> HeyamaruMiniBoard(draft = board.heyamaru, hasProblems = hasProblems, size = size)
         AuthoringType.THREE_WAY_ROAD ->

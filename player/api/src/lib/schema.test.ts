@@ -565,3 +565,14 @@ describe("middle-loop canon (type 76)", () => {
     expect(() => validateCanon(76, board([1, 2], [1, 2]))).toThrow(/two dots/);
   });
 });
+
+describe("dotchi-loop canon (type 77)", () => {
+  const board = { cells: [[0, 1, 2], [1, 0, 0]], grids: { h: [[0, 0, 0]], v: [[1, 0], [1, 0]] } };
+  it("accepts circles in rooms, and rejects other cells, misfit walls and walls inside a room", () => {
+    expect(() => validateCanon(77, board)).not.toThrow();
+    expect(() => validateCanon(77, { ...board, cells: [[0, 3, 2], [1, 0, 0]] })).toThrow();
+    expect(() => validateCanon(77, { ...board, cells: [[0, 1, 2], [1, 0]] })).toThrow();
+    expect(() => validateCanon(77, { ...board, grids: { h: [[0, 0]], v: board.grids.v } })).toThrow(/match/);
+    expect(() => validateCanon(77, { ...board, grids: { h: [[0, 0, 0]], v: [[1, 0], [0, 0]] } })).toThrow(/close off/);
+  });
+});

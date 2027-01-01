@@ -87,6 +87,8 @@ data class BoardDraft(
     // The canon is Yajilin's, so the draft is too.
     val yajisanKazusan: YajilinDraft = YajilinDraft(),
     val middleLoop: MiddleLoopEngine.Board = MiddleLoopEngine.Board(),
+    // Country Road's walls with circles in the cells.
+    val dotchiLoop: CountryRoadEngine.Board = CountryRoadEngine.Board(emptyList(), emptyList(), emptyList()),
     val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
     val heyamaru: HeyawakeDraft = HeyawakeDraft(),
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
@@ -166,6 +168,7 @@ data class BoardDraft(
         AuthoringType.SUKORO -> SukoroAuthoring.problems(sukoro)
         AuthoringType.YAJISAN_KAZUSAN -> YajisanKazusanAuthoring.problems(yajisanKazusan)
         AuthoringType.MIDDLE_LOOP -> MiddleLoopAuthoring.problems(middleLoop)
+        AuthoringType.DOTCHI_LOOP -> DotchiLoopAuthoring.problems(dotchiLoop)
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.problems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
@@ -212,6 +215,7 @@ data class BoardDraft(
         AuthoringType.COUNTRY_ROAD -> CountryRoadAuthoring.formatProblems(countryRoad)
         AuthoringType.YAJILIX -> YajilixAuthoring.formatProblems(yajilix)
         AuthoringType.MIDDLE_LOOP -> MiddleLoopAuthoring.formatProblems(middleLoop)
+        AuthoringType.DOTCHI_LOOP -> DotchiLoopAuthoring.formatProblems(dotchiLoop)
         AuthoringType.MAJORITY_YAJILIX -> MajorityYajilixAuthoring.formatProblems(majorityYajilix)
         AuthoringType.HALF_FULL_PAINT -> HalfFullPaintAuthoring.formatProblems(halfFullPaint)
         AuthoringType.MELON_PIE -> MelonPieAuthoring.formatProblems(melonPie)
@@ -394,6 +398,8 @@ data class BoardDraft(
             CanonBoard(YajilinAuthoring.canonFromDraft(yajisanKazusan), yajisanKazusan.cols, yajisanKazusan.rows)
         AuthoringType.MIDDLE_LOOP ->
             CanonBoard(MiddleLoopAuthoring.canonFromDraft(middleLoop), middleLoop.cols, middleLoop.rows)
+        AuthoringType.DOTCHI_LOOP ->
+            CanonBoard(DotchiLoopAuthoring.canonFromDraft(dotchiLoop), dotchiLoop.cols, dotchiLoop.rows)
         AuthoringType.NIKUZUKE ->
             CanonBoard(NikuzukeAuthoring.canonFromDraft(nikuzuke), nikuzuke.cols, nikuzuke.rows)
         AuthoringType.HEYAMARU ->
@@ -504,6 +510,7 @@ data class BoardDraft(
             AuthoringType.SUKORO -> BoardDraft(sukoro = SukoroAuthoring.draftFromCanon(canon))
             AuthoringType.YAJISAN_KAZUSAN -> BoardDraft(yajisanKazusan = YajilinAuthoring.draftFromCanon(canon))
             AuthoringType.MIDDLE_LOOP -> BoardDraft(middleLoop = MiddleLoopAuthoring.draftFromCanon(canon))
+            AuthoringType.DOTCHI_LOOP -> BoardDraft(dotchiLoop = DotchiLoopAuthoring.draftFromCanon(canon))
             AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAMARU -> BoardDraft(heyamaru = HeyamaruAuthoring.draftFromCanon(canon))
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))

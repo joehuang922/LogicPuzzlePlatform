@@ -1253,3 +1253,9 @@ export interface MiddleLoopAnswer {
   // height x width; the player's own marks: 0 = none, 1 = × (off the loop), 2 = • (on it)
   marks?: number[][];
 }
+
+// Dotchi Loop (type 77). Country Road's board with circles in the cells: 0 none, 1 white (on
+// the loop), 2 black (off it).
+export type DotchiLoopCanon = CountryRoadCanon;
+
+export type DotchiLoopAnswer = CountryRoadAnswer;

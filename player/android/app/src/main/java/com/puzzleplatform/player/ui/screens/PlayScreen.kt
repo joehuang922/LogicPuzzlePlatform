@@ -128,6 +128,7 @@ import com.puzzleplatform.player.ui.board.TentaishowBoard
 import com.puzzleplatform.player.ui.board.YajilinBoard
 import com.puzzleplatform.player.ui.board.KuralinBoard
 import com.puzzleplatform.player.ui.board.MiddleLoopBoard
+import com.puzzleplatform.player.ui.board.DotchiLoopBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
@@ -1012,6 +1013,15 @@ fun PlayScreen(
                                 // Middle Loop: drag draws the loop; a tap cycles the cell's mark
                                 // (none -> × -> •) through the shared shade/mark cycle.
                                 76 -> MiddleLoopBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
+                                    onApplyChanges = vm::putUserValues,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Dotchi Loop: drag draws the loop; a tap cycles an empty cell's mark
+                                // (none -> × -> •) through the shared shade/mark cycle.
+                                77 -> DotchiLoopBoard(
                                     puzzle = puzzle,
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,

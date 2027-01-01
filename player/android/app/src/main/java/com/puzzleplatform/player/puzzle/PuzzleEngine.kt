@@ -123,6 +123,7 @@ object PuzzleEngines {
         SukoroEngine,
         YajisanKazusanEngine,
         MiddleLoopEngine,
+        DotchiLoopEngine,
         NikuzukeEngine,
         HeyamaruEngine,
         ThreeWayRoadEngine,

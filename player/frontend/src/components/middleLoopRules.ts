@@ -1,5 +1,5 @@
 import { MiddleLoopCanon, MiddleLoopDot } from "../types/canon";
-import { CROSS, Loop, degrees, isSingleLoop } from "./countryRoadRules";
+import { CROSS, Loop, brokenSegments, isSingleLoop } from "./countryRoadRules";
 
 // The loop, the marks and their player values ("h:r,c", "v:r,c", "m:r,c") are Country Road's.
 export { CROSS, DOT, fromValues, toValues } from "./countryRoadRules";
@@ -100,52 +100,16 @@ export interface Broken {
  */
 export function brokenClues(canon: MiddleLoopCanon, loop: Loop, marks: number[][]): Broken {
   const { width, height } = canon;
-  const deg = degrees(height, width, loop);
   const out: Broken = { dots: new Set(), segments: new Set() };
   for (const dot of canon.dots) if (dotBroken(canon, loop, marks, dot)) out.dots.add(`${dot.dr},${dot.dc}`);
 
-  // Each segment with the two cells it joins.
-  const segments: { key: string; ends: [number, number] }[] = [];
-  loop.h.forEach((row, r) =>
-    row.forEach((x, c) => x === 1 && segments.push({ key: `h:${r},${c}`, ends: [r * width + c, r * width + c + 1] }))
-  );
-  loop.v.forEach((row, r) =>
-    row.forEach((x, c) => x === 1 && segments.push({ key: `v:${r},${c}`, ends: [r * width + c, (r + 1) * width + c] }))
-  );
-  const degree = (cell: number) => deg[Math.floor(cell / width)][cell % width];
-  const at = new Map<number, number[]>();
-  segments.forEach(({ key, ends }, i) =>
-    ends.forEach((cell) => {
-      at.set(cell, [...(at.get(cell) ?? []), i]);
-      if (degree(cell) > 2) out.segments.add(key);
-    })
-  );
-
-  const seen = new Set<number>();
-  segments.forEach((_, first) => {
-    if (seen.has(first)) return;
-    seen.add(first);
-    const piece = [first];
-    for (const i of piece) {
-      for (const cell of segments[i].ends) {
-        for (const j of at.get(cell)!) {
-          if (!seen.has(j)) {
-            seen.add(j);
-            piece.push(j);
-          }
-        }
-      }
-    }
-    const cells = new Set(piece.flatMap((i) => segments[i].ends));
-    if ([...cells].some((cell) => degree(cell) !== 2)) return;
-    const keys = new Set(piece.map((i) => segments[i].key));
-    const holds = ({ dr, dc }: MiddleLoopDot) => {
+  out.segments = brokenSegments(height, width, loop, (cells, keys) =>
+    canon.dots.every(({ dr, dc }) => {
       if (dc % 2 === 0) return keys.has(`h:${(dr - 1) / 2},${dc / 2 - 1}`);
       if (dr % 2 === 0) return keys.has(`v:${dr / 2 - 1},${(dc - 1) / 2}`);
-      return cells.has(((dr - 1) / 2) * width + (dc - 1) / 2);
-    };
-    if (piece.length < segments.length || !canon.dots.every(holds)) keys.forEach((key) => out.segments.add(key));
-  });
+      return cells.has(`${(dr - 1) / 2},${(dc - 1) / 2}`);
+    })
+  );
   return out;
 }
 

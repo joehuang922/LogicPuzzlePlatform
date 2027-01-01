@@ -189,6 +189,9 @@ def _build_parser(puzzle_type: int):
     if puzzle_type == 76:
         from puzzle_parsers.middle_loop.parser import MiddleLoopParser
         return MiddleLoopParser()
+    if puzzle_type == 77:
+        from puzzle_parsers.dotchi_loop.parser import DotchiLoopParser
+        return DotchiLoopParser()
     if puzzle_type == 52:
         from puzzle_parsers.zigzag_sudoku.parser import ZigzagSudokuParser
         return ZigzagSudokuParser(ocr_backend=ocr)

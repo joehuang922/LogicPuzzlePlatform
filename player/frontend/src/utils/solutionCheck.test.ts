@@ -470,6 +470,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "m:0,0": 1 })).toBe(false);
   });
 
+  it("dotchi loop: segments and marks against the stored loop", () => {
+    const canon = { cells: [[1, 0, 2], [0, 0, 0]], grids: { h: [[0, 0, 0]], v: [[0, 1], [0, 1]] } };
+    const p = puzzle(77, canon, { edges: { h: [[1, 0], [1, 0]], v: [[1, 1, 0]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,1": 1, "m:1,1": 2, "m:1,2": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:0,1": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
+  });
+
   it("sukoro: numbers, circles and crosses against the stored grid", () => {
     const p = puzzle(74, { cells: [[1, 0, 0], [0, 0, 0]] }, { numbers: [[1, 2, 1], [0, 0, 0]] });
     expect(matchesSolution(p, { "1,0": 2, "2,0": 5, "0,1": 6 })).toBe(true);

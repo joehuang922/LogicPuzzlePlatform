@@ -197,6 +197,55 @@ export function isSingleLoop(rows: number, cols: number, loop: Loop): boolean {
   return reached === used;
 }
 
+/**
+ * The segments ("h:r,c" / "v:r,c") no single loop can have: those at a cell with three or
+ * more, and a closed loop that leaves out another segment or, as `holdsAll` tells from its
+ * cells ("r,c") and segments, something else the loop must pass.
+ */
+export function brokenSegments(
+  rows: number,
+  cols: number,
+  loop: Loop,
+  holdsAll: (cells: Set<string>, segments: Set<string>) => boolean
+): Set<string> {
+  const deg = degrees(rows, cols, loop);
+  const out = new Set<string>();
+  // Each segment with the two cells it joins.
+  const segments: { key: string; ends: [number, number][] }[] = [];
+  loop.h.forEach((row, r) => row.forEach((x, c) => x === 1 && segments.push({ key: `h:${r},${c}`, ends: [[r, c], [r, c + 1]] })));
+  loop.v.forEach((row, r) => row.forEach((x, c) => x === 1 && segments.push({ key: `v:${r},${c}`, ends: [[r, c], [r + 1, c]] })));
+  const at = new Map<string, number[]>();
+  segments.forEach(({ key, ends }, i) =>
+    ends.forEach(([r, c]) => {
+      at.set(`${r},${c}`, [...(at.get(`${r},${c}`) ?? []), i]);
+      if (deg[r][c] > 2) out.add(key);
+    })
+  );
+
+  const seen = new Set<number>();
+  segments.forEach((_, first) => {
+    if (seen.has(first)) return;
+    seen.add(first);
+    const piece = [first];
+    for (const i of piece) {
+      for (const cell of segments[i].ends) {
+        for (const j of at.get(cell.join(","))!) {
+          if (!seen.has(j)) {
+            seen.add(j);
+            piece.push(j);
+          }
+        }
+      }
+    }
+    const ends = piece.flatMap((i) => segments[i].ends);
+    if (ends.some(([r, c]) => deg[r][c] !== 2)) return;
+    const keys = new Set(piece.map((i) => segments[i].key));
+    const cells = new Set(ends.map((cell) => cell.join(",")));
+    if (piece.length < segments.length || !holdsAll(cells, keys)) keys.forEach((key) => out.add(key));
+  });
+  return out;
+}
+
 /** Pairs of unused cells touching across a wall, as "r,c|r,c" keys (below / right). */
 function unusedAcrossWalls(canon: CountryRoadCanon, unused: (r: number, c: number) => boolean): string[] {
   const { rows, cols } = dims(canon);

@@ -2,7 +2,8 @@ import { SearchBudget, Verdict } from "../../drivers";
 import { classifySat } from "../../sat/classify";
 import { SatOptions } from "../../sat/solver";
 import { armLengths } from "../l-ring/sat";
-import { LoopSolution, loopsOf, noneOrTwo, segmentsOf, toEdges } from "../loop/segments";
+import { LoopSolution, noneOrTwo, segmentsOf } from "../loop/segments";
+import { loopThrough } from "../loop/through";
 
 /** Dots in doubled coordinates: cell (r, c) has its centre at (2r + 1, 2c + 1). */
 export interface MiddleLoopCanon {
@@ -20,9 +21,7 @@ const [UP, RIGHT, DOWN, LEFT] = [0, 1, 2, 3];
  * sits on drawn and is measured from those cells. One in a cell is measured both across and
  * down: the sides the line doesn't take are equally long too, at nothing.
  *
- * Being one loop is left out. When the dots are on several loops, each of those gets "the line
- * leaves this loop's cells", and the board is solved again. Loops without a dot don't matter:
- * dropping them leaves an answer.
+ * Being one loop is left to `loopThrough`.
  */
 export function classifyMiddleLoop(
   { width, height, dots }: MiddleLoopCanon,
@@ -69,21 +68,6 @@ export function classifyMiddleLoop(
       }
     });
 
-    return () => {
-      const loops = loopsOf(board, (s) => cnf.on(line[s])).map((loop) => {
-        const cells = new Set(loop.cells);
-        return { ...loop, cells, dots: cellOf.filter((x) => cells.has(x)).length };
-      });
-      const whole = loops.find((loop) => loop.dots === dots.length);
-      if (whole) {
-        const drawn = new Set(whole.segments);
-        // No loop contains another, so this much is no other answer's.
-        return { solution: toEdges(board, (s) => drawn.has(s)), key: whole.segments.map((s) => line[s]) };
-      }
-      for (const { cells, dots: held } of loops) {
-        if (held > 0) cnf.clause(...line.filter((_, s) => cells.has(segments[s][0]) !== cells.has(segments[s][1])));
-      }
-      return null;
-    };
+    return () => loopThrough(cnf, board, line, cellOf);
   }, budget, options);
 }

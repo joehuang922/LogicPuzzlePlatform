@@ -20,7 +20,8 @@ const PAD = COUNTRY_ROAD_PAD;
 type Mode = "walls" | "numbers";
 type Edge = { kind: "h" | "v"; r: number; c: number };
 
-function parseCanon(json: string): CountryRoadCanon | null {
+/** Country Road canon JSON, or null when it has no usable cells and walls. */
+export function parseCanon(json: string): CountryRoadCanon | null {
   try {
     const parsed = JSON.parse(json);
     const cells = parsed?.cells;
@@ -45,7 +46,7 @@ export function createEmptyCountryRoad(rows: number, cols: number): CountryRoadC
 }
 
 /** Resize at the bottom / right; new cells join no room (walls all round them). */
-function resize(canon: CountryRoadCanon, rows: number, cols: number): CountryRoadCanon {
+export function resize(canon: CountryRoadCanon, rows: number, cols: number): CountryRoadCanon {
   const oldRows = canon.cells.length;
   const oldCols = canon.cells[0].length;
   const isNew = (r: number, c: number) => r >= oldRows || c >= oldCols;

@@ -62,6 +62,7 @@ import kurodokoSchema from "../../../../schemas/canon/kurodoko.json";
 import sukoroSchema from "../../../../schemas/canon/sukoro.json";
 import yajisanKazusanSchema from "../../../../schemas/canon/yajisan-kazusan.json";
 import middleLoopSchema from "../../../../schemas/canon/middle-loop.json";
+import dotchiLoopSchema from "../../../../schemas/canon/dotchi-loop.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
@@ -150,6 +151,7 @@ const validators: Record<number, ValidateFunction> = {
   74: ajv.compile(sukoroSchema),
   75: ajv.compile(yajisanKazusanSchema),
   76: ajv.compile(middleLoopSchema),
+  77: ajv.compile(dotchiLoopSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -977,6 +979,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
       seen.add(key);
     }
   },
+  // Dotchi Loop: walls fit the cells and every wall separates two rooms. Mirrors
+  // dotchiLoopFormatProblems in frontend/src/components/dotchiLoopRules.ts.
+  77: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkCellsAndRoomWalls("dotchi-loop", data),
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in
   // frontend/src/components/yajilixRules.ts.
   46: (data: { cells: unknown[][] }) => {

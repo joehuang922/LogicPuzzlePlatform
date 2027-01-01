@@ -178,17 +178,25 @@ Mode chips above the board:
 - **Board and grid:** `rectify_board` (which flattens), then the dashed grid lines. Every photo
   also shows parts of neighbouring boards; the border finder must take the whole one.
 - **Walls:** `grid_utils.classify_border_thickness`.
-- **Circles:** each cell centre is tested for a printed ring (shared `ring_probe`), and the
-  brightness inside it tells white from black. The printed blacks are dark gray on the photos,
-  and the circles nearly touch the walls.
-- **Tests:** the three boards pinned at full size and 2000px.
+- **Circles:** each cell centre is tested for a printed ring (shared `ring_probe`, with radii for
+  circles this big), and the brightness inside it tells white from black. On the samples a
+  circle has at least 0.96 of its outline inked and an empty cell at most 0.35; black ones are at
+  most 0.33 as bright as the paper, white ones as bright.
+- **Tests:** the three boards pinned at full size, 2000px and 1200px.
 
 ## Solver
 
-To be filled in once built. Plan: a SAT plugin with a variable per segment and one per room,
-"straight here". Each cell has none or two segments, a white circle two and a black one none;
-a white circle's two are in line exactly when its room's variable holds. That there is a single
-loop is enforced lazily with the loop code the other loop types share.
+`player/solver/src/plugins/dotchi-loop/`, a SAT plugin.
+
+- A variable per segment, and one per room: "straight here". Each cell has none or two segments,
+  a white circle two and a black one none; a white circle's two are opposite each other exactly
+  when its room's variable holds.
+- One loop is enforced lazily (`loop/through.ts`, shared with Middle Loop): when the white
+  circles are on several loops, each of those must be left by the line, and the board is solved
+  again. Loops without a white circle are dropped.
+- Checked against brute force on 3,000 random boards up to 4x5, and it gives the CP-SAT answers
+  of the three samples and the printed answer of the example.
+- Speed: about 2 ms on each 10x10 sample, 10 ms at most over 60 variable orders each.
 
 ## Android port
 
@@ -196,8 +204,8 @@ loop is enforced lazily with the loop code the other loop types share.
   drag for the loop, taps through `vm::tapShadeCell` for the marks (`ShadeMarkEngine`, × as
   "shaded", • as "marked", none on circles), and `liveValidate` from the ported rules.
 - **Admin review editor** (`DotchiLoopAuthoring`, `DotchiLoopEditor`): mode chips **Circles**
-  (tap a cell to cycle it) and **Walls** (tap a line to toggle it), delete a phantom line or add
-  a missed one, problems list. `DotchiLoopMiniBoard` for the batch tile.
+  (tap a cell to cycle it) and **Walls** (tap a line to toggle it), add or remove a row or column
+  at any edge, problems list, as Country Road. `DotchiLoopMiniBoard` for the batch tile.
 - Not a picture puzzle, not incubating.
 
 # Misc

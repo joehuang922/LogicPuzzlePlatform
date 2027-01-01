@@ -386,6 +386,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `dotchi loop segments and marks against the stored loop`() {
+        val canon = """{"cells":[[1,0,2],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,1],[0,1]]}}"""
+        val p = puzzle(77, canon, """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
+        assertEquals(true, DotchiLoopEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,1" to 1, "m:1,1" to 2, "m:1,2" to 1)))
+        assertEquals(false, DotchiLoopEngine.matchesSolution(p, mapOf("h:0,1" to 1)))
+        assertEquals(false, DotchiLoopEngine.matchesSolution(p, mapOf("m:0,1" to 1)))
+    }
+
+    @Test
     fun `nikuzuke borders against the stored answer`() {
         val canon = """{"cells":[[2,0],[0,2]],"skeletons":[]}"""
         val p = puzzle(54, canon, """{"grids":{"h":[[1,1]],"v":[[0],[0]]}}""")
