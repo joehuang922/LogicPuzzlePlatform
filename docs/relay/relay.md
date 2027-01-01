@@ -1,6 +1,6 @@
-# Question relay: parsing plan
+# Question relay: parsing and play plan
 
-Status: Phases 1–3 **done** (Phase 2 needs the table created, below). Scope: the sudoku family (every
+Status: Phases 1–3 **done**; Phase 4 (relay play mode) proposed. Scope: the sudoku family (every
 `sudoku` / `*_sudoku` parser: sudoku, combo, unequal, zigzag, chain, diagonal, joint,
 framed, calc, diff-one and arrow sudoku).
 
@@ -33,7 +33,7 @@ must handle both.
 | Types | Sudoku family only for now. The admin picks each board's type by hand. |
 | Saved puzzles | Each board is saved as an ordinary puzzle of its own type, with the carried digit as a normal given, **always** (even when the board is unique without it, like Q166). Every client plays it unchanged. |
 | Grouping | One table: group id, collection id, and the ordered question ids with their label cells. A puzzle may be in more than one group. No relay across collections. |
-| Play mode | Not planned. The stored label cells keep it possible later without re-parsing. |
+| Play mode | Phase 4: a later question is locked until the one giving it its digits is solved; the chain's completion gets its own celebration. No prize answer (the magazine's "sum of A to N"). |
 
 ## Phase 1: parsers find label cells (done)
 
@@ -220,6 +220,80 @@ in `workers/relayLink.worker.ts`):
 A misread on board *i* can give a wrong digit that still leaves board *i+1* unique; the
 conflict check only catches it when both boards are unique alone. The review against the
 scan stays the real check.
+
+## Phase 4: relay play mode (proposed)
+
+The magazine experience: you can't start question *i+1* until you have solved question
+*i*, because you need its digit. The saved puzzles don't change (each still has its
+carried digits as givens); relay mode is how the players present and gate them.
+
+### The rule
+
+- A puzzle is **locked** while any of its `in` labels comes from a puzzle the player
+  hasn't solved (has no finished attempt of). That is the whole rule: it covers a puzzle
+  in several groups, and a group continued in a later issue (its first new question
+  waits for the old last one).
+- **Solved** means what the players already count as solved: a finished attempt.
+- The lock holds wherever the puzzle is opened: the collection list, the Play page by
+  link, Focus, missions, anything that starts an attempt. A locked puzzle shows what to
+  solve first ("Solve Q164 first: it gives A") with a link to it, not the board.
+- Nothing is hidden on an unlocked board: by then the player has earned every digit it
+  takes, so the carried given is shown, marked as carried (below).
+
+### On the board
+
+All eleven sudoku-family types, drawn by four shared boards on each platform
+(web `SudokuBoard`, `GapSudokuBoard`, `ComboSudokuBoard`, `ChainSudokuBoard`; Android
+the same four), so each gets one optional "relay cells" input:
+
+- An `in` cell: its given drawn in a carried style, with the small letter in the corner
+  as printed ("A"). Opening the board for the first time after it unlocked plays a
+  short arrival animation on it (the digit flies in from the letter).
+- An `out` cell: the small letter in the corner, empty until the player fills it, like
+  any cell. Its digit is what travels on.
+- Colors follow the board themes (CLAUDE.md): letters in the ink color, the carried
+  given in the board's given color with a pale highlight from the shared list.
+
+### In the collection
+
+- A relay's members are listed together, in chain order, as one block: its name, a
+  progress row ("6 / 14"), and each member with ✓ solved, ◐ started, ▶ playable or
+  🔒 locked. A member also listed elsewhere (another relay) shows in each.
+- After a solve that unlocks the next question, the solve dialog offers
+  "Next in relay: Q165 →" (and says which letter it carried: "A = 1 carried to Q165").
+
+### Completing a relay
+
+When the last unsolved member of a relay is solved, the normal solve dialog gives way to
+a relay celebration, clearly bigger than a normal solve:
+
+- Full screen. The chain's boards appear as a row of small tiles (the mini boards the
+  players already draw), linked by arrows with the letters on them.
+- The path lights up tile by tile from the first question, each letter travelling along
+  its arrow with its digit, ending in a burst (confetti) on "Relay complete".
+- Below: the relay name, the number of questions, total time over the members.
+- The relay's block in the collection gets a lasting completed look (gold border, ✓).
+- A relay continued later (new questions appended) becomes incomplete again until the new
+  ones are solved, and celebrates again then.
+
+Web first, then Android with the same behavior (ships with the next `/cut-release`).
+
+### Data
+
+- Web: `GET /relay-groups?srcCollection=N` (exists) gives every relay of a collection
+  with its members and labels. The players already know what the player has solved.
+- Android (offline first): a Room table `relay_groups` (id, collection, name, members
+  JSON), database version 5 with a migration. Filled by `downloadCollection` and
+  refreshed by `refreshCollection` (the whole collection's groups replaced each time:
+  they are tiny). Solved state comes from the local attempts, so locks and the
+  celebration work offline; a solve made on another device unlocks after the usual
+  progress pull.
+- An older app that doesn't know relays plays every member unlocked, as today.
+
+### Open points
+
+- XP and achievements: a relay counts as its puzzles (each solve earns as usual); no
+  extra XP or achievement for completing one unless wanted.
 
 ## Tests
 
