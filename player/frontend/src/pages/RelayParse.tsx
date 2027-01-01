@@ -33,7 +33,9 @@ import {
   RELAY_TYPES,
   RelayLabel,
   carriedFromGroup,
+  gateSolve,
   labelProblems,
+  linkRelay,
   questionNumber,
   relayDimensions,
   rolesFromOrder,
@@ -109,18 +111,44 @@ const STATUS_TEXT: Record<string, string> = {
 const boardName = (b: Board) => b.title.trim() || b.name;
 const sameCell = (a: RelayLabel, b: RelayLabel) => a.r === b.r && a.c === b.c;
 
-/** Link the boards in a worker (the gate can take seconds a board on a phone). */
+/** Why the link worker stopped: a message from it, or null when it never ran. */
+class WorkerUnavailable extends Error {}
+
+/**
+ * Link the boards in a worker (the gate can take seconds a board on a phone). If the
+ * worker can't start, link on the page instead. That happens when the site was
+ * redeployed since the page was opened: the worker file is renamed whenever the solver
+ * changes, and the old one is gone. The page's own bundle has the solver.
+ */
+async function linkBoards(boards: LinkInput[], carried: [string, number][]): Promise<{ result: LinkedBoard[]; onPage: boolean }> {
+  try {
+    return { result: await linkInWorker(boards, carried), onPage: false };
+  } catch (e) {
+    if (!(e instanceof WorkerUnavailable)) throw e;
+    // Let the "Linking…" state paint before the page is busy.
+    await new Promise((r) => setTimeout(r, 50));
+    return { result: linkRelay(boards, gateSolve, new Map(carried)), onPage: true };
+  }
+}
+
 function linkInWorker(boards: LinkInput[], carried: [string, number][]): Promise<LinkedBoard[]> {
   return new Promise((resolve, reject) => {
-    const w = new Worker(new URL("../workers/relayLink.worker.ts", import.meta.url), { type: "module" });
+    let w: Worker;
+    try {
+      w = new Worker(new URL("../workers/relayLink.worker.ts", import.meta.url), { type: "module" });
+    } catch (e) {
+      reject(new WorkerUnavailable(String(e)));
+      return;
+    }
     w.onmessage = (e: MessageEvent<{ result?: LinkedBoard[]; error?: string }>) => {
       w.terminate();
       if (e.data.result) resolve(e.data.result);
-      else reject(new Error(e.data.error ?? "linking failed"));
+      else reject(new Error(`Linking failed: ${e.data.error || "unknown error"}`));
     };
     w.onerror = (e) => {
       w.terminate();
-      reject(new Error(e.message || "linking failed"));
+      // No message: the script didn't load (or the browser killed the worker).
+      reject(e.message ? new Error(`Linking failed: ${e.message}`) : new WorkerUnavailable("no message"));
     };
     w.postMessage({ boards, carried });
   });
@@ -140,7 +168,7 @@ export default function RelayParse() {
   const [boards, setBoards] = useState<Board[]>([]);
   const [adding, setAdding] = useState(0);
   const [manualOrder, setManualOrder] = useState(false);
-  const [link, setLink] = useState<{ key: string; running: boolean; result: LinkedBoard[] | null; error?: string } | null>(null);
+  const [link, setLink] = useState<{ key: string; running: boolean; result: LinkedBoard[] | null; error?: string; onPage?: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
   const [grouping, setGrouping] = useState<{ error?: string; groupId?: number } | null>(null);
   const urls = useRef<string[]>([]);
@@ -360,8 +388,8 @@ export default function RelayParse() {
     const key = linkKey;
     setLink({ key, running: true, result: null });
     try {
-      const result = await linkInWorker(linkInputs, carriedDigits);
-      setLink((l) => (l?.key === key ? { key, running: false, result } : l));
+      const { result, onPage } = await linkBoards(linkInputs, carriedDigits);
+      setLink((l) => (l?.key === key ? { key, running: false, result, onPage } : l));
     } catch (e) {
       setLink((l) => (l?.key === key ? { key, running: false, result: null, error: e instanceof Error ? e.message : String(e) } : l));
     }
@@ -555,6 +583,11 @@ export default function RelayParse() {
             </button>
             {link && !link.running && !linkFresh && link.result && <span style={{ color: "#b26a00" }}>Changed since linking: link again.</span>}
             {link?.error && <span style={errorStyle}>{link.error}</span>}
+            {linkFresh && link.onPage && (
+              <span style={{ color: "#555", fontSize: "0.85rem" }}>
+                Linked on the page: the site was updated since this page was opened. Reload it before your next relay.
+              </span>
+            )}
           </div>
           {linked && (
             <ul style={{ paddingLeft: "1.2rem" }}>

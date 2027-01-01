@@ -4,6 +4,8 @@
  * blanks such cells and reports them as relay labels.
  */
 
+import { gate } from "@puzzle/solver";
+
 /** A relay label cell: its letter ("?" when unread) and 0-based row and column. */
 export interface RelayLabel {
   label: string;
@@ -218,6 +220,12 @@ export function withCell<T>(puzzleType: number, canon: T, r: number, c: number, 
 }
 
 export type Verdict = "unique" | "multiple" | "none" | "unknown";
+/** The registration gate as linkRelay's solver (the one the API checks boards with). */
+export const gateSolve: SolveFn = (puzzleType, canon) => {
+  const g = gate(puzzleType, canon);
+  return g && { verdict: g.verdict, solution: g.solution };
+};
+
 export type SolveFn = (puzzleType: number, canon: unknown) => { verdict: Verdict; solution: unknown | null } | null;
 
 export interface LinkInput {
@@ -271,7 +279,15 @@ export function linkRelay(boards: LinkInput[], solve: SolveFn, carried: Readonly
       if (b.tried === knownIns.length) return; // nothing new since the last try
       b.tried = knownIns.length;
       for (const l of knownIns) b.canon = withCell(b.puzzleType, b.canon, l.r, l.c, known.get(l.label)!);
-      const result = solve(b.puzzleType, b.canon);
+      let result: ReturnType<SolveFn>;
+      try {
+        result = solve(b.puzzleType, b.canon);
+      } catch (e) {
+        // One board the solver can't handle (a malformed edit) doesn't stop the rest.
+        b.status = "unknown";
+        b.message = `the solver failed on this board: ${e instanceof Error ? e.message : String(e)}`;
+        return;
+      }
       const allKnown = knownIns.length === ins.length;
       if (!result) {
         b.status = "unknown";
@@ -303,7 +319,12 @@ export function linkRelay(boards: LinkInput[], solve: SolveFn, carried: Readonly
         }
       } else if (result.verdict === "none") {
         // Unique without the carried digits: it disagrees with the board giving them.
-        const alone = knownIns.length ? solve(b.puzzleType, b.base) : null;
+        let alone: ReturnType<SolveFn> = null;
+        try {
+          alone = knownIns.length ? solve(b.puzzleType, b.base) : null;
+        } catch {
+          alone = null;
+        }
         const disagree = alone?.verdict === "unique"
           ? knownIns.filter((l) => cellDigit(b.puzzleType, alone.solution, l.r, l.c) !== known.get(l.label))
           : [];

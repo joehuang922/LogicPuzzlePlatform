@@ -189,6 +189,16 @@ describe("linkRelay", () => {
     expect(linkRelay(listed, solve).map((b) => b.status)).toEqual(["conflict", "conflict", "solved"]);
   });
 
+  it("marks only the board the solver fails on", () => {
+    const failing: SolveFn = (type, c) => {
+      if ((c as { hints: number[][] }).hints[8][0] === 1) throw new Error("boom");
+      return solve(type, c);
+    };
+    const linked = linkRelay(inputs([Q164, Q165, Q166]), failing);
+    expect(linked.map((b) => b.status)).toEqual(["solved", "unknown", "solved"]);
+    expect(linked[1].message).toBe("the solver failed on this board: boom");
+  });
+
   it("reports a board with no solution", () => {
     const clash = canon(164);
     const row = clash.hints[0];
