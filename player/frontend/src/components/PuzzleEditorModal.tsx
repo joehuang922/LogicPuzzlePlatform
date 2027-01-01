@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect, useRef, useLayoutEffect } from "react
 import { PuzzleType, Collection } from "../api/client";
 import { DIFFICULTY_OPTIONS } from "../constants";
 import { inputStyle, fieldStyle } from "../styles/admin";
+import { useIsMobile } from "../hooks/useIsMobile";
+import { RELAY_TYPES } from "../utils/relay";
 import NurimazeEditor from "./NurimazeEditor";
 import SudokuEditor from "./SudokuEditor";
 import ComboSudokuEditor from "./ComboSudokuEditor";
@@ -447,8 +449,13 @@ export default function PuzzleEditorModal({
   const [difficulty, setDifficulty] = useState(initialDifficulty);
   const [srcCollection, setSrcCollection] = useState<number | null>(initialSrcCollection);
   const [copied, setCopied] = useState(false);
+  const isMobile = useIsMobile();
   // "portrait" (image left / editor right) vs "landscape" (editor top / image bottom).
-  const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
+  // A phone is too narrow for side by side: the board goes on top.
+  const [orientation, setOrientation] = useState<"portrait" | "landscape">(() => (isMobile ? "landscape" : "portrait"));
+  // Sudoku-family editors take digits from the keyboard, which a phone doesn't open
+  // for a tap on the board: give them an on-screen pad there.
+  const showKeyPad = isMobile && RELAY_TYPES.includes(puzzleType);
 
   const handleCanonChange = useCallback((json: string) => setCanon(json), []);
 
@@ -479,11 +486,12 @@ export default function PuzzleEditorModal({
   const isRow = !hasImage || orientation === "portrait";
 
   const imagePane = hasImage && (
-    <ImagePane imageUrl={imageUrl!} fillHeight={orientation === "portrait"} onOrientation={setOrientation} />
+    <ImagePane imageUrl={imageUrl!} fillHeight={orientation === "portrait"} onOrientation={isMobile ? () => {} : setOrientation} />
   );
 
   const editorPane = (
     <div
+      className="puzzle-editor-pane"
       style={{
         flex: 1,
         minWidth: 0,
@@ -572,6 +580,9 @@ export default function PuzzleEditorModal({
           </div>
         </div>
 
+        {/* A board wider than a phone's pane scales down instead of being cut off. */}
+        {isMobile && <style>{`.puzzle-editor-pane div, .puzzle-editor-pane svg { max-width: 100%; } .puzzle-editor-pane svg { height: auto; }`}</style>}
+
         {/* Body: image + editor comparison */}
         <div
           style={{
@@ -596,6 +607,8 @@ export default function PuzzleEditorModal({
             </>
           )}
         </div>
+
+        {showKeyPad && <KeyPad />}
 
         {/* Footer */}
         <div style={{ padding: "0.75rem 1rem", borderTop: "1px solid #eee", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -624,6 +637,28 @@ export default function PuzzleEditorModal({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * On-screen digits for editors that read the keyboard (the sudoku family). Each key
+ * is sent as the key press the editor listens for on the window, so it behaves
+ * exactly as typing does: 0 clears on a 9x9 and is the 0 of 10/20/30 above that.
+ */
+function KeyPad() {
+  const press = (key: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+  const button: React.CSSProperties = {
+    flex: "1 1 0", minWidth: 0, padding: "0.55rem 0", fontSize: "1.1rem", border: "1px solid #4a90d9",
+    borderRadius: 4, background: "#f0f7ff", color: "#1a5fa8", cursor: "pointer",
+  };
+  return (
+    <div style={{ display: "flex", gap: 4, padding: "0.4rem 1rem", borderTop: "1px solid #eee" }}>
+      {keys.map((k) => (
+        <button key={k} type="button" style={button} onClick={() => press(k)}>{k}</button>
+      ))}
+      <button type="button" style={{ ...button, color: "#c62828", borderColor: "#c62828", background: "#fff" }} onClick={() => press("Backspace")} aria-label="Clear">⌫</button>
     </div>
   );
 }
