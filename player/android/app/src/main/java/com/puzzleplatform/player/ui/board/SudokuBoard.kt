@@ -124,6 +124,7 @@ fun SudokuBoard(
         emptySet()
     }
 
+    val relay = LocalRelayCells.current
     ZoomableBoard(
         cols = n,
         rows = n,
@@ -146,6 +147,7 @@ fun SudokuBoard(
     ) { cell ->
         val boardSize = n * cell
         drawRect(color = GRID_BG, size = androidx.compose.ui.geometry.Size(boardSize, boardSize))
+        drawRelayUnder(relay, { it * cell }, { it * cell }, cell)
 
         // Hint highlight, drawn under the selection/peer layer so a selected cell still
         // reads as selected.
@@ -251,6 +253,7 @@ fun SudokuBoard(
                 drawDigit(value, col, row, cell, textSize, color, bold = hint > 0, halo = arrows != null)
             }
         }
+        drawRelayOver(relay, { it * cell }, { it * cell }, cell, bottomRight = frames != null)
     }
 }
 

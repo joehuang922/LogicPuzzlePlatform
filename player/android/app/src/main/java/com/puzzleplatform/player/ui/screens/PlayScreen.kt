@@ -40,6 +40,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import com.puzzleplatform.player.puzzle.RelayPlay
+import com.puzzleplatform.player.ui.board.LocalRelayCells
+import com.puzzleplatform.player.ui.board.RelayCells
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -269,8 +276,24 @@ fun PlayScreen(
             state.error != null -> Box(Modifier.padding(padding)) {
                 Text("Error: ${state.error}", color = MaterialTheme.colorScheme.error)
             }
+            state.puzzle != null && state.relayLock.isNotEmpty() -> RelayLockedPane(
+                lock = state.relayLock,
+                titles = state.relayTitles,
+                givers = state.relayLock.mapNotNull { state.relay?.puzzles?.get(it.puzzleId) },
+                onOpen = { vm.openRelayPuzzle(it, onOpenAttempt) },
+                modifier = Modifier.padding(padding),
+            )
             state.puzzle != null -> {
                 val puzzle = state.puzzle!!
+                // Relay play: the carried digits fly in the first time the board opens.
+                val arrival = remember(puzzle.id) { Animatable(if (state.relayArriving) 0f else 1f) }
+                LaunchedEffect(puzzle.id, state.relayArriving) {
+                    if (state.relayArriving && arrival.value < 1f) {
+                        delay(300)
+                        arrival.animateTo(1f, tween(1600, easing = LinearEasing))
+                    }
+                }
+                val relayCells = if (state.relayCells.isEmpty()) null else RelayCells(state.relayCells, arrival.value)
                 // Nonogram row/column coordinates at the thick lines: on by default for
                 // big boards; toggled from the Options menu.
                 var nonogramCoordinates by remember(puzzle.id) {
@@ -405,7 +428,7 @@ fun PlayScreen(
                     val entryFocus = state.selectedCell?.let {
                         EntryFocus(it, padding.calculateBottomPadding())
                     }
-                    CompositionLocalProvider(LocalEntryFocus provides entryFocus) {
+                    CompositionLocalProvider(LocalEntryFocus provides entryFocus, LocalRelayCells provides relayCells) {
                         Column(
                             Modifier.fillMaxWidth().groupGestures(onStart = vm::beginStroke, onEnd = vm::endStroke),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1193,6 +1216,18 @@ fun PlayScreen(
         )
     }
 
+    // A relay's last question solved: its finale first, then the congrats dialog.
+    state.relayDone?.let { group ->
+        val relay = state.relay
+        RelayCelebration(
+            group = group,
+            name = RelayPlay.name(group, state.relayTitles),
+            puzzles = relay?.puzzles.orEmpty(),
+            bonusXp = state.solveXp?.relaysCompleted?.firstOrNull { it.groupId == group.id }?.xp,
+            onContinue = vm::finishRelayCelebration,
+        )
+    }
+
     // Congratulations dialog
     if (state.showCongrats) {
         AlertDialog(
@@ -1206,6 +1241,9 @@ fun PlayScreen(
                         Button(onClick = vm::retryCompletion, enabled = !state.retrying) {
                             Text(if (state.retrying) "Retrying…" else "Retry save")
                         }
+                    }
+                    for (next in state.relayNext) {
+                        RelayNextCard(next, onOpen = { vm.dismissCongrats(); vm.openRelayPuzzle(next.puzzle, onOpenAttempt) })
                     }
                     state.solveXp?.let { SolveXpSection(it) }
                     if (state.newAchievements.isNotEmpty()) {

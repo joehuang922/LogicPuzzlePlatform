@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -234,4 +235,23 @@ interface CollectionDownloadDao {
 
     @Query("SELECT * FROM collection_downloads WHERE collectionId = :id")
     suspend fun getById(id: Int): CollectionDownloadEntity?
+}
+
+@Dao
+interface RelayGroupDao {
+    @Query("SELECT * FROM relay_groups WHERE srcCollection = :collectionId ORDER BY id")
+    suspend fun listByCollection(collectionId: Int): List<RelayGroupEntity>
+
+    @Query("DELETE FROM relay_groups WHERE srcCollection = :collectionId")
+    suspend fun deleteByCollection(collectionId: Int)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(groups: List<RelayGroupEntity>)
+
+    /** The collection's relays become exactly [groups]. */
+    @Transaction
+    suspend fun replaceCollection(collectionId: Int, groups: List<RelayGroupEntity>) {
+        deleteByCollection(collectionId)
+        upsertAll(groups)
+    }
 }

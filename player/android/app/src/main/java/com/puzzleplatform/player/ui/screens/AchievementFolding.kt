@@ -42,6 +42,7 @@ object AchievementFolding {
         "diversity" to "Variety",
         "difficulty" to "Difficulty",
         "collection" to "Collections",
+        "relay" to "Relays",
         "type" to "Per type",
     )
 

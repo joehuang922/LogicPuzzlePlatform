@@ -19,8 +19,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AttemptEntity::class,
         SnapshotEntity::class,
         CollectionDownloadEntity::class,
+        RelayGroupEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -31,6 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun snapshotDao(): SnapshotDao
     abstract fun syncDao(): SyncDao
     abstract fun collectionDownloadDao(): CollectionDownloadDao
+    abstract fun relayGroupDao(): RelayGroupDao
 
     companion object {
         @Volatile
@@ -62,13 +64,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 -> v5: add relay_groups, so relay locks and the relay finale work offline. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `relay_groups` (`id` INTEGER NOT NULL, `srcCollection` INTEGER NOT NULL, " +
+                        "`name` TEXT, `members` TEXT NOT NULL, PRIMARY KEY(`id`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_relay_groups_srcCollection` ON `relay_groups` (`srcCollection`)")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "puzzle-player.db",
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
             }
     }
 }

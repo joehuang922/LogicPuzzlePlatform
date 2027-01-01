@@ -24,6 +24,8 @@ import com.puzzleplatform.player.data.model.PlayerXp
 import com.puzzleplatform.player.data.model.RefreshMissionRequest
 import com.puzzleplatform.player.data.model.ProfileResponse
 import com.puzzleplatform.player.data.model.Puzzle
+import com.puzzleplatform.player.data.model.RelayGroup
+import com.puzzleplatform.player.puzzle.RelayPlay
 import com.puzzleplatform.player.data.model.PuzzleType
 import com.puzzleplatform.player.data.model.SaveSnapshotResponse
 import com.puzzleplatform.player.data.model.Snapshot
@@ -41,6 +43,14 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.util.UUID
+
+/** A collection's relays and the player's progress through them (PuzzleRepository.relayContext). */
+data class RelayContext(
+    val groups: List<RelayGroup>,
+    val puzzles: Map<String, Puzzle>,
+    val solved: Set<String>,
+    val attempted: Set<String>,
+)
 
 /**
  * Local-first data access. Reads resolve from Room whenever possible so screens
@@ -591,6 +601,72 @@ class PuzzleRepository(
     /** Refresh the attempt's recorded puzzle version after an opt-in reload. */
     suspend fun currentPuzzleUpdatedAt(puzzleId: String): String? =
         db.puzzleDao().getById(puzzleId)?.updatedAt
+
+    // --- Question relays (docs/relay/relay.md, Phase 4) ---
+
+    /**
+     * A collection's relays: from the server when [online] (Room then holds exactly
+     * them), else from Room; a network failure falls back to Room too. An offline
+     * device knows the relays of every collection it opened or downloaded online.
+     */
+    suspend fun relayGroups(collectionId: Int, online: Boolean): List<RelayGroup> = withContext(Dispatchers.IO) {
+        val dao = db.relayGroupDao()
+        if (online) {
+            try {
+                val groups = api.listRelayGroups(collectionId).groups
+                dao.replaceCollection(collectionId, groups.map { it.toEntity(json) })
+                return@withContext groups
+            } catch (_: Exception) {
+                // Offline, or relays not set up on the server: what Room has.
+            }
+        }
+        dao.listByCollection(collectionId).mapNotNull { it.toModel(json) }
+    }
+
+    /**
+     * What relay play needs for a collection: its relays (live members only), their
+     * puzzles, and what the player has solved and started among them, all from Room
+     * (progress is local-first). Null when the collection has no relay.
+     * [online]: refresh the relays from the server first (Home); Play reads Room, and
+     * asks the server in the background once a session ([firstRelayAsk]).
+     */
+    suspend fun relayContext(collectionId: Int?, online: Boolean): RelayContext? {
+        if (collectionId == null || collectionId <= 0) return null
+        val groups = relayGroups(collectionId, online)
+        if (groups.isEmpty()) return null
+        val ids = groups.flatMap { g -> g.members.map { it.puzzleId } }.distinct()
+        val rows = ids.chunked(500).flatMap { db.puzzleDao().getByIds(it) }.associateBy { it.id }
+        val puzzles = LinkedHashMap<String, Puzzle>()
+        val unknown = mutableSetOf<String>()
+        for (id in ids) {
+            val row = rows[id]
+            when {
+                row == null -> runCatching { getPuzzle(id) }.onSuccess { puzzles[id] = it }.onFailure { unknown += id }
+                row.deletedAt == null -> puzzles[id] = row.toModel(json)
+            }
+        }
+        // A member this device can't read (offline, never listed) still counts, so the
+        // chain around it keeps its locks.
+        val live = RelayPlay.liveGroups(groups, puzzles.keys + unknown)
+        if (live.isEmpty()) return null
+        val progress = getSolvedQuestions(ids)
+        return RelayContext(live, puzzles, progress.solvedQuestions.toSet(), progress.attemptedQuestions.toSet())
+    }
+
+    // Collections whose relays Play has already asked the server for this session.
+    private val relaysAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+
+    /** True the first time this session Play asks about [collectionId]'s relays. */
+    fun firstRelayAsk(collectionId: Int): Boolean = relaysAsked.add(collectionId)
+
+    /** Whether a relay question's carried digits still have to be shown arriving (once). */
+    fun takeRelayArrival(puzzleId: String): Boolean {
+        val prefs = context.getSharedPreferences("relay", Context.MODE_PRIVATE)
+        val key = "arrived.$puzzleId"
+        if (prefs.getBoolean(key, false)) return false
+        prefs.edit().putBoolean(key, true).apply()
+        return true
+    }
 
     private suspend fun isDownloaded(collectionId: Int): Boolean =
         db.collectionDownloadDao().getById(collectionId) != null

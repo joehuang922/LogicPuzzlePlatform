@@ -1,5 +1,8 @@
 package com.puzzleplatform.player.ui.screens
 
+import com.puzzleplatform.player.puzzle.RelayPlay
+import com.puzzleplatform.player.data.model.RelayGroup
+import com.puzzleplatform.player.data.RelayContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.puzzleplatform.player.data.PuzzleRepository
@@ -94,11 +97,28 @@ data class PlayUiState(
     val savedValues: Map<String, Int> = emptyMap(),
     // The leave-with-unsaved-progress dialog is showing.
     val confirmExit: Boolean = false,
+    // Relay play (docs/relay/relay.md, Phase 4): the puzzle's relays and progress (null
+    // outside a relay), what must be solved first (empty: playable), the marks on its
+    // board, whether its carried digits are shown arriving (first look after unlocking).
+    val relay: RelayContext? = null,
+    val relayLock: List<RelayPlay.Link> = emptyList(),
+    val relayCells: List<RelayPlay.Cell> = emptyList(),
+    val relayArriving: Boolean = false,
+    // After the solve: the questions it opened (with the digits carried there), and the
+    // relay it completed (its finale shows before the congrats dialog).
+    val relayNext: List<RelayNext> = emptyList(),
+    val relayDone: RelayGroup? = null,
 ) {
+    val relayTitles: Map<String, String?>
+        get() = relay?.puzzles?.mapValues { it.value.title }.orEmpty()
+
     /** The board has moves that leaving the screen would lose. */
     val hasUnsavedChanges: Boolean
         get() = puzzle != null && userValues != savedValues
 }
+
+/** A relay question a solve opened, and what it carried there ("B = 9"). */
+data class RelayNext(val puzzle: Puzzle, val carried: List<RelayPlay.Hop>)
 
 /**
  * A hint surfaced to the player. Mirrors the web client's HintView:
@@ -160,6 +180,7 @@ class PlayViewModel(
                 } catch (_: Exception) {
                     false
                 }
+                loadRelay(puzzle)
                 _state.update {
                     it.copy(
                         loading = false,
@@ -174,11 +195,60 @@ class PlayViewModel(
                 startTimer()
                 loadTypeRule(puzzle.puzzleType)
                 loadMissingSolution(puzzle)
+                loadRelayOnline(puzzle)
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.message ?: "Failed to load puzzle") }
             }
         }
     }
+
+    /** Apply the puzzle's relay state from [ctx]: its lock, its board marks, the arrival. */
+    private fun applyRelay(puzzle: Puzzle, ctx: RelayContext?) {
+        val mine = ctx?.takeIf { c -> c.groups.any { g -> g.members.any { it.puzzleId == puzzle.id } } }
+        if (mine == null) {
+            _state.update { it.copy(relay = null, relayLock = emptyList(), relayCells = emptyList()) }
+            return
+        }
+        val lock = if (puzzle.id in mine.solved || completed) emptyList() else RelayPlay.lockOf(puzzle.id, mine.groups, mine.solved)
+        val cells = RelayPlay.cellsOf(puzzle.id, mine.groups, puzzle.puzzleType, puzzle.canonRepr)
+        // Once per puzzle on this device (the preference is taken here, outside update).
+        val arriving = lock.isEmpty() && puzzle.id !in mine.solved && cells.any { it.carried } && repo.takeRelayArrival(puzzle.id)
+        _state.update { it.copy(relay = mine, relayLock = lock, relayCells = cells, relayArriving = it.relayArriving || arriving) }
+    }
+
+    /**
+     * Relays come from Room (so locks hold offline); once a session, the server is asked
+     * too, so a relay made since Home last listed this collection still applies.
+     */
+    private suspend fun loadRelay(puzzle: Puzzle) {
+        val ctx = try { repo.relayContext(puzzle.srcCollection, online = false) } catch (_: Exception) { null }
+        applyRelay(puzzle, ctx)
+    }
+
+    private fun loadRelayOnline(puzzle: Puzzle) {
+        val collection = puzzle.srcCollection ?: return
+        if (!repo.firstRelayAsk(collection)) return
+        viewModelScope.launch {
+            val ctx = try { repo.relayContext(collection, online = true) } catch (_: Exception) { return@launch }
+            if (!completed) applyRelay(puzzle, ctx)
+        }
+    }
+
+    /** Start a fresh attempt on a relay question and hand its ids to [onReady] to open it. */
+    fun openRelayPuzzle(target: Puzzle, onReady: (puzzleId: String, attemptId: String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val engine = PuzzleEngines.forType(target.puzzleType)
+                val initial = engine?.extractAnswer(target, emptyMap()) ?: kotlinx.serialization.json.JsonObject(emptyMap())
+                onReady(target.id, repo.createAttempt(target.id, initial).attemptId)
+            } catch (e: Exception) {
+                _state.update { it.copy(toast = "Couldn't open ${target.title ?: "the question"}: ${e.message}") }
+            }
+        }
+    }
+
+    /** The relay finale is over: on to the usual congrats dialog. */
+    fun finishRelayCelebration() = _state.update { it.copy(relayDone = null, showCongrats = true) }
 
     /**
      * The type's rule from the Room cache first (works offline), then refreshed from the
@@ -714,9 +784,35 @@ class PlayViewModel(
         completed = true
         timerJob?.cancel()
         val finalTime = _state.value.elapsedSeconds
+        // A relay question: what the solve opened, and whether it completed a relay
+        // (its finale then comes first).
+        val puzzle = _state.value.puzzle
+        val relay = _state.value.relay
+        var next = emptyList<RelayNext>()
+        var done: RelayGroup? = null
+        var solvedNow = relay?.solved.orEmpty()
+        if (puzzle != null && relay != null) {
+            solvedNow = relay.solved + puzzle.id
+            next = RelayPlay.takersOf(puzzle.id, relay.groups).mapNotNull { t ->
+                val taker = relay.puzzles[t.puzzleId] ?: return@mapNotNull null
+                if (t.puzzleId in solvedNow || RelayPlay.lockOf(t.puzzleId, relay.groups, solvedNow).isNotEmpty()) return@mapNotNull null
+                val cells = RelayPlay.cellsOf(t.puzzleId, relay.groups, taker.puzzleType, taker.canonRepr)
+                RelayNext(taker, t.labels.map { label -> RelayPlay.Hop(label, cells.firstOrNull { it.carried && it.label == label }?.digit) })
+            }
+            done = RelayPlay.completedBy(puzzle.id, relay.groups, relay.solved).firstOrNull()
+        }
         // The finished board is persisted right away (with a retry in the congrats
         // dialog), so leaving afterwards loses nothing.
-        _state.update { it.copy(finalTime = finalTime, showCongrats = true, savedValues = it.userValues) }
+        _state.update {
+            it.copy(
+                finalTime = finalTime,
+                showCongrats = done == null,
+                savedValues = it.userValues,
+                relay = it.relay?.copy(solved = solvedNow),
+                relayNext = next,
+                relayDone = done,
+            )
+        }
         persistCompletion(finalTime)
     }
 

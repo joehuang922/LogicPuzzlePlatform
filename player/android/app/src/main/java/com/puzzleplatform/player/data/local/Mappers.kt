@@ -5,6 +5,9 @@ import com.puzzleplatform.player.data.model.Collection
 import com.puzzleplatform.player.data.model.CreatePuzzleRequest
 import com.puzzleplatform.player.data.model.Puzzle
 import com.puzzleplatform.player.data.model.PuzzleType
+import com.puzzleplatform.player.data.model.RelayGroup
+import com.puzzleplatform.player.data.model.RelayGroupMember
+import kotlinx.serialization.builtins.ListSerializer
 import com.puzzleplatform.player.data.model.Snapshot
 import com.puzzleplatform.player.data.model.SnapshotSummary
 import kotlinx.serialization.json.Json
@@ -114,3 +117,15 @@ fun AttemptEntity.toModel(latest: SnapshotEntity?) = Attempt(
     latestProgress = latest?.progress ?: 0.0,
     latestElapsedSeconds = latest?.elapsedSeconds ?: 0,
 )
+
+fun RelayGroup.toEntity(json: Json) = RelayGroupEntity(
+    id = id,
+    srcCollection = srcCollection,
+    name = name,
+    members = json.encodeToString(ListSerializer(RelayGroupMember.serializer()), members),
+)
+
+/** Null when the stored members JSON no longer parses (it is then skipped). */
+fun RelayGroupEntity.toModel(json: Json): RelayGroup? = runCatching {
+    RelayGroup(id, srcCollection, name, json.decodeFromString(ListSerializer(RelayGroupMember.serializer()), members))
+}.getOrNull()

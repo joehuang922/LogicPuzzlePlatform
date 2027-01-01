@@ -432,7 +432,8 @@ private fun LevelCard(xp: PlayerXp) {
             )
             Text(
                 "XP from solves ${"%,d".format(xp.fromSolves)} · missions ${"%,d".format(xp.fromMissions)} · set bonuses ${"%,d".format(xp.fromSetBonuses)}" +
-                    (if (xp.fromCampaigns > 0) " · focus milestones ${"%,d".format(xp.fromCampaigns)}" else ""),
+                    (if (xp.fromCampaigns > 0) " · focus milestones ${"%,d".format(xp.fromCampaigns)}" else "") +
+                    (if (xp.fromRelays > 0) " · relays ${"%,d".format(xp.fromRelays)}" else ""),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

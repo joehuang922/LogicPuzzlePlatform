@@ -1,6 +1,6 @@
 # Question relay: parsing and play plan
 
-Status: Phases 1–3 **done**; Phase 4 (relay play mode) done on web and API, Android next. Scope: the sudoku family (every
+Status: Phases 1–4 **done** (Phase 4, relay play mode: web and API live; Android in the next `/cut-release`). Scope: the sudoku family (every
 `sudoku` / `*_sudoku` parser: sudoku, combo, unequal, zigzag, chain, diagonal, joint,
 framed, calc, diff-one and arrow sudoku).
 
@@ -221,7 +221,7 @@ A misread on board *i* can give a wrong digit that still leaves board *i+1* uniq
 conflict check only catches it when both boards are unique alone. The review against the
 scan stays the real check.
 
-## Phase 4: relay play mode (web and API done; Android next)
+## Phase 4: relay play mode (done)
 
 The magazine experience: you can't start question *i+1* until you have solved question
 *i*, because you need its digit. The saved puzzles don't change (each still has its
@@ -309,6 +309,17 @@ Web first, then Android with the same behavior (ships with the next `/cut-releas
   shared sudoku boards from `RelayCellsContext` (provided by Play only).
 - `components/RelayCelebration.tsx`: the finale. Home shows the relay blocks and the
   lock dialog; Play shows the lock page, "Next in relay" and the finale.
+
+### Where it lives (Android)
+
+- `puzzle/RelayPlay.kt`: the same rules as `utils/relayPlay.ts` (unit-tested).
+- Room `relay_groups` (database version 5, `MIGRATION_4_5`), filled by Home when a
+  collection is opened online, by `downloadCollection` and by `refreshCollection`.
+  `PuzzleRepository.relayContext` reads it with the local attempts, so locks, marks and
+  the finale work offline. Play also asks the server once a session per collection.
+- `ui/board/RelayCellLayer.kt`: `LocalRelayCells`, drawn by the four shared sudoku
+  boards; `ui/screens/RelayPlayUi.kt`: the lock pane, the "Next in relay" card, the
+  Home relay blocks and the finale.
 
 ## Tests
 

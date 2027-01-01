@@ -58,6 +58,42 @@ data class Puzzle(
 @Serializable
 data class PuzzleResponse(val puzzle: Puzzle)
 
+/** A label cell of a relay member (docs/relay); combo sudoku uses whole-board cells. */
+@Serializable
+data class RelayGroupLabel(
+    val label: String,
+    val r: Int,
+    val c: Int,
+    /** "out": the digit leaves this question; "in": it was carried in (a given). */
+    val role: String,
+)
+
+@Serializable
+data class RelayGroupMember(val puzzleId: String, val labels: List<RelayGroupLabel> = emptyList())
+
+/** A question relay (GET /relay-groups): consecutive questions linked by label cells. */
+@Serializable
+data class RelayGroup(
+    val id: Int,
+    val srcCollection: Int,
+    val name: String? = null,
+    /** In chain order. */
+    val members: List<RelayGroupMember> = emptyList(),
+)
+
+@Serializable
+data class RelayGroupsResponse(val groups: List<RelayGroup> = emptyList())
+
+/** A relay a solve completed, as the XP report gives it. */
+@Serializable
+data class RelayCompleted(
+    val groupId: Int,
+    val name: String? = null,
+    val length: Int = 0,
+    val members: Int = 0,
+    val xp: Int = 0,
+)
+
 @Serializable
 data class PuzzleListResponse(val puzzles: List<Puzzle>)
 
@@ -626,6 +662,8 @@ data class PlayerXp(
     val fromSetBonuses: Int = 0,
     /** Focus-collection milestones. */
     val fromCampaigns: Int = 0,
+    /** Completed question relays. */
+    val fromRelays: Int = 0,
     /** Types with at least one solve, most XP first. */
     val mastery: List<TypeMastery> = emptyList(),
     val rewards: XpRewards = XpRewards(),
@@ -659,6 +697,9 @@ data class SolveXp(
     val fromMissions: Int = 0,
     /** Focus-collection milestones these solves reached. */
     val fromCampaigns: Int = 0,
+    /** Relay bonuses these solves earned, and the relays they completed (docs/relay). */
+    val fromRelays: Int = 0,
+    val relaysCompleted: List<RelayCompleted> = emptyList(),
     val total: Int,
     val level: Int,
     val levelStartXp: Int,
