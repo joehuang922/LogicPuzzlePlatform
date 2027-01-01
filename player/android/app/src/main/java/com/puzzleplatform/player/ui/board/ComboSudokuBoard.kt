@@ -56,6 +56,7 @@ fun ComboSudokuBoard(
     val layout = remember(puzzle.id, puzzle.canonRepr) { ComboSudokuEngine.layout(puzzle) }
     val conflicts = if (liveValidate) layout.conflicts(userValues) else emptySet()
 
+    val relay = LocalRelayCells.current
     ZoomableBoard(
         cols = layout.cols,
         rows = layout.rows,
@@ -71,6 +72,7 @@ fun ComboSudokuBoard(
             val (c, r) = key.split(",").map { it.toInt() }
             drawRect(COMBO_BG, Offset(c * cell, r * cell), Size(cell, cell))
         }
+        drawRelayUnder(relay, { it * cell }, { it * cell }, cell)
         hintCell?.let { fillCell(it, cell, COMBO_HINT) }
         selectedCell?.let { sel ->
             for (peer in layout.peers[sel].orEmpty()) fillCell(peer, cell, COMBO_PEER)
@@ -106,6 +108,7 @@ fun ComboSudokuBoard(
                 }
             }
         }
+        drawRelayOver(relay, { it * cell }, { it * cell }, cell)
     }
 }
 

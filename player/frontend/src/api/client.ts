@@ -716,6 +716,8 @@ export interface PlayerXp extends LevelProgress {
   fromSetBonuses: number;
   /** Focus-collection milestones. */
   fromCampaigns?: number;
+  /** Completed question relays. */
+  fromRelays?: number;
   /** Types with at least one solve, most XP first. */
   mastery: TypeMastery[];
   /** Themes, line styles, frames and titles, with what unlocks each. */
@@ -744,6 +746,9 @@ export interface SolveXp extends LevelProgress {
   fromMissions: number;
   /** Focus-collection milestones these solves reached. */
   fromCampaigns?: number;
+  /** Relay bonuses these solves earned, and the relays they completed (docs/relay). */
+  fromRelays?: number;
+  relaysCompleted?: { groupId: number; name: string | null; length: number; members: number; xp: number }[];
   total: number;
   previousLevel: number;
   type: LevelProgress & { typeId: number; label: string; xp: number; earned: number; previousLevel: number };

@@ -1,3 +1,4 @@
+import RelayCellLayer from "./RelayCellLayer";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useBoardUiState } from "../hooks/useBoardUiState";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -439,6 +440,7 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
         }}
       >
         <g transform={`translate(${PAD},${PAD})`}>
+          <RelayCellLayer part="under" cellX={(c) => c * CELL_SIZE} cellY={(r) => r * CELL_SIZE} size={CELL_SIZE} />
           {/* Hint highlight: the next cell to fill, in amber. Drawn beneath the
               peer-highlight so an active cell still reads clearly. */}
           {hint?.kind === "cell" && (
@@ -539,6 +541,8 @@ export default function SudokuBoard({ hints, roomWidth = 3, roomHeight = 3, edge
               );
             })
           )}
+
+          <RelayCellLayer part="over" cellX={(c) => c * CELL_SIZE} cellY={(r) => r * CELL_SIZE} size={CELL_SIZE} corner={cages ? "br" : "tl"} />
 
           {/* Click targets */}
           {Array.from({ length: n * n }, (_, i) => {

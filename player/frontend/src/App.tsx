@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Link, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
 import Sandbox from "./pages/Sandbox";
@@ -8,6 +8,12 @@ import RelayParse from "./pages/RelayParse";
 import AdminDashboard from "./pages/AdminDashboard";
 import Profile from "./pages/Profile";
 import { useIsMobile } from "./hooks/useIsMobile";
+
+/** A fresh Play page per puzzle: "Next in relay" moves between puzzles on the same route. */
+function KeyedPlay() {
+  const { id } = useParams<{ id: string }>();
+  return <Play key={id} />;
+}
 
 export default function App() {
   const isMobile = useIsMobile();
@@ -19,7 +25,7 @@ export default function App() {
       </nav>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/play/:id" element={<Play />} />
+        <Route path="/play/:id" element={<KeyedPlay />} />
         <Route path="/sandbox" element={<Sandbox />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/admin" element={<Admin />} />

@@ -1,5 +1,7 @@
 package com.puzzleplatform.player.ui.screens
 
+import com.puzzleplatform.player.puzzle.RelayPlay
+import com.puzzleplatform.player.data.RelayContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.puzzleplatform.player.data.PuzzleRepository
@@ -35,6 +37,9 @@ data class TypeCollectionGroup(
  * Groups one type's puzzles by collection, collections by name (Uncategorized
  * last) and puzzles by title within each, both case-insensitive.
  */
+/** Why a tapped relay question is locked, and the questions to solve first. */
+data class RelayLockInfo(val puzzle: Puzzle, val message: String, val givers: List<Puzzle>)
+
 fun groupTypePuzzlesByCollection(puzzles: List<Puzzle>): List<TypeCollectionGroup> =
     puzzles.groupBy { it.srcCollectionName }
         .entries
@@ -95,6 +100,10 @@ data class HomeUiState(
     val focusError: String? = null,
     /** A collection to switch the focus to, waiting on the player's OK (another is active). */
     val pendingFocusSwitch: Collection? = null,
+    /** The open collection's relays (docs/relay/relay.md, Phase 4); null when it has none. */
+    val collectionRelay: RelayContext? = null,
+    /** A relay question the player tapped that waits for an earlier one. */
+    val relayLocked: RelayLockInfo? = null,
 ) {
     /** The collection id of the active focus, if any. */
     val activeFocusId: Int? get() = focus?.takeIf { it.active }?.collectionId
@@ -370,6 +379,12 @@ class HomeViewModel(
                 collectionPuzzles = emptyList(),
             )
         }
+        _state.update { it.copy(collectionRelay = null) }
+        viewModelScope.launch {
+            // Its relays: from the server (refreshing Room for offline play), else Room.
+            val relay = try { repo.relayContext(collectionId, online = true) } catch (_: Exception) { null }
+            _state.update { s -> if (s.expandedCollectionId == collectionId) s.copy(collectionRelay = relay) else s }
+        }
         viewModelScope.launch {
             val cached = repo.getCachedCollectionPuzzles(collectionId)
             if (cached.isNotEmpty()) showCollectionPuzzles(collectionId, cached, refreshing = true)
@@ -521,6 +536,27 @@ class HomeViewModel(
     }
 
     fun selectPuzzle(puzzle: Puzzle) {
+        viewModelScope.launch {
+            // A relay question waiting for an earlier one says so instead (Room: works offline).
+            val relay = try { repo.relayContext(puzzle.srcCollection, online = false) } catch (_: Exception) { null }
+            val lock = if (relay == null || puzzle.id in relay.solved) emptyList() else RelayPlay.lockOf(puzzle.id, relay.groups, relay.solved)
+            if (relay != null && lock.isNotEmpty()) {
+                _state.update {
+                    it.copy(relayLocked = RelayLockInfo(
+                        puzzle,
+                        RelayPlay.lockMessage(lock, relay.puzzles.mapValues { e -> e.value.title }),
+                        lock.mapNotNull { l -> relay.puzzles[l.puzzleId] },
+                    ))
+                }
+                return@launch
+            }
+            openStartDialog(puzzle)
+        }
+    }
+
+    fun dismissRelayLocked() = _state.update { it.copy(relayLocked = null) }
+
+    private fun openStartDialog(puzzle: Puzzle) {
         _state.update { it.copy(selectedPuzzle = puzzle, hasPreviousAttempts = false) }
         viewModelScope.launch {
             try {

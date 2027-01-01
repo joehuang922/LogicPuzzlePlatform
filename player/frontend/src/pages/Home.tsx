@@ -4,6 +4,8 @@ import { sortPuzzleTypes, listPuzzles, listCollections, listPuzzleTypes, listAtt
 import { PuzzleDefinition } from "../types/puzzle";
 import { DIFFICULTY_LABELS } from "../constants";
 import { extractAnswer } from "../extractors";
+import { loadRelayContext, RelayPlayContext } from "../api/relayContext";
+import { isComplete, lockMessage, lockOf, memberState, relayName, RelayLink } from "../utils/relayPlay";
 import { groupByCollection, groupByType, sizeLabel, sizeSortValue, sizeTag, SizeTag } from "../utils/puzzleBrowse";
 import SealedTag from "../components/SealedTag";
 
@@ -119,6 +121,7 @@ function PuzzleTable({
   items,
   solvedIds,
   attemptedIds,
+  lockedIds,
   onPuzzleClick,
   sortKey,
   sortDir,
@@ -127,6 +130,7 @@ function PuzzleTable({
   items: Puzzle[];
   solvedIds: Set<string>;
   attemptedIds: Set<string>;
+  lockedIds?: Set<string>;
   onPuzzleClick: (puzzle: Puzzle) => void;
   sortKey: SortKey | null;
   sortDir: SortDir;
@@ -156,7 +160,7 @@ function PuzzleTable({
             <td style={{ padding: "0.3rem" }}>{p.author || "N/A"}</td>
             <td style={{ padding: "0.3rem" }}>{sizeLabel(p)}</td>
             <td style={{ padding: "0.3rem", textAlign: "center" }}>
-              {solvedIds.has(p.id) ? <span style={{ color: "green" }}>✓</span> : attemptedIds.has(p.id) ? <span style={{ color: "#f59e0b" }}>◐</span> : null}
+              {solvedIds.has(p.id) ? <span style={{ color: "green" }}>✓</span> : lockedIds?.has(p.id) ? <span title="Relay: solve the previous question first">🔒</span> : attemptedIds.has(p.id) ? <span style={{ color: "#f59e0b" }}>◐</span> : null}
             </td>
           </tr>
         ))}
@@ -428,19 +432,84 @@ function RemainingList({ puzzles, puzzleTypes, solvedIds, attemptedIds, onPuzzle
   );
 }
 
+const RELAY_STATE_ICON = { solved: "✓", started: "◐", playable: "▶", locked: "🔒" } as const;
+const RELAY_STATE_COLOR = { solved: "green", started: "#f59e0b", playable: "#1976d2", locked: "#999" } as const;
+
+/** A collection's relays, each as one block in chain order (docs/relay/relay.md, Phase 4). */
+function RelayBlocks({ relay, onPuzzleClick }: { relay: RelayPlayContext; onPuzzleClick: (puzzle: Puzzle) => void }) {
+  const titles = new Map([...relay.puzzles.values()].map((p) => [p.id, p.title] as [string, string | null]));
+  return (
+    <div style={{ marginBottom: "0.75rem" }}>
+      {relay.groups.map((g) => {
+        const done = isComplete(g, relay.solved);
+        const solved = g.members.filter((m) => relay.solved.has(m.puzzleId)).length;
+        return (
+          <div
+            key={g.id}
+            style={{
+              marginBottom: "0.5rem",
+              padding: "0.5rem 0.6rem",
+              borderRadius: 8,
+              border: done ? "2px solid #e0b000" : "1px solid #d9d2ff",
+              background: done ? "linear-gradient(135deg, #fffbea, #fff3c4)" : "#f7f5ff",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "0.35rem" }}>
+              <span>{done ? "🏆" : "🏃"} {relayName(g, titles)}{done && <span style={{ color: "#a07800" }}> · Relay complete</span>}</span>
+              <span style={{ color: "#555", fontWeight: "normal" }}>{solved} / {g.members.length}</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem" }}>
+              {g.members.map((m, i) => {
+                const p = relay.puzzles.get(m.puzzleId);
+                if (!p) return null;
+                const state = memberState(m.puzzleId, relay.groups, relay.solved, relay.attempted);
+                return (
+                  <span key={m.puzzleId} style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                    {i > 0 && <span style={{ color: "#aaa", fontSize: "0.75rem" }}>→</span>}
+                    <button
+                      onClick={() => onPuzzleClick(p)}
+                      title={`${p.title ?? "Untitled"} · ${p.puzzleTypeJpLabel}`}
+                      style={{
+                        fontSize: "0.78rem",
+                        padding: "0.15rem 0.45rem",
+                        borderRadius: 999,
+                        border: `1px solid ${RELAY_STATE_COLOR[state]}`,
+                        background: state === "solved" ? "#e8f5e9" : "white",
+                        color: state === "locked" ? "#888" : "#333",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span style={{ color: RELAY_STATE_COLOR[state] }}>{RELAY_STATE_ICON[state]}</span> {p.title || `#${i + 1}`}
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function CollectionPuzzleList({
   puzzles,
   puzzleTypes,
   solvedIds,
   attemptedIds,
+  relay,
   onPuzzleClick,
 }: {
   puzzles: Puzzle[];
   puzzleTypes: PuzzleType[];
   solvedIds: Set<string>;
   attemptedIds: Set<string>;
+  relay: RelayPlayContext | null;
   onPuzzleClick: (puzzle: Puzzle) => void;
 }) {
+  const lockedIds = new Set(
+    relay ? puzzles.filter((p) => !solvedIds.has(p.id) && lockOf(p.id, relay.groups, solvedIds).length > 0).map((p) => p.id) : []
+  );
   const puzzleTypeMap = Object.fromEntries(puzzleTypes.map((pt) => [pt.id, pt.jpLabel]));
   const groupedByType = groupByType(puzzles);
 
@@ -448,6 +517,7 @@ function CollectionPuzzleList({
 
   return (
     <div>
+      {relay && <RelayBlocks relay={{ ...relay, solved: solvedIds, attempted: attemptedIds }} onPuzzleClick={onPuzzleClick} />}
       {groupedByType.map(({ typeId, puzzles: items }) => {
         const typeSolved = items.filter((p) => solvedIds.has(p.id)).length;
         return (
@@ -456,7 +526,7 @@ function CollectionPuzzleList({
               <span>{puzzleTypeMap[Number(typeId)] || `Type ${typeId}`} ({items.length})</span>
               <ProgressBar solved={typeSolved} total={items.length} />
             </div>
-            <PuzzleTable items={items} solvedIds={solvedIds} attemptedIds={attemptedIds} onPuzzleClick={onPuzzleClick} {...sort} />
+            <PuzzleTable items={items} solvedIds={solvedIds} attemptedIds={attemptedIds} lockedIds={lockedIds} onPuzzleClick={onPuzzleClick} {...sort} />
           </div>
         );
       })}
@@ -487,6 +557,9 @@ export default function Home() {
   const [attemptedPuzzleIds, setAttemptedPuzzleIds] = useState<Set<string>>(new Set());
   const [collectionProgressMap, setCollectionProgressMap] = useState<Map<number, CollectionProgress>>(new Map());
   const [focus, setFocusState] = useState<Focus | null>(null);
+  // The expanded collection's relays (null: none), and a locked relay question the player tried.
+  const [collectionRelay, setCollectionRelay] = useState<RelayPlayContext | null>(null);
+  const [relayLocked, setRelayLocked] = useState<{ puzzle: PuzzleDefinition; lock: RelayLink[]; relay: RelayPlayContext } | null>(null);
 
   const [browseMode, setBrowseModeState] = useState<BrowseMode>(readBrowseMode);
   const [expandedTypeId, setExpandedTypeId] = useState<number | null>(null);
@@ -552,7 +625,18 @@ export default function Home() {
     getFocus(HARDCODED_PLAYER_ID).then((res) => setFocusState(res.focus)).catch(() => {});
   }, []);
 
+  /** True when the puzzle is a relay question still waiting for an earlier one (shows why). */
+  async function relayBlocks(puzzle: PuzzleDefinition): Promise<boolean> {
+    const relay = await loadRelayContext((puzzle as PuzzleDefinition & { srcCollection?: number | null }).srcCollection, HARDCODED_PLAYER_ID).catch(() => null);
+    if (!relay || relay.solved.has(puzzle.id)) return false;
+    const lock = lockOf(puzzle.id, relay.groups, relay.solved);
+    if (lock.length === 0) return false;
+    setRelayLocked({ puzzle, lock, relay });
+    return true;
+  }
+
   async function handlePuzzleClick(puzzle: PuzzleDefinition) {
+    if (await relayBlocks(puzzle)) return;
     setSelectedPuzzle(puzzle);
     setShowChoiceDialog(true);
     setHasPreviousAttempts(false);
@@ -579,6 +663,8 @@ export default function Home() {
     }
     setExpandedCollectionId(collectionId);
     setLoadingCollectionPuzzles(true);
+    setCollectionRelay(null);
+    loadRelayContext(collectionId, HARDCODED_PLAYER_ID).then(setCollectionRelay).catch(() => {});
     try {
       const res = await listPuzzles({ srcCollection: collectionId });
       setCollectionPuzzles(res.puzzles);
@@ -626,6 +712,7 @@ export default function Home() {
   }
 
   async function handleCollectionPuzzleClick(puzzle: Puzzle) {
+    if (await relayBlocks(puzzle as unknown as PuzzleDefinition)) return;
     setSelectedPuzzle(puzzle as unknown as PuzzleDefinition);
     setShowChoiceDialog(true);
     setHasPreviousAttempts(false);
@@ -847,6 +934,7 @@ export default function Home() {
                               puzzleTypes={puzzleTypes}
                               solvedIds={solvedPuzzleIds}
                               attemptedIds={attemptedPuzzleIds}
+                              relay={collectionRelay?.groups.some((g) => g.srcCollection === c.id) ? collectionRelay : null}
                               onPuzzleClick={handleCollectionPuzzleClick}
                             />
                           </>
@@ -859,6 +947,34 @@ export default function Home() {
             </tbody>
           </table>
         </>
+      )}
+
+      {/* A relay question that waits for an earlier one */}
+      {relayLocked && (
+        <div style={overlayStyle}>
+          <div style={dialogStyle}>
+            <div style={{ fontSize: "2rem" }}>🔒</div>
+            <h3 style={{ marginTop: "0.25rem" }}>{relayLocked.puzzle.title ?? "Untitled"} is part of a relay</h3>
+            <p>{lockMessage(relayLocked.lock, new Map([...relayLocked.relay.puzzles.values()].map((p) => [p.id, p.title] as [string, string | null])))}</p>
+            <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+              {relayLocked.lock.map((l) => relayLocked.relay.puzzles.get(l.puzzleId)).filter((p): p is Puzzle => !!p).map((p) => (
+                <button
+                  key={p.id}
+                  style={btnPrimary}
+                  onClick={() => {
+                    setRelayLocked(null);
+                    handleCollectionPuzzleClick(p);
+                  }}
+                >
+                  Play {p.title || "the previous question"}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setRelayLocked(null)} style={btnCancel}>
+              Close
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Choice dialog: New Attempt vs Load Previous */}

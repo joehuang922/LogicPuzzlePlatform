@@ -21,6 +21,7 @@ import {
   loadCampaignBooks,
   milestoneXp,
 } from "./campaigns";
+import { RelayRun, loadRelayRuns, runBefore } from "./relayPlay";
 
 /**
  * XP and levels. Nothing is stored: XP is counted from what the player has
@@ -34,6 +35,8 @@ import {
  *   only.
  * - A focus campaign's book pays quarter milestones (lib/campaigns.ts), sized
  *   by the book's total solve XP; overall level only.
+ * - A completed relay pays a bonus, half its questions' solve XP
+ *   (lib/relayPlay.ts); overall level only.
  * The overall level and each type's mastery level sit on the same curve
  * shape: going from level n to n+1 costs round(scale * n^1.5).
  * Changing a number here re-levels everyone, past solves included.
@@ -99,6 +102,8 @@ export interface XpSummary extends LevelProgress {
   fromSetBonuses: number;
   /** Focus-campaign milestones (lib/campaigns.ts). */
   fromCampaigns: number;
+  /** Completed relays (lib/relayPlay.ts). */
+  fromRelays: number;
   /** Types with at least one solve, most XP first. */
   mastery: TypeMastery[];
 }
@@ -106,7 +111,8 @@ export interface XpSummary extends LevelProgress {
 export function summarizeXp(
   solved: SolvedPuzzle[],
   missions: MissionRecord[],
-  campaigns: CampaignRecord[] = []
+  campaigns: CampaignRecord[] = [],
+  relays: { xp: number }[] = []
 ): XpSummary {
   let fromSolves = 0;
   const byType = new Map<number, { xp: number; solved: number }>();
@@ -133,11 +139,12 @@ export function summarizeXp(
   for (const s of sets.values()) if (s.all) fromSetBonuses += SET_BONUS_XP[s.period];
 
   const fromCampaigns = campaigns.reduce((sum, c) => sum + milestoneXp(c), 0);
-  const total = fromSolves + fromMissions + fromSetBonuses + fromCampaigns;
+  const fromRelays = relays.reduce((sum, r) => sum + r.xp, 0);
+  const total = fromSolves + fromMissions + fromSetBonuses + fromCampaigns + fromRelays;
   const mastery = [...byType.entries()]
     .map(([typeId, t]) => ({ typeId, ...t, ...levelFor(t.xp, MASTERY_SCALE) }))
     .sort((a, b) => b.xp - a.xp || a.typeId - b.typeId);
-  return { total, fromSolves, fromMissions, fromSetBonuses, fromCampaigns, ...levelFor(total, LEVEL_SCALE), mastery };
+  return { total, fromSolves, fromMissions, fromSetBonuses, fromCampaigns, fromRelays, ...levelFor(total, LEVEL_SCALE), mastery };
 }
 
 /** A finish of a question; replays included. */
@@ -178,6 +185,9 @@ export interface SolveXp extends LevelProgress {
   fromMissions: number;
   /** Focus-campaign milestones those solves reached. */
   fromCampaigns: number;
+  /** Relay bonuses those solves earned, and the relays they completed. */
+  fromRelays: number;
+  relaysCompleted: { groupId: number; name: string | null; length: number; members: number; xp: number }[];
   total: number;
   previousLevel: number;
   /** The finished puzzle's type: its mastery now and the level before. */
@@ -198,7 +208,8 @@ export function solveGain(
   since: string,
   typeId: number,
   labels: Map<number, string>,
-  books: CampaignBook[] = []
+  books: CampaignBook[] = [],
+  relays: RelayRun[] = []
 ): SolveXp {
   const asRecords = (ms: DatedMission[], cut: string | null): MissionRecord[] =>
     ms.map((m) => ({
@@ -208,8 +219,12 @@ export function solveGain(
       extra: m.extra,
     }));
   const beforeSolved = solves.filter((p) => p.firstFinishedAt < since);
-  const before = summarizeXp(beforeSolved, asRecords(missions, since), campaignRecordsAt(books, since));
-  const after = summarizeXp(solves, asRecords(missions, null), campaignRecordsAt(books, null));
+  // Each relay's run as it stood before these solves (shorter, for a continued relay,
+  // or none); the relays whose run they completed or extended.
+  const relaysBefore = relays.map((r) => runBefore(r, since)).filter((r): r is { length: number; xp: number } => r !== null);
+  const relaysNow = relays.filter((r) => r.completedAt >= since);
+  const before = summarizeXp(beforeSolved, asRecords(missions, since), campaignRecordsAt(books, since), relaysBefore);
+  const after = summarizeXp(solves, asRecords(missions, null), campaignRecordsAt(books, null), relays);
 
   const typeAfter = after.mastery.find((m) => m.typeId === typeId);
   const typeBefore = before.mastery.find((m) => m.typeId === typeId);
@@ -227,11 +242,14 @@ export function solveGain(
 
   const fromSolves = after.fromSolves - before.fromSolves;
   const fromCampaigns = after.fromCampaigns - before.fromCampaigns;
+  const fromRelays = after.fromRelays - before.fromRelays;
   return {
     earned: after.total - before.total,
     fromSolves,
-    fromMissions: after.total - before.total - fromSolves - fromCampaigns,
+    fromMissions: after.total - before.total - fromSolves - fromCampaigns - fromRelays,
     fromCampaigns,
+    fromRelays,
+    relaysCompleted: relaysNow.map((r) => ({ groupId: r.groupId, name: r.name, length: r.length, members: r.members, xp: r.xp })),
     total: after.total,
     level: after.level,
     levelStartXp: after.levelStartXp,
@@ -263,12 +281,13 @@ interface XpState {
   missions: DatedMission[];
   labels: Map<number, string>;
   books: CampaignBook[];
+  relays: RelayRun[];
 }
 
 /** Everything XP is counted from, settling missions finished but not yet stamped. */
 async function loadXpState(playerId: number): Promise<XpState> {
   const player = longParam("player", playerId);
-  const [solvedResult, missionResult, typesResult, books] = await Promise.all([
+  const [solvedResult, missionResult, typesResult, books, relays] = await Promise.all([
     executeStatement(
       `SELECT pq.puzzle_type AS type_id, pq.difficulty, pq.width, pq.height,
               JSON_LENGTH(pq.canon_repr, '$.subboards') AS subboards,
@@ -294,6 +313,7 @@ async function loadXpState(playerId: number): Promise<XpState> {
     ),
     executeStatement(`SELECT id, jp_label FROM puzzle_types`),
     loadCampaignBooks(playerId),
+    loadRelayRuns(playerId),
   ]);
 
   const solves: DatedSolve[] = solvedResult.records.map((r) => {
@@ -357,15 +377,16 @@ async function loadXpState(playerId: number): Promise<XpState> {
   }
 
   const labels = new Map(typesResult.records.map((r) => [r.id as number, r.jp_label as string]));
-  return { solves, missions: rows, labels, books };
+  return { solves, missions: rows, labels, books, relays };
 }
 
 export async function getPlayerXp(playerId: number): Promise<XpView> {
-  const { solves, missions, labels, books } = await loadXpState(playerId);
+  const { solves, missions, labels, books, relays } = await loadXpState(playerId);
   const summary = summarizeXp(
     solves,
     missions.map((m) => ({ period: m.period, periodStart: m.periodStart, completed: m.completedAt !== null, extra: m.extra })),
-    campaignRecordsAt(books, null)
+    campaignRecordsAt(books, null),
+    relays
   );
   return {
     ...summary,
@@ -381,8 +402,8 @@ export async function getPlayerXp(playerId: number): Promise<XpView> {
  * the puzzle the player just solved.
  */
 export async function getSolveXp(playerId: number, since: string, typeId: number): Promise<SolveXp> {
-  const { solves, missions, labels, books } = await loadXpState(playerId);
-  return solveGain(solves, missions, since, typeId, labels, books);
+  const { solves, missions, labels, books, relays } = await loadXpState(playerId);
+  return solveGain(solves, missions, since, typeId, labels, books, relays);
 }
 
 /**

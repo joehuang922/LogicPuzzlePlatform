@@ -99,6 +99,19 @@ data class SnapshotEntity(
     val synced: Boolean,
 )
 
+/**
+ * A collection's question relays (docs/relay/relay.md, Phase 4), kept so relay locks
+ * and the relay finale work offline. Reference data: replaced per collection whenever
+ * the server answers. [members] is the API's members JSON, as it arrives.
+ */
+@Entity(tableName = "relay_groups", indices = [Index("srcCollection")])
+data class RelayGroupEntity(
+    @PrimaryKey val id: Int,
+    val srcCollection: Int,
+    val name: String?,
+    val members: String,
+)
+
 /** Tracks which collections have been downloaded for offline play. */
 @Entity(tableName = "collection_downloads")
 data class CollectionDownloadEntity(

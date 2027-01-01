@@ -1,5 +1,6 @@
 package com.puzzleplatform.player.ui.screens
 
+import com.puzzleplatform.player.puzzle.RelayPlay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -227,11 +228,17 @@ fun HomeScreen(
                                 } else {
                                     remainingStretch(state.collectionPuzzles, state.solvedPuzzleIds, state.attemptedPuzzleIds)
                                         ?.let { left -> RemainingList(left, state.attemptedPuzzleIds) { vm.selectPuzzle(it) } }
+                                    val relay = state.collectionRelay?.takeIf { r -> r.groups.any { it.srcCollection == c.id } }
+                                    relay?.let { r ->
+                                        RelayBlocks(r.groups, r.puzzles, state.solvedPuzzleIds, state.attemptedPuzzleIds) { vm.selectPuzzle(it) }
+                                    }
                                     for (p in state.collectionPuzzles) {
                                         CollectionPuzzleRow(
                                             puzzle = p,
                                             solved = state.solvedPuzzleIds.contains(p.id),
                                             attempted = state.attemptedPuzzleIds.contains(p.id),
+                                            locked = relay != null && p.id !in state.solvedPuzzleIds &&
+                                                RelayPlay.lockOf(p.id, relay.groups, state.solvedPuzzleIds).isNotEmpty(),
                                             thumbnail = state.thumbnails[p.id],
                                             onRequestThumbnail = { vm.loadThumbnail(p.id) },
                                             onClick = { vm.selectPuzzle(p) },
@@ -331,6 +338,23 @@ fun HomeScreen(
             text = { Text("Switch your focus from \"${state.focus?.name}\" to \"${target.name}\"? Your progress on it is kept.") },
             confirmButton = { TextButton(onClick = { vm.confirmFocusSwitch() }) { Text("Switch") } },
             dismissButton = { TextButton(onClick = { vm.cancelFocusSwitch() }) { Text("Cancel") } },
+        )
+    }
+
+    // A relay question that waits for an earlier one.
+    state.relayLocked?.let { info ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissRelayLocked() },
+            title = { Text("🔒 ${info.puzzle.title ?: "Untitled"} is part of a relay") },
+            text = { Text(info.message) },
+            confirmButton = {
+                info.givers.firstOrNull()?.let { giver ->
+                    TextButton(onClick = { vm.dismissRelayLocked(); vm.selectPuzzle(giver) }) {
+                        Text("Play ${giver.title ?: "the previous question"}")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { vm.dismissRelayLocked() }) { Text("Close") } },
         )
     }
 
@@ -623,6 +647,8 @@ private fun CollectionPuzzleRow(
     onClick: () -> Unit,
     // False in the type-first view, where every row is the same type.
     showType: Boolean = true,
+    // A relay question waiting for an earlier one.
+    locked: Boolean = false,
 ) {
     // Kick off a lazy thumbnail load the first time a solved row composes; the VM
     // dedups and the repo memoizes, so scrolling this row in and out is cheap.
@@ -654,6 +680,7 @@ private fun CollectionPuzzleRow(
         when {
             thumbnail != null -> SolvedThumbnail(thumbnail, size = 40.dp)
             solved -> Text("✓", color = MaterialTheme.colorScheme.primary)
+            locked -> Text("🔒")
             attempted -> Text("◐", color = MaterialTheme.colorScheme.tertiary)
         }
     }

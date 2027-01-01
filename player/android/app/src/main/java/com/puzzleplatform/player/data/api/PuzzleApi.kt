@@ -1,5 +1,6 @@
 package com.puzzleplatform.player.data.api
 
+import com.puzzleplatform.player.data.model.RelayGroupsResponse
 import com.puzzleplatform.player.data.model.AttemptListResponse
 import com.puzzleplatform.player.data.model.CollectionListResponse
 import com.puzzleplatform.player.data.model.CollectionManifestResponse
@@ -108,6 +109,10 @@ interface PuzzleApi {
 
     @GET("collections/{id}/manifest")
     suspend fun getCollectionManifest(@Path("id") id: Int): CollectionManifestResponse
+
+    /** A collection's question relays (docs/relay/relay.md). */
+    @GET("relay-groups")
+    suspend fun listRelayGroups(@Query("srcCollection") srcCollection: Int): RelayGroupsResponse
 
     @POST("attempts")
     suspend fun createAttempt(@Body body: CreateAttemptRequest): CreateAttemptResponse

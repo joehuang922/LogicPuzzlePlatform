@@ -81,6 +81,7 @@ fun GapSudokuBoard(
         onSelectCell(if (selectedCell == key) null else key)
     }
 
+    val relay = LocalRelayCells.current
     ZoomableBoard(
         cols = n,
         rows = n,
@@ -127,6 +128,7 @@ fun GapSudokuBoard(
         }
 
         // Digits and pencil marks.
+        drawRelayUnder(relay, { col -> col * slot + inset }, { row -> row * slot + inset }, square)
         val textSize = square * 0.58f
         for (row in 0 until n) {
             for (col in 0 until n) {
@@ -158,6 +160,7 @@ fun GapSudokuBoard(
                 }
             }
         }
+        drawRelayOver(relay, { col -> col * slot + inset }, { row -> row * slot + inset }, square)
     }
 }
 

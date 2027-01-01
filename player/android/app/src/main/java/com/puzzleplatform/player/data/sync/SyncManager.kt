@@ -135,6 +135,7 @@ class SyncManager(
         val puzzles = api.listPuzzles(srcCollection = collectionId.toString()).puzzles
         val puzzleEntities = puzzles.map { it.toEntity(json, updatedAt = null, deletedAt = null) }
         db.puzzleDao().upsertAll(puzzleEntities)
+        refreshRelays(collectionId)
 
         // Progress for every puzzle (these included) arrives through the
         // incremental pull; usually a no-op or a few rows. Best-effort, as
@@ -260,8 +261,23 @@ class SyncManager(
         }
 
 
+        refreshRelays(collectionId)
+
         db.collectionDownloadDao().getById(collectionId)?.let {
             db.collectionDownloadDao().upsert(it.copy(lastManifestSyncAt = SyncClock.nowMillis()))
+        }
+    }
+
+    /**
+     * The collection's question relays (docs/relay/relay.md, Phase 4), so relay locks
+     * and the finale work offline. Best-effort: a server without relays set up (or a
+     * failed request) leaves what Room holds.
+     */
+    private suspend fun refreshRelays(collectionId: Int) {
+        try {
+            val groups = api.listRelayGroups(collectionId).groups
+            db.relayGroupDao().replaceCollection(collectionId, groups.map { it.toEntity(json) })
+        } catch (_: Exception) {
         }
     }
 
