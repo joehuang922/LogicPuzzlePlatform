@@ -1057,7 +1057,8 @@ export interface OreDangoCanon {
   circles: number[][];
   // rows x cols; a circle's number (0 or more), -1 = none
   clues: number[][];
-  // each [r1, c1, r2, c2], first end first in reading order
+  // straight segments [r1, c1, r2, c2], first end first in reading order; where two meet on
+  // an empty point, the line bends
   links: number[][];
 }
 

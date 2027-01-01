@@ -22,7 +22,7 @@ import {
 } from "./oreDangoRules";
 
 const doc = (name: string) => JSON.parse(readFileSync(join(__dirname, `../../../../docs/ore-dango/${name}.json`), "utf8"));
-const SAMPLES = ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3"];
+const SAMPLES = ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3", "board-ore-dango-4"];
 
 // 1x4 row of circles: a skewer of the first three with a 1 on its end, the last alone.
 const strip: OreDangoCanon = {
@@ -115,6 +115,33 @@ describe("ore dango format problems", () => {
   });
 });
 
+describe("ore dango lines bending on an empty point", () => {
+  // R1C1 down-right to the empty R2C2, then up to R1C3, under the circle R1C2.
+  const bent: OreDangoCanon = {
+    circles: [[1, 1, 1], [1, 0, 1]], clues: [[1, -1, -1], [-1, -1, -1]], links: [[0, 0, 1, 1], [0, 2, 1, 1]],
+  };
+
+  it("is one skewer of its circles", () => {
+    expect(oreDangoFormatProblems(bent)).toEqual([]);
+    expect(oreDangoWarnings(bent)).toEqual([]);
+    expect(skewersOf(bent)).toEqual([[[0, 0], [0, 2]], [[0, 1]], [[1, 0]], [[1, 2]]]);
+    expect(validateOreDango(bent, [[1, 0, 0], [0, 0, 0]])).toBe(true);
+    expect(validateOreDango(bent, [[1, 0, 1], [0, 0, 0]])).toBe(false); // the skewer has 2
+  });
+
+  it("is drawn segment by segment, a loose end or a branch flagged on the way", () => {
+    const start = { ...bent, links: [] };
+    const half = toggleLink(start, [0, 0], [1, 1]);
+    expect(oreDangoFormatProblems(half)).toEqual([
+      { message: "The line to the empty point R2C2 stops there (it must go on to a circle)", cells: [[1, 1]] },
+    ]);
+    const whole = toggleLink(half, [1, 1], [0, 2]);
+    expect(whole).toEqual(bent);
+    expect(oreDangoFormatProblems(toggleLink(whole, [1, 1], [1, 2]))[0].message).toMatch(/empty point at R2C2 has 3 lines/);
+    expect(oreDangoFormatProblems(toggleLink(toggleLink(whole, [0, 0], [0, 1]), [0, 1], [0, 2]))[0].message).toMatch(/loop/);
+  });
+});
+
 describe("ore dango editing", () => {
   it("cycles a point empty → circle → 0..9 → empty, dropping its lines", () => {
     let canon = toggleLink(emptyBoard(1, 2), [0, 0], [0, 1]);
@@ -131,7 +158,7 @@ describe("ore dango editing", () => {
     expect(canon.circles[0][0]).toBe(1);
   });
 
-  it("toggles straight lines between circles only, normalized and sorted", () => {
+  it("toggles straight lines only, normalized and sorted", () => {
     let canon = emptyBoard(3, 3);
     canon = toggleLink(canon, [2, 2], [0, 0]);
     canon = toggleLink(canon, [1, 0], [0, 1]);

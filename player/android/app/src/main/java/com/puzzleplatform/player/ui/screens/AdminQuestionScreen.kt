@@ -1002,7 +1002,7 @@ private fun ReviewScreen(
                     AuthoringType.ORE_DANGO ->
                         "Compare the photo with the circles — pinch to zoom the photo. In Circles, tap a " +
                             "point to cycle empty → circle → 0 … 9 → empty; in Lines, drag from circle to " +
-                            "circle to draw or erase a line. Add or remove a row or column at the edge."
+                            "circle to draw or erase a line, by way of an empty point where it bends. Add or remove a row or column at the edge."
                     AuthoringType.DOT_PLATE ->
                         "Compare the photo with the board — pinch to zoom the photo. In Dots, tap a grid " +
                             "point to add or remove its dot; in Lines, tap an edge to toggle a given line. " +

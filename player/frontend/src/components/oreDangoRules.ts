@@ -45,6 +45,7 @@ export function pointsOf(link: number[]): Point[] {
   return Array.from({ length: n + 1 }, (_, i) => [a[0] + step[0] * i, a[1] + step[1] * i] as Point);
 }
 
+const onBoard = (canon: OreDangoCanon, [r, c]: Point) => canon.circles[r]?.[c] !== undefined;
 const isCircle = (canon: OreDangoCanon, [r, c]: Point) => canon.circles[r]?.[c] === 1;
 
 /** Problems that keep the canon from being an Ore Dango board; the API rejects them too. */
@@ -74,17 +75,13 @@ export function oreDangoFormatProblems(canon: OreDangoCanon): OreDangoProblem[] 
     const a: Point = [link[0], link[1]];
     const b: Point = [link[2], link[3]];
     const name = `Line ${label(a)}–${label(b)}`;
-    const onBoard = (p: Point) => p[0] >= 0 && p[0] < rows && p[1] >= 0 && p[1] < cols;
-    if (!onBoard(a) || !onBoard(b)) {
-      problems.push({ message: `${name} leaves the board`, cells: [a, b].filter(onBoard) });
+    const inside = (p: Point) => onBoard(canon, p);
+    if (!inside(a) || !inside(b)) {
+      problems.push({ message: `${name} leaves the board`, cells: [a, b].filter(inside) });
       return;
     }
     if (!stepOf(a, b)) {
       problems.push({ message: `${name} isn't across, down or at 45°`, cells: [a, b] });
-      return;
-    }
-    if (!isCircle(canon, a) || !isCircle(canon, b)) {
-      problems.push({ message: `${name} doesn't end on a circle at both ends`, cells: [a, b].filter((p) => !isCircle(canon, p)) });
       return;
     }
     const pts = pointsOf(link);
@@ -112,12 +109,15 @@ export function oreDangoFormatProblems(canon: OreDangoCanon): OreDangoProblem[] 
   });
 
   for (const [k, d] of degree) {
+    const p = k.split(",").map(Number) as Point;
     if (d > 2) {
-      const [r, c] = k.split(",").map(Number);
-      problems.push({ message: `The circle at ${label([r, c])} has ${d} lines (a skewer can't branch)`, cells: [[r, c]] });
+      const what = isCircle(canon, p) ? "circle" : "empty point";
+      problems.push({ message: `The ${what} at ${label(p)} has ${d} lines (a skewer can't branch)`, cells: [p] });
+    } else if (d === 1 && !isCircle(canon, p)) {
+      problems.push({ message: `The line to the empty point ${label(p)} stops there (it must go on to a circle)`, cells: [p] });
     }
   }
-  if (problems.some((p) => p.message.includes("can't branch"))) return problems;
+  if ([...degree.values()].some((d) => d > 2)) return problems;
 
   for (const group of components(canon, good)) {
     const edges = good.filter((l) => group.some((p) => p[0] === l[0] && p[1] === l[1])).length;
@@ -152,12 +152,17 @@ export function oreDangoWarnings(canon: OreDangoCanon): OreDangoProblem[] {
   return warnings;
 }
 
-/** Circles grouped by the given links, each group in reading order, groups by their first circle. */
+/**
+ * Circles, and the empty points where a line bends, grouped by the given links: each group
+ * in reading order, groups by their first point.
+ */
 function components(canon: OreDangoCanon, links: number[][]): Point[][] {
   const adj = adjacency(canon, links);
+  const nodes: Point[] = [];
+  canon.circles.forEach((row, r) => row.forEach((v, c) => { if (v === 1 || adj.has(key([r, c]))) nodes.push([r, c]); }));
   const seen = new Set<string>();
   const groups: Point[][] = [];
-  for (const p of circlesOf(canon)) {
+  for (const p of nodes) {
     if (seen.has(key(p))) continue;
     const group: Point[] = [];
     const stack = [p];
@@ -180,7 +185,7 @@ function adjacency(canon: OreDangoCanon, links: number[][]): Map<string, Point[]
   for (const l of links) {
     const a: Point = [l[0], l[1]];
     const b: Point = [l[2], l[3]];
-    if (!isCircle(canon, a) || !isCircle(canon, b)) continue;
+    if (!onBoard(canon, a) || !onBoard(canon, b)) continue;
     adj.set(key(a), [...(adj.get(key(a)) ?? []), b]);
     adj.set(key(b), [...(adj.get(key(b)) ?? []), a]);
   }
@@ -196,11 +201,11 @@ export function circlesOf(canon: OreDangoCanon): Point[] {
 
 /**
  * Each skewer as its circles in order along the line, from the end that comes first in
- * reading order. Only meaningful without format problems (no branches, no loops).
+ * reading order; bends on empty points are left out. Only meaningful without format problems (no branches, no loops).
  */
 export function skewersOf(canon: OreDangoCanon): Point[][] {
   const adj = adjacency(canon, canon.links);
-  return components(canon, canon.links).map((group) => {
+  const paths = components(canon, canon.links).map((group) => {
     const start = group.find((p) => (adj.get(key(p))?.length ?? 0) <= 1) ?? group[0];
     const path: Point[] = [start];
     const seen = new Set([key(start)]);
@@ -210,8 +215,9 @@ export function skewersOf(canon: OreDangoCanon): Point[][] {
       seen.add(key(next));
       path.push(next);
     }
-    return path;
+    return path.filter((p) => isCircle(canon, p));
   });
+  return paths.filter((path) => path.length > 0);
 }
 
 /** Every sequence the "no three alike" rule runs along: skewers, then rows, then columns. */
@@ -344,11 +350,11 @@ export function cyclePoint(canon: OreDangoCanon, r: number, c: number): OreDango
 }
 
 /**
- * Add the line from a to b, or remove it if it's there. Unchanged unless the line is
- * straight and both ends are circles.
+ * Add the line from a to b, or remove it if it's there. Unchanged unless it is straight.
+ * Either end may be an empty point, where the line bends into the next one.
  */
 export function toggleLink(canon: OreDangoCanon, a: Point, b: Point): OreDangoCanon {
-  if (!stepOf(a, b) || !isCircle(canon, a) || !isCircle(canon, b)) return canon;
+  if (!stepOf(a, b) || !onBoard(canon, a) || !onBoard(canon, b)) return canon;
   const norm = normLink(a, b);
   const has = canon.links.some((l) => sameLink(l, norm));
   const links = has ? canon.links.filter((l) => !sameLink(l, norm)) : [...canon.links, norm];

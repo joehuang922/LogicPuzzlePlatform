@@ -3,7 +3,7 @@ import { asFound, classifySat, groupsOf } from "../../sat/classify";
 import { SatOptions } from "../../sat/solver";
 import { toRows } from "../shading/rooms";
 
-/** Canonical Ore Dango: 1 a circle, 0 an empty point; -1 no number; links [r1, c1, r2, c2]. */
+/** Canonical Ore Dango: 1 a circle, 0 an empty point; -1 no number; links [r1, c1, r2, c2], bending where two meet on an empty point. */
 export interface OreDangoCanon {
   circles: number[][];
   clues: number[][];
@@ -18,10 +18,12 @@ export function skewersOf({ circles, links }: OreDangoCanon): number[][] {
     near[r * cols + c].push(y * cols + x);
     near[y * cols + x].push(r * cols + c);
   }
-  const points = circles.flat().flatMap((v, x) => (v ? [x] : []));
+  const circle = circles.flat();
+  const points = circle.flatMap((v, x) => (v || near[x].length > 0 ? [x] : []));
   // Starting from the ends, a group comes out in order.
   const ends = points.filter((x) => near[x].length < 2);
-  return groupsOf([...ends, ...points.filter((x) => near[x].length > 1)], (x) => near[x]);
+  return groupsOf([...ends, ...points.filter((x) => near[x].length > 1)], (x) => near[x])
+    .map((group) => group.filter((x) => circle[x]));
 }
 
 /** A variable per circle; every rule is a count along a line. */

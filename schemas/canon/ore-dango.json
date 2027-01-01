@@ -26,7 +26,7 @@
       }
     },
     "links": {
-      "description": "Lines [r1, c1, r2, c2] between two circles, first end first in reading order",
+      "description": "Straight lines [r1, c1, r2, c2], first end first in reading order. An end is a circle, or an empty point where exactly two lines meet (the line bends there)",
       "type": "array",
       "items": {
         "type": "array",

@@ -520,8 +520,9 @@ export function checkDotPlate(data: { dots: number[][]; grids: { h: number[][]; 
 /**
  * Ore Dango (type 58) format problems; see semanticChecks[58]. Mirrors
  * oreDangoFormatProblems in frontend/src/components/oreDangoRules.ts: numbers sit on
- * circles; a line runs across, down or at 45° between two circles on the board, through
- * no circle, drawn once and overlapping no other line; skewers don't branch or loop and
+ * circles; a line runs across, down or at 45° between two points on the board, through
+ * no circle, drawn once and overlapping no other line; an end on an empty point is a bend,
+ * where exactly two lines meet; skewers don't branch or loop and
  * carry one number at most (repeated copies of it are fine).
  */
 export function checkOreDango(data: { circles: number[][]; clues: number[][]; links: number[][] }): void {
@@ -554,7 +555,6 @@ export function checkOreDango(data: { circles: number[][]; clues: number[][]; li
     if ((dr === 0 && dc === 0) || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc))) {
       fail(`${name} isn't across, down or at 45°`);
     }
-    if (!circle(r1, c1) || !circle(r2, c2)) fail(`${name} doesn't end on a circle at both ends`);
     const n = Math.max(Math.abs(dr), Math.abs(dc));
     const [sr, sc] = [Math.sign(dr), Math.sign(dc)];
     for (let i = 1; i < n; i++) {
@@ -573,10 +573,11 @@ export function checkOreDango(data: { circles: number[][]; clues: number[][]; li
     adj.set(b, [...(adj.get(b) ?? []), a]);
   }
   for (const [k, ns] of adj) {
+    const [r, c] = k.split(",").map(Number);
     if (ns.length > 2) {
-      const [r, c] = k.split(",").map(Number);
-      fail(`the circle at ${at(r, c)} has ${ns.length} lines (a skewer can't branch)`);
+      fail(`the ${circle(r, c) ? "circle" : "empty point"} at ${at(r, c)} has ${ns.length} lines (a skewer can't branch)`);
     }
+    if (ns.length === 1 && !circle(r, c)) fail(`the line to the empty point ${at(r, c)} stops there (it must go on to a circle)`);
   }
   const seen = new Set<string>();
   for (const start of adj.keys()) {
@@ -918,7 +919,7 @@ const semanticChecks: Record<number, (data: any) => void> = {
   54: (data: { cells: number[][]; skeletons: number[][][] }) => checkNikuzuke(data),
   // Heyamaru: Heyawake's rooms; a clue counts circles (○ 1, ◎ 2), so at most twice the room.
   55: (data: RoomTiling) => checkHeyamaru(data),
-  // Ore Dango: lines are straight between circles, skewers don't branch or loop and carry
+  // Ore Dango: lines are straight and bend only on empty points, skewers don't branch or loop and carry
   // one number at most. Mirrors oreDangoFormatProblems in frontend/src/components/oreDangoRules.ts.
   58: (data: { circles: number[][]; clues: number[][]; links: number[][] }) => checkOreDango(data),
   // Dot Plate: the dot grid is rectangular, the given lines fit it, no dot on a corner or

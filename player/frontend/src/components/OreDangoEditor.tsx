@@ -147,7 +147,7 @@ export default function OreDangoEditor({ initialJson, onChange }: OreDangoEditor
           {sizeButton("−", "Remove the right column", rows, cols - 1)}
         </div>
         <div style={{ fontSize: "0.75rem", color: "#666", marginLeft: "auto" }}>
-          Click a point to cycle empty → circle → 0…9 → empty; drag circle to circle (across, down or 45°) to toggle a line
+          Click a point to cycle empty → circle → 0…9 → empty; drag point to point (across, down or 45°) to toggle a line; to bend it, drag to an empty point, then on from there
         </div>
       </div>
 
@@ -180,9 +180,9 @@ export default function OreDangoEditor({ initialJson, onChange }: OreDangoEditor
       >
         {canon.links
           .filter((l) => onBoard(l[0], l[1]) && onBoard(l[2], l[3]))
-          .map((l, i) => <line key={`l-${i}`} {...rimToRim(l)} stroke="black" strokeWidth={2.6} />)}
+          .map((l, i) => <line key={`l-${i}`} {...rimToRim(l, canon.circles)} stroke="black" strokeWidth={2.6} strokeLinecap="round" />)}
         {hover && (
-          <line {...rimToRim([...hover.from, ...hover.to])} stroke="#4a90d9" strokeWidth={2.6} strokeDasharray="5 3" pointerEvents="none" />
+          <line {...rimToRim([...hover.from, ...hover.to], canon.circles)} stroke="#4a90d9" strokeWidth={2.6} strokeDasharray="5 3" pointerEvents="none" />
         )}
         {points}
       </svg>

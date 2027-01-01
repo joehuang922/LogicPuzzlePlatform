@@ -20,8 +20,8 @@ import com.puzzleplatform.player.ui.board.OreDangoBoard
 /**
  * Review body for a parsed ore dango, the Android analog of the web OreDangoEditor: the
  * draft on the player [OreDangoBoard] with two modes. Circles: tap a point to cycle empty
- * -> circle -> 0..9 -> empty. Lines: drag from one circle to another (across, down or
- * 45°) to add or remove the line between them. The problems list is above the board; the
+ * -> circle -> 0..9 -> empty. Lines: drag from one point to another (across, down or
+ * 45°) to add or remove the line between them; one that ends on an empty point bends there. The problems list is above the board; the
  * edge controls add or remove a row or column.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,7 +63,8 @@ fun OreDangoEditor(
 
         Text(
             if (linesMode) {
-                "Drag from a circle to another along a row, a column or a 45° diagonal to draw or erase the line."
+                "Drag from a circle to another along a row, a column or a 45° diagonal to draw or erase the line. " +
+                    "To bend a line, drag to the empty point, then from there to the next circle."
             } else {
                 "Tap a point to cycle: empty → circle → 0 … 9 → empty."
             },

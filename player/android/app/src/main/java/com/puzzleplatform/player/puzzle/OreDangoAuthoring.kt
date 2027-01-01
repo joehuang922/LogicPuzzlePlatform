@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Pure helpers for authoring an Ore Dango question in the Admin screen, the analog of
  * frontend/src/components/OreDangoEditor.tsx: tap a lattice point to cycle empty ->
- * circle -> 0..9 -> empty, drag from circle to circle to toggle the straight line between
- * them, add or remove rows and columns at the edges. The draft is the engine's [Board].
+ * circle -> 0..9 -> empty, drag from point to point to toggle the straight line between
+ * them (ending on an empty point bends it), add or remove rows and columns at the edges. The draft is the engine's [Board].
  *
  * [formatProblemCells] ports oreDangoFormatProblems (the API rejects them, so they block
  * saving); [warningCells] ports oreDangoWarnings (overridable misreads).
@@ -62,9 +62,9 @@ object OreDangoAuthoring {
 
     private val linkOrder = compareBy<List<Int>>({ it[0] }, { it[1] }, { it[2] }, { it[3] })
 
-    /** Port of toggleLink: unchanged unless the line is straight and both ends are circles. */
+    /** Port of toggleLink: unchanged unless the line is straight; it may end on an empty point, to bend there. */
     fun toggleLink(draft: Board, a: Point, b: Point): Board {
-        if (OreDangoEngine.stepOf(a, b) == null || !draft.isCircle(a.r, a.c) || !draft.isCircle(b.r, b.c)) return draft
+        if (OreDangoEngine.stepOf(a, b) == null || !draft.onBoard(a.r, a.c) || !draft.onBoard(b.r, b.c)) return draft
         val norm = OreDangoEngine.normLink(a, b)
         val links = if (norm in draft.links) draft.links - listOf(norm).toSet() else draft.links + listOf(norm)
         return draft.copy(links = links.sortedWith(linkOrder))
@@ -143,9 +143,6 @@ object OreDangoAuthoring {
             if (OreDangoEngine.stepOf(a, b) == null) {
                 out += Problem("$name isn't across, down or at 45°", listOf(a, b)); continue
             }
-            if (!circle(a) || !circle(b)) {
-                out += Problem("$name doesn't end on a circle at both ends", listOf(a, b).filter { !circle(it) }); continue
-            }
             val pts = OreDangoEngine.pointsOf(link)
             val through = pts.subList(1, pts.size - 1).filter(::circle)
             if (through.isNotEmpty()) {
@@ -163,9 +160,15 @@ object OreDangoAuthoring {
             good += norm
             for (p in listOf(a, b)) degree[p] = (degree[p] ?: 0) + 1
         }
-        val branches = degree.filter { it.value > 2 }
-        for ((p, d) in branches) out += Problem("The circle at ${label(p)} has $d lines (a skewer can't branch)", listOf(p))
-        if (branches.isNotEmpty()) return out
+        for ((p, d) in degree) {
+            val circle = draft.isCircle(p.r, p.c)
+            if (d > 2) {
+                out += Problem("The ${if (circle) "circle" else "empty point"} at ${label(p)} has $d lines (a skewer can't branch)", listOf(p))
+            } else if (d == 1 && !circle) {
+                out += Problem("The line to the empty point ${label(p)} stops there (it must go on to a circle)", listOf(p))
+            }
+        }
+        if (degree.values.any { it > 2 }) return out
 
         for (group in OreDangoEngine.components(draft, good)) {
             val inGroup = group.toSet()

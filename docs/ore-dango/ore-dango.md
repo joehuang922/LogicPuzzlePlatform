@@ -9,8 +9,8 @@ Circles sit on the points of an implicit square lattice, as in Hashi: no grid li
 and no border, and some lattice points are empty. Some circles hold a number.
 Straight lines join circles into skewers (串): a skewer is a chain of circles joined by
 lines, and a lone circle is a skewer too. A line runs across, down or at 45°. It may
-skip empty lattice points to reach a farther circle, and it may cross another line
-without meeting it (an overpass). The player paints some circles black.
+skip empty lattice points to reach a farther circle, bend on an empty lattice point, and
+cross another line without meeting it (an overpass). The player paints some circles black.
 
 ### Canonical JSON structure
 
@@ -41,9 +41,12 @@ Puzzle 1 (`board-ore-dango-1.jpg`, 4x4):
   (empty).
 - `clues`: the same size. A circle's number (`0` or more), or `-1` for none. Only a
   circle can hold a number.
-- `links`: the lines, each `[r1, c1, r2, c2]` between two circles. The first end comes
+- `links`: the lines, each a straight `[r1, c1, r2, c2]`. The first end comes
   first in reading order, and the list is sorted. A line is horizontal, vertical or at
-  45°, and passes no circle on its way (only empty points).
+  45°, and passes no circle on its way (only empty points). An end is a circle, or an
+  empty point where the line bends: exactly two entries end there. So R1C2 to R1C4 by way
+  of the empty R2C3 is `[0, 1, 1, 2], [0, 3, 1, 2]`. A bend is no part of the skewer's
+  count or order.
 - The lattice spans the outermost circles: row 0, the last row, column 0 and the last
   column each hold at least one circle.
 
@@ -56,6 +59,8 @@ Puzzle 1 (`board-ore-dango-1.jpg`, 4x4):
 - [board-ore-dango-3.jpg](board-ore-dango-3.jpg): puzzle 5, 10x10, plus the bottom of
   puzzle 4 above it and the top of puzzle 6 below. Puzzle 6 has long lines that skip
   empty points.
+- [board-ore-dango-4.jpg](board-ore-dango-4.jpg): puzzle 7, 6x6, from a phone
+  screenshot, with parts of its neighbours. The line from R1C2 to R1C4 bends on the empty point R2C3.
 - [rule.jpg](rule.jpg): the rules ①–④, and the tops of the example and puzzle 1.
 
 Their canons (`board-ore-dango-*.canon.json`) are pinned by the parser tests, and each
@@ -114,19 +119,21 @@ across empty points.
 ### Interactions
 
 - Click a lattice point to cycle: empty → circle → 0 → 1 → … → 9 → empty.
-- Drag from one circle to another along a row, a column or a 45° diagonal to add the
-  line between them, or remove it if it's already there. A drag that isn't straight,
-  or doesn't end on a circle, does nothing.
+- Drag from one point to another along a row, a column or a 45° diagonal to add the
+  line between them, or remove it if it's already there. A drag that isn't straight
+  does nothing. To bend a line, drag to the empty point, then from there to the next
+  circle.
 - The width and height controls resize the lattice, keeping what still fits.
 - Format problems (a hard block, also rejected by the API's `semanticChecks`) are
   listed above the board and marked on it:
   - `circles` and `clues` differ in size, or the grid is ragged;
   - a number on an empty point;
-  - a line whose end isn't a circle or is off the board;
+  - a line that leaves the board;
+  - a line that stops at an empty point instead of going on to a circle;
   - a line that isn't straight (across, down or 45°), or has zero length;
   - a line through a circle;
   - the same line twice, or two lines overlapping along their length;
-  - a circle with more than two lines (a branching skewer);
+  - a circle or an empty point with more than two lines (a branching skewer);
   - a skewer that closes into a loop;
   - a skewer with two different numbers.
 - Warnings (can be overridden):
@@ -152,12 +159,15 @@ across empty points.
 - **Lines:** from each circle, the first circle in each forward direction (right,
   down, down-right, down-left), skipping empty points. A line is there when the
   segment between the two rims is ink along at least 85% of its length.
+- **Bends:** around each empty lattice point the eight directions are probed for ink. A
+  line passing over inks two opposite arms; exactly two arms left without an opposite are
+  a bend, and the lines are then traced to it as to a circle.
 - **Numbers** are read inside each ring with EasyOCR through `cell_ocr.read_cells`
   (`allow_multi_digits=True`, `allow_zero=True`). Each crop is the ring's interior,
   with everything outside the interior's disc blanked to white, so neither the ring
   nor a line ending on it reaches the OCR.
 - Sample pages also show parts of neighbouring puzzles: the example, puzzles 2, 4 and
-  6, and a grid puzzle's edge. The pinned samples are puzzles 1, 4 and 5. They match
+  6, and a grid puzzle's edge. The pinned samples are puzzles 1, 4, 5 and 7. They match
   the photos at full size and at 2000px, and each solves uniquely (CP-SAT); the
   `*.solution.json` files hold the black circles.
 
@@ -170,7 +180,8 @@ across empty points.
 - **Admin review editor:** two mode chips.
   - In Circles, tap a point to cycle empty → circle → numbers → empty, and add or
     remove a row or column at the edges.
-  - In Lines, drag from circle to circle to add or remove a line.
+  - In Lines, drag from circle to circle to add or remove a line, by way of an empty point
+    where it bends.
   - The problems list matches the web editor's format problems, plus the warnings.
 - No thumbnail: this isn't a picture puzzle.
 
@@ -179,7 +190,7 @@ across empty points.
 `player/solver/src/plugins/ore-dango` proves uniqueness at create/edit (the auto-solve
 gate) and stores the painted circles for the on-track check. It uses the SAT solver (`src/sat/`).
 - A variable per circle; every rule is a count along a skewer, row or column.
-- As of 2026-12-28 no board is in production; the 3 printed ones are all unique and settle in a
+- As of 2026-12-28 no board is in production; the 4 printed ones are all unique and settle in a
   few ms.
 
 # Misc

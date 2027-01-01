@@ -20,7 +20,7 @@ class OreDangoAuthoringTest {
 
     @Test
     fun samplesRoundTripThroughTheDraft() {
-        for ((name, size) in listOf("board-ore-dango-1" to 4, "board-ore-dango-2" to 7, "board-ore-dango-3" to 10)) {
+        for ((name, size) in listOf("board-ore-dango-1" to 4, "board-ore-dango-2" to 7, "board-ore-dango-3" to 10, "board-ore-dango-4" to 6)) {
             val canon = sample(name)
             val draft = BoardDraft.fromCanon(AuthoringType.ORE_DANGO, canon)
             assertEquals(name, CanonBoard(canon, size, size), draft.toCanon(AuthoringType.ORE_DANGO))
@@ -84,6 +84,25 @@ class OreDangoAuthoringTest {
         // A line skipping an empty point is fine.
         val gap = blank(3, 3, listOf(listOf(0, 0, 0, 2))).copy(circles = listOf(listOf(1, 0, 1), listOf(1, 1, 1), listOf(1, 1, 1)))
         assertEquals(emptyList<String>(), OreDangoAuthoring.formatProblems(gap))
+    }
+
+    @Test
+    fun aLineBendsOnAnEmptyPoint() {
+        // R1C1 down-right to the empty R2C2, then up to R1C3, under the circle R1C2.
+        val start = blank(2, 3).copy(circles = listOf(listOf(1, 1, 1), listOf(1, 0, 1)), clues = listOf(listOf(1, -1, -1), listOf(-1, -1, -1)))
+        val half = OreDangoAuthoring.toggleLink(start, Point(0, 0), Point(1, 1))
+        assertEquals(listOf("The line to the empty point R2C2 stops there (it must go on to a circle)"), OreDangoAuthoring.formatProblems(half))
+        val whole = OreDangoAuthoring.toggleLink(half, Point(1, 1), Point(0, 2))
+        assertEquals(listOf(listOf(0, 0, 1, 1), listOf(0, 2, 1, 1)), whole.links)
+        assertEquals(emptyList<String>(), OreDangoAuthoring.problems(whole))
+        assertEquals(
+            listOf(listOf(Point(0, 0), Point(0, 2)), listOf(Point(0, 1)), listOf(Point(1, 0)), listOf(Point(1, 2))),
+            OreDangoEngine.skewers(whole),
+        )
+        assertTrue(OreDangoEngine.isSolved(whole, arrayOf(intArrayOf(1, 0, 0), intArrayOf(0, 0, 0))))
+        assertTrue(!OreDangoEngine.isSolved(whole, arrayOf(intArrayOf(1, 0, 1), intArrayOf(0, 0, 0))))
+        val three = OreDangoAuthoring.toggleLink(whole, Point(1, 1), Point(1, 2))
+        assertTrue(OreDangoAuthoring.formatProblems(three).first().contains("empty point at R2C2 has 3 lines"))
     }
 
     @Test

@@ -33,14 +33,16 @@ const ERROR = "#d33";
 /** Centre of lattice point (r, c) inside the padded board. */
 export const centre = (r: number, c: number) => ({ x: PAD + c * PITCH + PITCH / 2, y: PAD + r * PITCH + PITCH / 2 });
 
-/** Line from rim to rim between two lattice points. */
-export function rimToRim(link: number[]) {
+/** A line between two lattice points: from a circle's rim, or the centre of an empty point, where it bends. */
+export function rimToRim(link: number[], circles: number[][]) {
   const a = centre(link[0], link[1]);
   const b = centre(link[2], link[3]);
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const ux = (b.x - a.x) / len;
   const uy = (b.y - a.y) / len;
-  return { x1: a.x + ux * RING_R, y1: a.y + uy * RING_R, x2: b.x - ux * RING_R, y2: b.y - uy * RING_R };
+  const ra = circles[link[0]]?.[link[1]] === 1 ? RING_R : 0;
+  const rb = circles[link[2]]?.[link[3]] === 1 ? RING_R : 0;
+  return { x1: a.x + ux * ra, y1: a.y + uy * ra, x2: b.x - ux * rb, y2: b.y - uy * rb };
 }
 
 export default function OreDangoBoard({
@@ -124,7 +126,7 @@ export default function OreDangoBoard({
       <svg width="100%" viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         style={{ border: "1px solid #ccc", userSelect: "none", display: "block", background: "white" }}>
         {canon.links.map((l, i) => (
-          <line key={`l-${i}`} {...rimToRim(l)} stroke="black" strokeWidth={LINE_W} />
+          <line key={`l-${i}`} {...rimToRim(l, canon.circles)} stroke="black" strokeWidth={LINE_W} strokeLinecap="round" />
         ))}
         {circles}
       </svg>

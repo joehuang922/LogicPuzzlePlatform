@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,7 @@ private const val RING = 0.36f
  * vm::tapShadeCell); empty points take no input. Two fingers pan / zoom.
  *
  * The Admin review editor passes [onTapCell] to cycle a point (Circles mode) or
- * [onToggleLink] (Lines mode: a drag from one circle to another toggles the line), plus
+ * [onToggleLink] (Lines mode: a drag from one point to another toggles the line), plus
  * [showEmptyPoints] and [problemCells] (row, col), outlined dashed red.
  */
 @Composable
@@ -106,11 +107,11 @@ fun OreDangoBoard(
         drawRect(themed(Color.White), Offset.Zero, Size(cols * cell, rows * cell))
         for (l in board.links) {
             if (!board.onBoard(l[0], l[1]) || !board.onBoard(l[2], l[3])) continue
-            drawOreDangoLink(l, cell, themed(Color.Black))
+            drawOreDangoLink(board, l, cell, themed(Color.Black))
         }
         val a = drag[0]
         val b = drag[1]
-        if (a != null && b != null && a != b) drawOreDangoLink(listOf(a.r, a.c, b.r, b.c), cell, DRAG_LINE)
+        if (a != null && b != null && a != b) drawOreDangoLink(board, listOf(a.r, a.c, b.r, b.c), cell, DRAG_LINE)
         for (r in 0 until rows) for (c in 0 until cols) {
             val centre = Offset((c + 0.5f) * cell, (r + 0.5f) * cell)
             if (!board.isCircle(r, c)) {
@@ -135,8 +136,15 @@ fun OreDangoBoard(
     }
 }
 
-/** A line between the rims of its two end circles (pitch [cell]). */
-internal fun DrawScope.drawOreDangoLink(link: List<Int>, cell: Float, color: Color, left: Float = 0f, top: Float = 0f) {
+/** A line between its ends (pitch [cell]): a circle's rim, or the centre of an empty point, where it bends. */
+internal fun DrawScope.drawOreDangoLink(
+    board: OreDangoEngine.Board,
+    link: List<Int>,
+    cell: Float,
+    color: Color,
+    left: Float = 0f,
+    top: Float = 0f,
+) {
     val ax = left + (link[1] + 0.5f) * cell
     val ay = top + (link[0] + 0.5f) * cell
     val bx = left + (link[3] + 0.5f) * cell
@@ -144,7 +152,15 @@ internal fun DrawScope.drawOreDangoLink(link: List<Int>, cell: Float, color: Col
     val len = hypot(bx - ax, by - ay).takeIf { it > 0f } ?: return
     val ux = (bx - ax) / len * RING * cell
     val uy = (by - ay) / len * RING * cell
-    drawLine(color, Offset(ax + ux, ay + uy), Offset(bx - ux, by - uy), cell * 0.065f)
+    val ra = if (board.isCircle(link[0], link[1])) 1f else 0f
+    val rb = if (board.isCircle(link[2], link[3])) 1f else 0f
+    drawLine(
+        color,
+        Offset(ax + ux * ra, ay + uy * ra),
+        Offset(bx - ux * rb, by - uy * rb),
+        cell * 0.065f,
+        cap = StrokeCap.Round,
+    )
 }
 
 /** One circle: ring, black fill, number and dot as on the web board. */

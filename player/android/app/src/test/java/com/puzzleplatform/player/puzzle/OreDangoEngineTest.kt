@@ -30,7 +30,7 @@ class OreDangoEngineTest {
         canonRepr = canon,
     )
 
-    private val samples = listOf("board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3")
+    private val samples = listOf("board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3", "board-ore-dango-4")
 
     /** The sample's black circles as player values, the other circles dotted when [dots]. */
     private fun solved(name: String, dots: Boolean = false): Map<String, Int> {

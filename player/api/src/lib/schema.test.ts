@@ -168,7 +168,7 @@ describe("ore dango canon (type 58)", () => {
   });
 
   it("accepts the samples", () => {
-    for (const name of ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3"]) {
+    for (const name of ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3", "board-ore-dango-4"]) {
       expect(() => validateCanon(58, sample(name))).not.toThrow();
     }
   });
@@ -190,6 +190,13 @@ describe("ore dango canon (type 58)", () => {
     expect(() => validateCanon(58, twoNumbers)).toThrow(/different numbers \(1, 2\)/);
     const same = board([[0, 0, 0, 1]], [[1, 1, -1], [-1, -1, -1], [-1, -1, -1]]);
     expect(() => validateCanon(58, same)).not.toThrow();
+  });
+
+  it("lets a line bend on an empty point but not stop or branch there", () => {
+    const bent = (links: number[][]) => ({ ...board(links), circles: [[1, 1, 1], [1, 0, 1], [1, 1, 1]] });
+    expect(() => validateCanon(58, bent([[0, 0, 1, 1], [0, 2, 1, 1]]))).not.toThrow();
+    expect(() => validateCanon(58, bent([[0, 0, 1, 1]]))).toThrow(/empty point R2C2 stops there/);
+    expect(() => validateCanon(58, bent([[0, 0, 1, 1], [0, 2, 1, 1], [1, 1, 2, 1]]))).toThrow(/empty point at R2C2 has 3 lines/);
   });
 
   it("rejects a line drawn twice or overlapping another", () => {

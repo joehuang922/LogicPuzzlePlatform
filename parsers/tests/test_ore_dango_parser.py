@@ -5,10 +5,11 @@ hand-checked canons in ``docs/ore-dango/`` at full size and the Android upload
 size (2000 px). Every sample has a neighbouring puzzle in frame: in the first
 it starts 1.5 pitches below the board (only the lattice test keeps it out), in
 the third the previous puzzle ends three pitches above. Lines cross as
-overpasses and run diagonally past neighbouring circles.
+overpasses and run diagonally past neighbouring circles. In the fourth a line bends
+on an empty lattice point.
 
 Numbers come from EasyOCR, so ``read_cells`` is replaced by a spy that hands
-each circle the canon's number. (Live EasyOCR reads of all three samples
+each circle the canon's number. (Live EasyOCR reads of the first three samples
 matched the canons exactly at full size and 2000 px when the parser was written.)
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ from puzzle_parsers.ore_dango.grid_detector import detect_ore_dango
 from puzzle_parsers.ore_dango.parser import OreDangoParser
 
 DOCS_DIR = Path(__file__).parents[2] / "docs" / "ore-dango"
-SAMPLES = ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3"]
+SAMPLES = ["board-ore-dango-1", "board-ore-dango-2", "board-ore-dango-3", "board-ore-dango-4"]
 SIZES = [None, 2000]
 
 

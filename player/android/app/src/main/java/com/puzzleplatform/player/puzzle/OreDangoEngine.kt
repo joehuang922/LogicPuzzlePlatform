@@ -12,8 +12,8 @@ import kotlinx.serialization.json.intOrNull
  * renderers/oreDango.tsx.
  *
  * canonRepr: `{ circles, clues, links }`: rows x cols lattice points (1 a circle), a
- * number per point (-1 none) and `[r1, c1, r2, c2]` straight lines between circles. Paint
- * circles black: a number is its skewer's black count, and no three circles alike follow
+ * number per point (-1 none) and `[r1, c1, r2, c2]` straight lines between circles; where two
+ * meet on an empty point, the line bends. Paint circles black: a number is its skewer's black count, and no three circles alike follow
  * one another along a skewer, a row or a column (rows and columns skip empty points).
  *
  * userValues "col,row" -> 1 black / 2 dot through the shared shade/mark tap cycle (empty
@@ -101,19 +101,23 @@ object OreDangoEngine : ShadeMarkEngine {
         for (l in links) {
             val a = Point(l[0], l[1])
             val b = Point(l[2], l[3])
-            if (!board.isCircle(a.r, a.c) || !board.isCircle(b.r, b.c)) continue
+            if (!board.onBoard(a.r, a.c) || !board.onBoard(b.r, b.c)) continue
             adj.getOrPut(a) { mutableListOf() }.add(b)
             adj.getOrPut(b) { mutableListOf() }.add(a)
         }
         return adj
     }
 
-    /** Circles grouped by [links], each group in reading order, groups by their first circle. */
+    /**
+     * Circles, and the empty points where a line bends, grouped by [links]: each group in
+     * reading order, groups by their first point.
+     */
     fun components(board: Board, links: List<List<Int>>): List<List<Point>> {
         val adj = adjacency(board, links)
         val seen = HashSet<Point>()
         val groups = mutableListOf<List<Point>>()
-        for (p in circlesOf(board)) {
+        val nodes = (circlesOf(board) + adj.keys).distinct().sortedWith(compareBy({ it.r }, { it.c }))
+        for (p in nodes) {
             if (!seen.add(p)) continue
             val group = mutableListOf<Point>()
             val stack = ArrayDeque(listOf(p))
@@ -127,7 +131,7 @@ object OreDangoEngine : ShadeMarkEngine {
         return groups
     }
 
-    /** Each skewer in order along its line, from the end first in reading order (port of skewersOf). */
+    /** Each skewer in order along its line, from the end first in reading order, without the bends (port of skewersOf). */
     fun skewers(board: Board): List<List<Point>> {
         val adj = adjacency(board, board.links)
         return components(board, board.links).map { group ->
@@ -139,8 +143,8 @@ object OreDangoEngine : ShadeMarkEngine {
                 seen += next
                 path += next
             }
-            path
-        }
+            path.filter { board.isCircle(it.r, it.c) }
+        }.filter { it.isNotEmpty() }
     }
 
     /** Skewers, then rows, then columns: where no three alike may follow one another. */

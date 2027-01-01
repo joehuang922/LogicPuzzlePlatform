@@ -19,6 +19,10 @@ the lattice fit and the ring probe). What differs:
    directions (right, down, down-right, down-left) is linked when the segment
    between their rims is ink all along. Rims of neighbours that aren't linked
    have paper between them; a line skipping a point crosses only empty paper.
+5. **Bends.** A line may turn on an empty lattice point. Around each one the
+   eight directions are probed for ink; a line passing straight over inks two
+   opposite arms, so exactly two arms left without an opposite are a bend. Its
+   two halves are then found like any line, ending at the point itself.
 """
 from __future__ import annotations
 
@@ -54,6 +58,12 @@ LINE_SLACK = 0.12
 # Share of the samples that must be ink for a line.
 LINE_INK = 0.85
 DIRECTIONS = ((0, 1), (1, 0), (1, 1), (1, -1))
+# Bends: each arm of an empty point is sampled over this share of the step to
+# the next point (clear of the other arms and of the next circle's rim), ink
+# found within this many interior radii either side: the point's position is
+# interpolated, not measured.
+ARM_SPAN = (0.25, 0.5)
+ARM_SLACK = 0.25
 
 
 @dataclass
@@ -70,8 +80,9 @@ class OreDangoGeometry:
     cols: int
     circles: list[Circle]
     radius: float  # interior radius, pixels
-    links: list[list[int]]  # [r1, c1, r2, c2], first end first in reading order
+    links: list[list[int]]  # [r1, c1, r2, c2], first end first in reading order; an end may be a bend
     quad: NDArray = field(repr=False)  # 4x2 corners (TL, TR, BR, BL) around the board
+    bends: list[Bend] = field(default_factory=list)  # empty points where a line turns
 
 
 def detect_ore_dango(img_bgr: NDArray, debug_dir: str | None = None) -> OreDangoGeometry:
@@ -88,8 +99,9 @@ def detect_ore_dango(img_bgr: NDArray, debug_dir: str | None = None) -> OreDango
     circles = sorted((Circle(i.row, i.col, i.x, i.y) for i in islands), key=lambda c: (c.row, c.col))
     rows = max(c.row for c in circles) + 1
     cols = max(c.col for c in circles) + 1
-    links = _find_links(gray, circles, inner)
-    geom = OreDangoGeometry(rows, cols, circles, inner, links, _quad(circles, inner))
+    bends = _find_bends(gray, islands, inner)
+    links = _find_links(gray, circles, bends, inner)
+    geom = OreDangoGeometry(rows, cols, circles, inner, links, _quad(circles, inner), bends)
     if debug_dir:
         _write_debug(img_bgr, geom, Path(debug_dir))
     return geom
@@ -170,37 +182,89 @@ def _recover_missed(gray: NDArray, islands: list, ring_radius: float) -> list:
     return found
 
 
-def _find_links(gray: NDArray, circles: list[Circle], inner: float) -> list[list[int]]:
-    at = {(c.row, c.col): c for c in circles}
+@dataclass
+class Bend(Circle):
+    arms: tuple[tuple[int, int], ...]  # the two (drow, dcol) directions its line leaves in
+
+
+def _find_bends(gray: NDArray, islands: list, inner: float) -> list[Bend]:
+    """The empty lattice points where a line turns."""
+    rows = max(i.row for i in islands) + 1
+    cols = max(i.col for i in islands) + 1
+    taken = {(i.row, i.col) for i in islands}
+    bends = []
+    for r in range(rows):
+        for c in range(cols):
+            if (r, c) in taken:
+                continue
+            x, y = _point_position(islands, r, c)
+            arms = set()
+            for dr, dc in [*DIRECTIONS, *((-dr, -dc) for dr, dc in DIRECTIONS)]:
+                if not (0 <= r + dr < rows and 0 <= c + dc < cols):
+                    continue
+                step = np.array(_point_position(islands, r + dr, c + dc)) - (x, y)
+                p, q = (np.array([x, y]) + t * step for t in ARM_SPAN)
+                if _inked(gray, p, q, inner, ARM_SLACK):
+                    arms.add((dr, dc))
+            turning = tuple(sorted(a for a in arms if (-a[0], -a[1]) not in arms))
+            if len(turning) == 2:
+                bends.append(Bend(r, c, x, y, turning))
+    return bends
+
+
+def _find_links(gray: NDArray, circles: list[Circle], bends: list[Bend], inner: float) -> list[list[int]]:
+    at: dict[tuple[int, int], Circle] = {(n.row, n.col): n for n in [*circles, *bends]}
     rows = max(c.row for c in circles) + 1
     cols = max(c.col for c in circles) + 1
+
+    def ends(r: int, c: int, dr: int, dc: int) -> bool:
+        """Whether a line arriving at (r, c) in direction (dr, dc) ends there."""
+        node = at.get((r, c))
+        return node is not None and (not isinstance(node, Bend) or (-dr, -dc) in node.arms)
+
     links = []
-    for a in circles:
+    for a in at.values():
         for dr, dc in DIRECTIONS:
+            if isinstance(a, Bend) and (dr, dc) not in a.arms:
+                continue
             r, c = a.row + dr, a.col + dc
-            while 0 <= r < rows and 0 <= c < cols and (r, c) not in at:
+            while 0 <= r < rows and 0 <= c < cols and not ends(r, c, dr, dc):
                 r, c = r + dr, c + dc
-            b = at.get((r, c))
-            if b is not None and _is_line(gray, a, b, inner):
-                links.append([a.row, a.col, b.row, b.col])
+            if 0 <= r < rows and 0 <= c < cols and _is_line(gray, a, at[(r, c)], inner):
+                links.append([a.row, a.col, r, c])
+    # A bend that lost a half was a stray mark: drop what is left of it.
+    while loose := [
+        b for b in bends if sum([b.row, b.col] in (link[:2], link[2:]) for link in links) == 1
+    ]:
+        points = [[b.row, b.col] for b in loose]
+        links = [link for link in links if link[:2] not in points and link[2:] not in points]
     return sorted(links)
 
 
 def _is_line(gray: NDArray, a: Circle, b: Circle, inner: float) -> bool:
+    p, q = np.array([a.x, a.y]), np.array([b.x, b.y])
+    u = (q - p) / float(np.hypot(*(q - p)))
+    # Clear the rims of circles; a bend has none, and its position is approximate.
+    if not isinstance(a, Bend):
+        p = p + RIM_CLEAR * inner * u
+    if not isinstance(b, Bend):
+        q = q - RIM_CLEAR * inner * u
+    slack = ARM_SLACK if isinstance(a, Bend) or isinstance(b, Bend) else LINE_SLACK
+    return float(np.dot(q - p, u)) > 0 and _inked(gray, p, q, inner, slack)
+
+
+def _inked(gray: NDArray, p: NDArray, q: NDArray, inner: float, slack: float) -> bool:
+    """Whether the segment from p to q is ink nearly all along, within ``slack`` radii of it."""
     h, w = gray.shape
-    d = np.array([b.x - a.x, b.y - a.y])
-    length = float(np.hypot(*d))
-    u = d / length
+    length = float(np.hypot(*(q - p)))
+    u = (q - p) / length
     perp = np.array([-u[1], u[0]])
-    start, end = RIM_CLEAR * inner, length - RIM_CLEAR * inner
-    if end <= start:
-        return False
-    ts = np.arange(start, end, max(1.0, inner / 20))
-    offsets = np.arange(-LINE_SLACK * inner, LINE_SLACK * inner + 0.5, 1.0)
-    pts = (np.array([a.x, a.y])[None, None, :] + ts[:, None, None] * u + offsets[None, :, None] * perp)
+    ts = np.arange(0, length, max(1.0, inner / 20))
+    offsets = np.arange(-slack * inner, slack * inner + 0.5, 1.0)
+    pts = p[None, None, :] + ts[:, None, None] * u + offsets[None, :, None] * perp
     xs = np.clip(np.round(pts[..., 0]).astype(int), 0, w - 1)
     ys = np.clip(np.round(pts[..., 1]).astype(int), 0, h - 1)
-    mx, my = (a.x + b.x) / 2, (a.y + b.y) / 2
+    mx, my = (p + q) / 2
     threshold = paper_level(gray, mx, my, 3 * inner) - INK_CONTRAST
     dark = (gray[ys, xs] < threshold).any(axis=1)
     return bool(dark.mean() >= LINE_INK)
@@ -219,7 +283,7 @@ def _write_debug(img_bgr: NDArray, geom: OreDangoGeometry, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     vis = img_bgr.copy() if img_bgr.ndim == 3 else cv2.cvtColor(img_bgr, cv2.COLOR_GRAY2BGR)
     thick = max(2, int(geom.radius / 12))
-    at = {(c.row, c.col): c for c in geom.circles}
+    at = {(n.row, n.col): n for n in [*geom.circles, *geom.bends]}
     for r1, c1, r2, c2 in geom.links:
         a, b = at[(r1, c1)], at[(r2, c2)]
         cv2.line(vis, (int(a.x), int(a.y)), (int(b.x), int(b.y)), (0, 200, 0), thick)
