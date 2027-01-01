@@ -120,7 +120,7 @@ export default function Play() {
   const [newAchievements, setNewAchievements] = useState<AchievementUnlock[]>([]);
   const [solveXp, setSolveXp] = useState<SolveXp | null>(null);
   const [completionError, setCompletionError] = useState<string | null>(null);
-  const [retrying, setRetrying] = useState(false);
+  const [savingSolve, setSavingSolve] = useState(false);
   const [progress, setProgress] = useState(0);
   const [debugOpen, setDebugOpen] = useState(false);
   const [debugJson, setDebugJson] = useState("");
@@ -135,6 +135,9 @@ export default function Play() {
   const timerRef = useRef<TimerHandle>(null);
   const userValuesRef = useRef<Record<string, number>>({});
   const completedRef = useRef(false);
+  // The finished board as solved: a retry saves this, not whatever the player has
+  // since changed on the board.
+  const solveRef = useRef<Parameters<typeof saveSnapshot>[1] | null>(null);
 
   // Reverse (undo/redo) history for every puzzle type, the web twin of the Android
   // play screen's: one tap, key press or whole drag is one step, a fresh move drops
@@ -254,41 +257,45 @@ export default function Play() {
   // Persist the finished snapshot. saveSnapshot retries transient failures
   // (e.g. Aurora resuming from a paused state); if it still fails we record the
   // error so the solve isn't silently lost and the user can retry.
-  const persistCompletion = useCallback(
-    async (elapsedSeconds: number): Promise<boolean> => {
-      if (!puzzle || !attemptId) return false;
-      try {
-        const answer = extractAnswer(puzzle, userValuesRef.current);
-        const currentProgress = computeProgress(puzzle, userValuesRef.current) / 100;
-        const result = await saveSnapshot(attemptId, {
-          currentAnswer: answer,
-          progress: currentProgress,
-          elapsedSeconds,
-          finished: true,
-        });
-        if (result.newAchievements?.length) {
-          setNewAchievements(result.newAchievements);
-        }
-        if (result.xp) setSolveXp(result.xp);
-        setCompletionError(null);
-        return true;
-      } catch (err: unknown) {
-        setCompletionError(err instanceof Error ? err.message : "Save failed");
-        return false;
+  const persistCompletion = useCallback(async () => {
+    if (!attemptId || !solveRef.current) return;
+    setSavingSolve(true);
+    try {
+      const result = await saveSnapshot(attemptId, solveRef.current);
+      if (result.newAchievements?.length) {
+        setNewAchievements(result.newAchievements);
       }
-    },
-    [puzzle, attemptId]
-  );
+      if (result.xp) setSolveXp(result.xp);
+      setCompletionError(null);
+    } catch (err: unknown) {
+      setCompletionError(err instanceof Error ? err.message : "Save failed");
+      // The player may have closed the dialog already; bring back the retry button.
+      setShowCongratsDialog(true);
+    } finally {
+      setSavingSolve(false);
+    }
+  }, [attemptId]);
 
-  const handleComplete = useCallback(async () => {
+  const handleComplete = useCallback(() => {
     if (!puzzle || !attemptId) return;
     // Undo/redo can step back into the solved state; it counts once per attempt.
     if (completedRef.current) return;
     completedRef.current = true;
     const elapsedSeconds = timerRef.current?.getElapsed() ?? 0;
     timerRef.current?.stop();
+    solveRef.current = {
+      currentAnswer: extractAnswer(puzzle, userValuesRef.current),
+      progress: computeProgress(puzzle, userValuesRef.current) / 100,
+      elapsedSeconds,
+      finished: true,
+    };
     setFinalTime(elapsedSeconds);
-    await persistCompletion(elapsedSeconds);
+    setNewAchievements([]);
+    setSolveXp(null);
+    setCompletionError(null);
+    // Congratulate right away: the save can take 10+ seconds while the database wakes
+    // up. XP and achievements join the dialog when it returns.
+    void persistCompletion();
     if (relay) {
       const solvedNow = new Set(relay.solved).add(puzzle.id);
       // The questions this solve opened, with the digits it carried to them.
@@ -325,14 +332,16 @@ export default function Play() {
     navigate(`/play/${next.id}?attempt=${result.attemptId}`);
   }
 
-  const handleRetryCompletion = useCallback(async () => {
-    setRetrying(true);
-    try {
-      await persistCompletion(finalTime);
-    } finally {
-      setRetrying(false);
-    }
-  }, [persistCompletion, finalTime]);
+  // Closing the tab mid-save could lose the solve; have the browser ask first.
+  useEffect(() => {
+    if (!savingSolve) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [savingSolve]);
 
   useEffect(() => {
     if (!id) return;
@@ -612,6 +621,9 @@ export default function Play() {
           <div style={dialogStyle}>
             <h3>Congratulations!</h3>
             <p>You solved the puzzle in <strong>{formatElapsed(finalTime)}</strong>!</p>
+            {savingSolve && !completionError && (
+              <p role="status" style={{ color: "#666", fontSize: "0.9rem" }}>Saving your solve…</p>
+            )}
             {completionError && (
               <div style={{ marginTop: "0.75rem", padding: "0.75rem", backgroundColor: "#fdecea", border: "1px solid #f5c6cb", borderRadius: 6, textAlign: "left" }}>
                 <div style={{ color: "#b71c1c", fontWeight: "bold", marginBottom: "0.25rem" }}>
@@ -620,8 +632,8 @@ export default function Play() {
                 <div style={{ fontSize: "0.85rem", color: "#555", marginBottom: "0.5rem" }}>
                   {completionError}
                 </div>
-                <button onClick={handleRetryCompletion} disabled={retrying} style={btnPrimary}>
-                  {retrying ? "Retrying…" : "Retry save"}
+                <button onClick={persistCompletion} disabled={savingSolve} style={btnPrimary}>
+                  {savingSolve ? "Retrying…" : "Retry save"}
                 </button>
               </div>
             )}
@@ -633,7 +645,12 @@ export default function Play() {
                       🏃 {n.carried.map((c) => (c.digit !== undefined ? `${c.label} = ${c.digit}` : c.label)).join(", ")} carried to{" "}
                       <strong>{n.puzzle.title || "the next question"}</strong>
                     </span>
-                    <button style={btnPrimary} onClick={() => startRelayNext(n.puzzle)}>
+                    {/* The next question stays locked until this solve is saved. */}
+                    <button
+                      style={{ ...btnPrimary, opacity: savingSolve ? 0.5 : 1, cursor: savingSolve ? "default" : "pointer" }}
+                      disabled={savingSolve}
+                      onClick={() => startRelayNext(n.puzzle)}
+                    >
                       Next in relay: {n.puzzle.title || "next"} →
                     </button>
                   </div>
