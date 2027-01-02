@@ -1,0 +1,95 @@
+{
+  "title": "Kinkonkan Canonical Representation",
+  "description": "Rectangle grid divided into rooms by thick walls, with letter-and-number clues outside the border. Players place one mirror per room so that light from each clue reaches its twin.",
+  "type": "object",
+  "required": [
+    "grids",
+    "clues"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "grids": {
+      "type": "object",
+      "required": [
+        "h",
+        "v"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "(m-1) x n array: h[r][c] = thick border below cell[r][c]. 0=thin, 1=thick",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "v": {
+          "description": "m x (n-1) array: v[r][c] = thick border right of cell[r][c]. 0=thin, 1=thick",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "clues": {
+      "type": "object",
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "top": {
+          "description": "One per column, left to right. \"\" = none, otherwise a capital letter and a number, e.g. \"A2\".",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Z][0-9]{1,2})?$"
+          }
+        },
+        "right": {
+          "description": "One per row, top to bottom. \"\" = none, otherwise a capital letter and a number, e.g. \"A2\".",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Z][0-9]{1,2})?$"
+          }
+        },
+        "bottom": {
+          "description": "One per column, left to right. \"\" = none, otherwise a capital letter and a number, e.g. \"A2\".",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Z][0-9]{1,2})?$"
+          }
+        },
+        "left": {
+          "description": "One per row, top to bottom. \"\" = none, otherwise a capital letter and a number, e.g. \"A2\".",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^([A-Z][0-9]{1,2})?$"
+          }
+        }
+      }
+    }
+  }
+}

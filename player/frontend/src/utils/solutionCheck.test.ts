@@ -478,6 +478,15 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
   });
 
+  it("kinkonkan: mirrors and no-mirror marks against the stored grid", () => {
+    const canon = { grids: { h: [[1, 1]], v: [[0], [0]] }, clues: { top: ["", ""], right: ["", ""], bottom: ["", ""], left: ["", ""] } };
+    const p = puzzle(78, canon, { mirrors: [[1, 0], [0, 2]] });
+    expect(matchesSolution(p, { "c:0,0": 1, "c:0,1": 3, "c:1,1": 2, "c:1,0": 0 })).toBe(true);
+    expect(matchesSolution(p, { "c:0,0": 2 })).toBe(false);
+    expect(matchesSolution(p, { "c:0,0": 3 })).toBe(false);
+    expect(matchesSolution(p, { "c:0,1": 1 })).toBe(false);
+  });
+
   it("sukoro: numbers, circles and crosses against the stored grid", () => {
     const p = puzzle(74, { cells: [[1, 0, 0], [0, 0, 0]] }, { numbers: [[1, 2, 1], [0, 0, 0]] });
     expect(matchesSolution(p, { "1,0": 2, "2,0": 5, "0,1": 6 })).toBe(true);

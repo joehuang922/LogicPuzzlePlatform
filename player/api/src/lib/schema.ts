@@ -63,6 +63,7 @@ import sukoroSchema from "../../../../schemas/canon/sukoro.json";
 import yajisanKazusanSchema from "../../../../schemas/canon/yajisan-kazusan.json";
 import middleLoopSchema from "../../../../schemas/canon/middle-loop.json";
 import dotchiLoopSchema from "../../../../schemas/canon/dotchi-loop.json";
+import kinkonkanSchema from "../../../../schemas/canon/kinkonkan.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
@@ -152,6 +153,7 @@ const validators: Record<number, ValidateFunction> = {
   75: ajv.compile(yajisanKazusanSchema),
   76: ajv.compile(middleLoopSchema),
   77: ajv.compile(dotchiLoopSchema),
+  78: ajv.compile(kinkonkanSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -982,6 +984,10 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // Dotchi Loop: walls fit the cells and every wall separates two rooms. Mirrors
   // dotchiLoopFormatProblems in frontend/src/components/dotchiLoopRules.ts.
   77: (data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }) => checkCellsAndRoomWalls("dotchi-loop", data),
+  // Kinkonkan: clue lists and walls fit one grid, every wall separates two rooms, and each
+  // letter stands at exactly two places with one number. Mirrors kinkonkanFormatProblems in
+  // frontend/src/components/kinkonkanRules.ts.
+  78: checkKinkonkan,
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in
   // frontend/src/components/yajilixRules.ts.
   46: (data: { cells: unknown[][] }) => {
@@ -1171,6 +1177,32 @@ function checkFakeArrow(data: { cells: number[][]; grids: { h: number[][]; v: nu
 }
 
 /** A `{ cells, grids: { h, v } }` board: the cells must be a rectangle the walls fit. */
+function checkKinkonkan({ grids, clues }: KinkonkanCanonData): void {
+  const rows = clues.left.length;
+  const cols = clues.top.length;
+  if (clues.right.length !== rows || clues.bottom.length !== cols) {
+    throw new Error("Invalid kinkonkan: clues on opposite sides differ in length");
+  }
+  checkRoomWalls("kinkonkan", rows, cols, grids.h, grids.v);
+  const byLetter = new Map<string, string[]>();
+  for (const clue of [...clues.top, ...clues.right, ...clues.bottom, ...clues.left]) {
+    if (clue !== "") byLetter.set(clue[0], [...(byLetter.get(clue[0]) ?? []), clue]);
+  }
+  for (const [letter, found] of byLetter) {
+    if (found.length !== 2) {
+      throw new Error(`Invalid kinkonkan: letter ${letter} appears ${found.length} times, expected 2`);
+    }
+    if (Number(found[0].slice(1)) !== Number(found[1].slice(1))) {
+      throw new Error(`Invalid kinkonkan: letter ${letter} has two numbers (${found.join(" and ")})`);
+    }
+  }
+}
+
+interface KinkonkanCanonData {
+  grids: { h: number[][]; v: number[][] };
+  clues: { top: string[]; right: string[]; bottom: string[]; left: string[] };
+}
+
 function checkCellsAndRoomWalls(
   name: string,
   data: { cells: number[][]; grids: { h: number[][]; v: number[][] } }

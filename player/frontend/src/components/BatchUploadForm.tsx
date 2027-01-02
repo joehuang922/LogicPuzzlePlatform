@@ -69,7 +69,7 @@ function computeDimensions(typeId: number, canon: Record<string, unknown>): { w?
     const colClues = canon.colClues as unknown[];
     return { h: rowClues.length, w: colClues.length };
   }
-  if ((typeId === 15 || typeId === 23) && canon.grids) {
+  if ((typeId === 15 || typeId === 23 || typeId === 78) && canon.grids) {
     const grids = canon.grids as { h: unknown[][]; v: unknown[][] };
     return { h: grids.h.length + 1, w: (grids.v[0] as unknown[]).length + 1 };
   }

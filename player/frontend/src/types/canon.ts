@@ -1259,3 +1259,27 @@ export interface MiddleLoopAnswer {
 export type DotchiLoopCanon = CountryRoadCanon;
 
 export type DotchiLoopAnswer = CountryRoadAnswer;
+
+// Kinkonkan (type 78). Rooms by thick walls; clues stand outside the border: "" for none,
+// otherwise a letter and the number of reflections ("A2"), each letter at two places.
+export interface KinkonkanCanon {
+  grids: {
+    // (height-1) x width: a wall below cell [r][c]
+    h: number[][];
+    // height x (width-1): a wall right of cell [r][c]
+    v: number[][];
+  };
+  clues: {
+    top: string[]; // one per column
+    right: string[]; // one per row
+    bottom: string[];
+    left: string[];
+  };
+}
+
+export interface KinkonkanAnswer {
+  // height x width: 0 = none, 1 = "/", 2 = "\"
+  mirrors: number[][];
+  // height x width; the player's own marks: 1 = • (no mirror here)
+  marks?: number[][];
+}

@@ -76,6 +76,13 @@ class DirectedInteger:
 
 
 @dataclass(frozen=True)
+class LetteredInteger:
+    """Cell contains a letter and a number, no arrow (e.g. Kinkonkan "A2")."""
+    letter: str
+    value: int
+
+
+@dataclass(frozen=True)
 class LetteredDirectedInteger:
     """Cell contains a letter, a number and a directional arrow (e.g. Yajilix "L2↑")."""
     letter: str
@@ -115,7 +122,7 @@ class Symbol:
     code: int
 
 
-CellClassification = Empty | Integer | CircledInteger | DirectedInteger | LetteredDirectedInteger | LetteredDirection | DualInteger | PencilHead | DashedGate | Symbol
+CellClassification = Empty | Integer | CircledInteger | DirectedInteger | LetteredInteger | LetteredDirectedInteger | LetteredDirection | DualInteger | PencilHead | DashedGate | Symbol
 
 
 # ─── Target specs ───
@@ -194,6 +201,30 @@ class DirectedIntegerTarget(TargetSpec[DirectedInteger]):
 
     def parse(self, raw: dict) -> DirectedInteger:
         return DirectedInteger(value=_nonneg_int(raw.get("value")), direction=str(raw.get("direction", "")))
+
+
+class LetteredIntegerTarget(TargetSpec[LetteredInteger]):
+    """A capital letter followed by a number, no arrow. An unreadable letter comes back as ""."""
+
+    @property
+    def name(self) -> str:
+        return "lettered_integer"
+
+    @property
+    def prompt_fragment(self) -> str:
+        return (
+            "A label made of ONE capital letter A-Z followed by a number. The first character is "
+            "always a letter and the rest are always digits, so \"B1\" is never \"81\", and "
+            "\"I1\" is the letter I, then 1. "
+            'Report as {"type":"lettered_integer","letter":"<letter>","value":N}.'
+        )
+
+    def parse(self, raw: dict) -> LetteredInteger:
+        letter = str(raw.get("letter", "")).strip().upper()
+        return LetteredInteger(
+            letter=letter if len(letter) == 1 and "A" <= letter <= "Z" else "",
+            value=_nonneg_int(raw.get("value")),
+        )
 
 
 class LetteredDirectedIntegerTarget(TargetSpec[LetteredDirectedInteger]):

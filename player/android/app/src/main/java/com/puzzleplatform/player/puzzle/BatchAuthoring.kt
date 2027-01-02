@@ -146,6 +146,7 @@ enum class AuthoringType(
     YAJISAN_KAZUSAN("Yajisan-Kazusan", "やじさんかずさん", YajisanKazusanAuthoring.PUZZLE_TYPE),
     MIDDLE_LOOP("Middle Loop", "ミッドループ", MiddleLoopAuthoring.PUZZLE_TYPE),
     DOTCHI_LOOP("Dotchi Loop", "ドッチループ", DotchiLoopAuthoring.PUZZLE_TYPE),
+    KINKONKAN("Kinkonkan", "キンコンカン", KinkonkanAuthoring.PUZZLE_TYPE),
     ZIGZAG_SUDOKU("Zigzag Sudoku", "ジグザグ数独", ZigzagSudokuAuthoring.PUZZLE_TYPE),
     FRAMED_SUDOKU("Framed Sudoku", "フレーム数独", FramedSudokuAuthoring.PUZZLE_TYPE),
     CHAIN_SUDOKU("Chain Sudoku", "数鎖数独", ChainSudokuAuthoring.PUZZLE_TYPE),

@@ -129,6 +129,7 @@ import com.puzzleplatform.player.ui.board.YajilinBoard
 import com.puzzleplatform.player.ui.board.KuralinBoard
 import com.puzzleplatform.player.ui.board.MiddleLoopBoard
 import com.puzzleplatform.player.ui.board.DotchiLoopBoard
+import com.puzzleplatform.player.ui.board.KinkonkanBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
@@ -304,6 +305,8 @@ fun PlayScreen(
                             NonogramEngine.parseClues(puzzle).let { nonogramCoordinatesDefault(it.rows, it.cols) },
                     )
                 }
+                // Kinkonkan: every clue's light drawn through the mirrors, from the Options menu.
+                var kinkonkanLight by remember(puzzle.id) { mutableStateOf(false) }
                 // Nonogram: the clue line tapped on a band, shown whole in a readout under
                 // the board (in landscape, at the foot of the header pane, where there's room).
                 var nonogramClue by remember(puzzle.id) { mutableStateOf<NonogramHinter.Line?>(null) }
@@ -385,6 +388,9 @@ fun PlayScreen(
                                 add(PlayOption("Show errors", state.liveValidate, vm::toggleLiveValidate))
                                 if (puzzle.puzzleType == 6 || puzzle.puzzleType == 71) {
                                     add(PlayOption("Coordinates", nonogramCoordinates) { nonogramCoordinates = !nonogramCoordinates })
+                                }
+                                if (puzzle.puzzleType == 78) {
+                                    add(PlayOption("Show light", kinkonkanLight) { kinkonkanLight = !kinkonkanLight })
                                 }
                             },
                             modifier = Modifier.align(Alignment.CenterVertically),
@@ -1026,6 +1032,15 @@ fun PlayScreen(
                                     userValues = state.userValues,
                                     onTapCell = vm::tapShadeCell,
                                     onApplyChanges = vm::putUserValues,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Kinkonkan: a tap cycles none -> / -> \ -> • -> none; one on a clue
+                                // follows its light.
+                                78 -> KinkonkanBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onSetCell = vm::putUserValue,
+                                    showLight = kinkonkanLight,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Sukoro: tap a cell without a given; the DigitBar has 1-4, ○ and ×.

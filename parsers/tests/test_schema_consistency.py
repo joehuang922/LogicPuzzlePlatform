@@ -44,6 +44,7 @@ from puzzle_parsers.sukoro.models import SukoroBoard
 from puzzle_parsers.yajisan_kazusan.models import YajisanKazusanBoard
 from puzzle_parsers.middle_loop.models import MiddleLoopBoard
 from puzzle_parsers.dotchi_loop.models import DotchiLoopBoard
+from puzzle_parsers.kinkonkan.models import KinkonkanBoard
 from puzzle_parsers.nikuzuke.models import NikuzukeBoard
 from puzzle_parsers.balloon_box.models import BalloonBoxBoard
 from puzzle_parsers.heyamaru.models import HeyamaruBoard
@@ -109,6 +110,7 @@ MODELS = {
     "yajisan-kazusan": YajisanKazusanBoard,
     "middle-loop": MiddleLoopBoard,
     "dotchi-loop": DotchiLoopBoard,
+    "kinkonkan": KinkonkanBoard,
     "nikuzuke": NikuzukeBoard,
     "balloon-box": BalloonBoxBoard,
     "heyamaru": HeyamaruBoard,

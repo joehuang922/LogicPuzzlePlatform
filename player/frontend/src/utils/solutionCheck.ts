@@ -331,6 +331,20 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   46: segmentsAndMarks,
   47: segmentsAndMarks,
   77: segmentsAndMarks, // Dotchi Loop
+  // Kinkonkan: { mirrors: rows x cols } of 0 none, 1 "/", 2 "\"; "c:row,col" -> the same, or
+  // 3 = • (no mirror here).
+  78: (canon, s) => {
+    const clues = canon.clues as { top: unknown[]; left: unknown[] };
+    const sol = grid(s.mirrors, clues.left.length, clues.top.length);
+    return (
+      sol &&
+      ((key, value) => {
+        if (value === 0 || !key.startsWith("c:")) return null;
+        const [r, c] = key.slice(2).split(",").map(Number);
+        return (sol[r]?.[c] ?? 0) === (value === 3 ? 0 : value);
+      })
+    );
+  },
   // Picto Link: { edges: { h, v }, singles: [[row, col]] }; "h:row,col" / "v:row,col"
   // -> 1 a segment, "s:row,col" -> 1 a filled single. A cleared mark (0) says nothing.
   27: (canon, s) => {

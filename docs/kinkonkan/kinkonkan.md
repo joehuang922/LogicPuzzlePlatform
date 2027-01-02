@@ -114,7 +114,8 @@ same letter after exactly the printed number of reflections. Marks are ignored.
   - Each letter has its own color, and its two clues take that color too. Once the two clues of a
     letter are joined, their light is one line. Until then each clue has its own line, ending in
     an arrowhead where it leaves the grid.
-  - Beside the exit, a small count says how many reflections the light made. A light that leaves
+  - Beside the exit, and at both clues once they are joined, a small count says how many
+    reflections the light made. A light that leaves
     at the wrong place or with the wrong count isn't called wrong: that is for Errors: On.
   - **Tapping a clue** lights that letter alone, whether or not the switch is on; tapping it again
     puts it back. This keeps a busy board readable.
@@ -134,8 +135,9 @@ same letter after exactly the printed number of reflections. Marks are ignored.
 - Solid thin grid lines, thick walls and border, as printed. Clues stand outside the border at
   their row or column, about half a cell high.
 - A mirror is a thick dark diagonal from corner to corner; a mark is a small gray dot.
-- Light is a thinner, half-transparent line under the mirrors. Two different lights never share a
-  stretch between cells, they only cross, so the lines don't cover each other.
+- Light is a thinner, half-transparent line under the mirrors. Two unjoined letters' lights can run
+  the same way in opposite directions (with no mirror between an `A` and a `D`, each comes out at
+  the other). The second is then dashed over the first, so both colors show.
 
 ### Progress calculation
 
@@ -172,25 +174,32 @@ same letter after exactly the printed number of reflections. Marks are ignored.
   samples and the example this finds the right size and every wall with no tuning.
 - **Walls:** `grid_utils.classify_border_thickness`.
 - **Clues:** one slot per row and column end, just outside the border, cropped with
-  `cell_ocr.crop_cell` from an image that keeps a strip around the board. Photos also show
-  neighbouring puzzles' clues, about two cells away, so a slot is not much wider than a cell.
+  `cell_ocr.crop_cell` from an image that keeps a strip around the board: 1.2 cells wide at the
+  sides and 0.85 cells tall above and below. Photos also show neighbouring puzzles' clues, about
+  two cells away, so a slot can't be much larger.
 - A letter with a number isn't a plain number, so the slots go through
-  `cell_classify.classify_cells` (Gemini) with a new shared target, `LetteredIntegerTarget`.
+  `cell_classify.classify_cells` (Gemini) with the shared target `LetteredIntegerTarget`. A clue
+  it can't read is left out.
 - **Pair check:** each letter must appear twice with the same number, so nearly every misread
-  shows up as a format problem in the review editor. The parser reports it and doesn't guess.
-- **Tests:** the three boards pinned at full size and 2000px.
+  shows up as a format problem in the review editor. The parser doesn't guess.
+- **Tests:** the three boards pinned at full size, 2000px and 1200px, with the clue reads stubbed.
+  Read live with Gemini, twice at each size, all 18 reads had every wall and clue right.
 
 ## Solver
 
-`player/solver/src/plugins/kinkonkan/`, planned as a SAT plugin.
+`player/solver/src/plugins/kinkonkan/`, a SAT plugin (`sat.ts`).
 
-- A variable per cell for `/` and for `\`, exactly one mirror per room, and for every stretch
-  between two cells the letter whose light runs there, if any. A mirror or an empty cell says
-  which of its four sides carry the same letter; the border fixes the letter at each clue.
-- The number counts the mirror sides that carry the letter. Light going round in a closed ring
+- A variable per cell for `/` and for `\`, exactly one mirror per room, and per letter one for
+  every side of every cell: its light runs there. A mirror or an empty cell says which of a
+  cell's four sides carry the same letter; the border fixes the letter at each clue.
+- The number counts the mirror faces that carry the letter. Light going round in a closed ring
   could be counted by mistake, so each answer is checked by tracing and such a ring is ruled out
   when it appears.
-- CP-SAT, with the same model, settles each 8x8 sample in about 0.1 s.
+- Checked against brute force on 3,000 random small boards.
+- The 8x8 samples take about 40 ms, 94 ms at worst over 60 variable orders. There is no larger
+  printed board to time. On made-up boards, 10x10 took 0.2 to 0.5 s and 12x12 mostly about 1 s
+  (one of four ran past 8 s), and all four 14x14s ran past 8 s. Such a board is `unknown` at
+  upload.
 
 ## Android port
 

@@ -576,3 +576,20 @@ describe("dotchi-loop canon (type 77)", () => {
     expect(() => validateCanon(77, { ...board, grids: { h: [[0, 0, 0]], v: [[1, 0], [0, 0]] } })).toThrow(/close off/);
   });
 });
+
+describe("kinkonkan canon (type 78)", () => {
+  const grids = { h: [[0, 1]], v: [[1], [0]] };
+  const clues = { top: ["A1", ""], right: ["", "B0"], bottom: ["", ""], left: ["A1", "B0"] };
+  it("accepts paired clues around rooms", () => {
+    expect(() => validateCanon(78, { grids, clues })).not.toThrow();
+  });
+  it("rejects misfit clues or walls, a wall inside a room, and letters that don't pair up", () => {
+    expect(() => validateCanon(78, { grids, clues: { ...clues, right: ["B0"] } })).toThrow(/opposite/);
+    expect(() => validateCanon(78, { grids: { ...grids, h: [[0]] }, clues })).toThrow(/match/);
+    expect(() => validateCanon(78, { grids: { h: [[0, 0]], v: [[1], [0]] }, clues })).toThrow(/close off/);
+    expect(() => validateCanon(78, { grids, clues: { ...clues, bottom: ["A1", ""] } })).toThrow(/3 times/);
+    expect(() => validateCanon(78, { grids, clues: { ...clues, top: ["A2", ""] } })).toThrow(/two numbers/);
+    expect(() => validateCanon(78, { grids, clues: { ...clues, top: ["a1", ""] } })).toThrow();
+    expect(() => validateCanon(78, { grids, clues: { ...clues, top: ["1", ""] } })).toThrow();
+  });
+});
