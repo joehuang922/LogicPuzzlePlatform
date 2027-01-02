@@ -91,6 +91,10 @@ data class BoardDraft(
     val dotchiLoop: CountryRoadEngine.Board = CountryRoadEngine.Board(emptyList(), emptyList(), emptyList()),
     val kinkonkan: KinkonkanEngine.Board =
         KinkonkanEngine.Board(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
+    val icebarn: IcebarnEngine.Board = IcebarnEngine.Board(
+        emptyList(), emptyList(), emptyList(),
+        IcebarnEngine.Opening(IcebarnEngine.Side.TOP, 0), IcebarnEngine.Opening(IcebarnEngine.Side.BOTTOM, 0),
+    ),
     val nikuzuke: NikuzukeEngine.Board = NikuzukeEngine.Board(emptyList(), emptyList()),
     val heyamaru: HeyawakeDraft = HeyawakeDraft(),
     val threeWayRoad: ThreeWayRoadDraft = ThreeWayRoadDraft(),
@@ -172,6 +176,7 @@ data class BoardDraft(
         AuthoringType.MIDDLE_LOOP -> MiddleLoopAuthoring.problems(middleLoop)
         AuthoringType.DOTCHI_LOOP -> DotchiLoopAuthoring.problems(dotchiLoop)
         AuthoringType.KINKONKAN -> KinkonkanAuthoring.problems(kinkonkan)
+        AuthoringType.ICEBARN -> IcebarnAuthoring.problems(icebarn)
         AuthoringType.NIKUZUKE -> NikuzukeAuthoring.problems(nikuzuke)
         AuthoringType.HEYAMARU -> HeyamaruAuthoring.problems(heyamaru)
         AuthoringType.THREE_WAY_ROAD -> ThreeWayRoadAuthoring.problems(threeWayRoad)
@@ -220,6 +225,7 @@ data class BoardDraft(
         AuthoringType.MIDDLE_LOOP -> MiddleLoopAuthoring.formatProblems(middleLoop)
         AuthoringType.DOTCHI_LOOP -> DotchiLoopAuthoring.formatProblems(dotchiLoop)
         AuthoringType.KINKONKAN -> KinkonkanAuthoring.formatProblems(kinkonkan)
+        AuthoringType.ICEBARN -> IcebarnAuthoring.formatProblems(icebarn)
         AuthoringType.MAJORITY_YAJILIX -> MajorityYajilixAuthoring.formatProblems(majorityYajilix)
         AuthoringType.HALF_FULL_PAINT -> HalfFullPaintAuthoring.formatProblems(halfFullPaint)
         AuthoringType.MELON_PIE -> MelonPieAuthoring.formatProblems(melonPie)
@@ -405,6 +411,7 @@ data class BoardDraft(
         AuthoringType.DOTCHI_LOOP ->
             CanonBoard(DotchiLoopAuthoring.canonFromDraft(dotchiLoop), dotchiLoop.cols, dotchiLoop.rows)
         AuthoringType.KINKONKAN -> CanonBoard(KinkonkanAuthoring.canonFromDraft(kinkonkan), kinkonkan.cols, kinkonkan.rows)
+        AuthoringType.ICEBARN -> CanonBoard(IcebarnAuthoring.canonFromDraft(icebarn), icebarn.cols, icebarn.rows)
         AuthoringType.NIKUZUKE ->
             CanonBoard(NikuzukeAuthoring.canonFromDraft(nikuzuke), nikuzuke.cols, nikuzuke.rows)
         AuthoringType.HEYAMARU ->
@@ -517,6 +524,7 @@ data class BoardDraft(
             AuthoringType.MIDDLE_LOOP -> BoardDraft(middleLoop = MiddleLoopAuthoring.draftFromCanon(canon))
             AuthoringType.DOTCHI_LOOP -> BoardDraft(dotchiLoop = DotchiLoopAuthoring.draftFromCanon(canon))
             AuthoringType.KINKONKAN -> BoardDraft(kinkonkan = KinkonkanAuthoring.draftFromCanon(canon))
+            AuthoringType.ICEBARN -> BoardDraft(icebarn = IcebarnAuthoring.draftFromCanon(canon))
             AuthoringType.NIKUZUKE -> BoardDraft(nikuzuke = NikuzukeAuthoring.draftFromCanon(canon))
             AuthoringType.HEYAMARU -> BoardDraft(heyamaru = HeyamaruAuthoring.draftFromCanon(canon))
             AuthoringType.THREE_WAY_ROAD -> BoardDraft(threeWayRoad = ThreeWayRoadAuthoring.draftFromCanon(canon))

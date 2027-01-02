@@ -139,6 +139,11 @@ its direction; and every ice area was visited. Marks are ignored.
     OUT;
   - a closed loop;
   - once IN and OUT are joined: every arrow and ice area the line misses, and every stray segment.
+- **Direction** switch, off by default (a checkbox above the board on the web, "Show direction" in
+  the Options menu on Android): an arrowhead on every drawn segment whose direction is settled by
+  IN, OUT or an arrow on the same stretch of line. A stretch runs straight through ice and through
+  white cells with two segments, and ends at a loose end, a branch or a turn on ice. It gets no
+  arrowheads while its clues disagree.
 - Rules live in `icebarnRules.ts` with `icebarnRules.test.ts`; the Android engine ports the same
   functions.
 
@@ -151,6 +156,8 @@ its direction; and every ice area was visited. Marks are ignored.
   The text stays upright on every side (print turns it on the top and bottom).
 - The line is a thick stroke between cell centres in the player's chosen line style, with short
   stubs from the IN and OUT tags. At a crossing both lines are drawn straight through.
+- Direction arrowheads are small blue triangles in the middle of each segment, left out where an
+  arrow is printed.
 
 ### Progress calculation
 
@@ -188,26 +195,36 @@ Mode chips above the board:
 - **Board and grid:** `rectify_board` (which flattens), then the dashed grid lines. The IN and OUT
   tags cover part of the border, and photos show parts of neighbouring boards.
 - **Ice:** the shared `cell_fill.shaded_cells` on the halftone gray.
-- **Arrows:** each inner cell edge is tested for a shaft crossing it at its middle; the heavier
-  end is the head. Thick ice outlines and dashes run along the edge, the shaft across it.
-- **IN and OUT:** a big black blob across the border. IN's point is inside the board and OUT's
-  outside, so the letters needn't be read.
-- **Tests:** the three boards pinned at full size and at 2000px.
+- **Arrows:** each inner cell edge is tested for ink reaching across it on both sides of its
+  middle (the shaft); the heavier end is the head. Thick ice outlines and dashes run along the
+  edge instead. On the samples every arrow's shaft scores 1.0 and nothing else over 0.4.
+- **IN and OUT:** the two border places that are black both outside and inside the border, found
+  on a copy of the photo with a cell of room around the board. OUT's point is outside the board,
+  so the narrower outer end is OUT; the letters aren't read. If two tags aren't found, IN and OUT
+  are put at one place, a format problem the admin has to fix before saving.
+- **Tests:** the three boards pinned at full size, at 2000px and at 1200px, and board 2 turned to
+  each side.
 
 ## Solver
 
-`player/solver/src/plugins/icebarn/`, a SAT plugin (figures filled in once it's built).
+`player/solver/src/plugins/icebarn/`, a SAT plugin.
 
-- Two variables per pair of neighbouring cells, one per direction. A white cell is entered and
-  left at most once; on ice whatever enters goes straight on.
-- Arrows are fixed, and each ice area has at least one cell used.
-- "One line" is enforced lazily: a closed loop apart from the line is ruled out only when an
-  answer has one.
+- The board is cut into runs: the straight ways over ice between two white cells, or between one
+  and IN or OUT. Each run has two variables, one per direction. A white cell is entered and left
+  at most once, and as often entered as left.
+- Runs with an arrow are used in its direction, and each ice area has at least one run used.
+- "One line" is enforced lazily. A closed loop apart from the line is ruled out only when it
+  matters: when it holds an arrow, or the only visit to an ice area. Any other is dropped from
+  the answer.
+- Tested against brute force on 3,000 random small boards, and on the samples' CP-SAT answers.
+- Speed: the samples take a few milliseconds. Made-up boards with one answer took 2-27 ms at
+  10x10 and 14-83 ms at 17x17. Boards with few arrows and many answers can take over 2 s even at
+  10x10, and boards larger than 17x17 haven't been measured.
 
 ## Android port
 
 - **Player:** `IcebarnEngine` and `IcebarnBoard` on `ZoomableBoard`, with Country Road's drag for
-  the line, taps through `vm::tapShadeCell` for the marks (`ShadeMarkEngine`, × as "shaded", • as
+  the line, "Show direction" in the Options menu, taps through `vm::tapShadeCell` for the marks (`ShadeMarkEngine`, × as "shaded", • as
   "marked"), and `liveValidate` from the ported rules.
 - **Admin review editor** (`IcebarnAuthoring`, `IcebarnEditor`): mode chips **Ice**, **Arrows**,
   **IN** and **OUT** as on the web, add or remove a row or column, problems list.

@@ -593,3 +593,21 @@ describe("kinkonkan canon (type 78)", () => {
     expect(() => validateCanon(78, { grids, clues: { ...clues, top: ["1", ""] } })).toThrow();
   });
 });
+
+describe("icebarn canon (type 79)", () => {
+  const board = {
+    cells: [[0, 1, 0], [0, 0, 0]],
+    arrows: { h: [[0, 1], [2, 0]], v: [[0, 0, 1]] },
+    in: { side: "left", index: 0 },
+    out: { side: "right", index: 1 },
+  };
+  it("accepts a board, and rejects misfit arrows and misplaced tags", () => {
+    expect(() => validateCanon(79, board)).not.toThrow();
+    expect(() => validateCanon(79, { ...board, cells: [[0, 2, 0], [0, 0, 0]] })).toThrow();
+    expect(() => validateCanon(79, { ...board, cells: [[0, 1, 0], [0, 0]] })).toThrow(/differ/);
+    expect(() => validateCanon(79, { ...board, arrows: { ...board.arrows, v: [[0, 1]] } })).toThrow(/match/);
+    expect(() => validateCanon(79, { ...board, out: { side: "right", index: 2 } })).toThrow(/OUT is off/);
+    expect(() => validateCanon(79, { ...board, out: board.in })).toThrow(/same place/);
+    expect(() => validateCanon(79, { ...board, in: { side: "middle", index: 0 } })).toThrow();
+  });
+});

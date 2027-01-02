@@ -64,6 +64,7 @@ import yajisanKazusanSchema from "../../../../schemas/canon/yajisan-kazusan.json
 import middleLoopSchema from "../../../../schemas/canon/middle-loop.json";
 import dotchiLoopSchema from "../../../../schemas/canon/dotchi-loop.json";
 import kinkonkanSchema from "../../../../schemas/canon/kinkonkan.json";
+import icebarnSchema from "../../../../schemas/canon/icebarn.json";
 import zigzagSudokuSchema from "../../../../schemas/canon/zigzag-sudoku.json";
 import framedSudokuSchema from "../../../../schemas/canon/framed-sudoku.json";
 import arrowSudokuSchema from "../../../../schemas/canon/arrow-sudoku.json";
@@ -154,6 +155,7 @@ const validators: Record<number, ValidateFunction> = {
   76: ajv.compile(middleLoopSchema),
   77: ajv.compile(dotchiLoopSchema),
   78: ajv.compile(kinkonkanSchema),
+  79: ajv.compile(icebarnSchema),
   66: ajv.compile(calcSudokuSchema),
   67: ajv.compile(diffOneSudokuSchema),
   68: ajv.compile(doubleLRingSchema),
@@ -988,6 +990,9 @@ const semanticChecks: Record<number, (data: any) => void> = {
   // letter stands at exactly two places with one number. Mirrors kinkonkanFormatProblems in
   // frontend/src/components/kinkonkanRules.ts.
   78: checkKinkonkan,
+  // Icebarn: the arrows fit the cells, and IN and OUT are two places on the border. Mirrors
+  // icebarnFormatProblems in frontend/src/components/icebarnRules.ts.
+  79: checkIcebarn,
   // Yajilix: the clue grid is rectangular. Mirrors yajilixFormatProblems in
   // frontend/src/components/yajilixRules.ts.
   46: (data: { cells: unknown[][] }) => {
@@ -1173,6 +1178,35 @@ function checkFakeArrow(data: { cells: number[][]; grids: { h: number[][]; v: nu
     for (let c = 0; c < cols; c++) {
       if (!armed.has(room[r][c])) throw new Error(`Invalid fake arrow: the room at R${r + 1}C${c + 1} has no arrow`);
     }
+  }
+}
+
+interface IcebarnOpeningData {
+  side: string;
+  index: number;
+}
+
+function checkIcebarn(data: {
+  cells: number[][];
+  arrows: { h: number[][]; v: number[][] };
+  in: IcebarnOpeningData;
+  out: IcebarnOpeningData;
+}): void {
+  const { cells, arrows } = data;
+  const [rows, cols] = [cells.length, cells[0].length];
+  const fits = (g: number[][], h: number, w: number) => g.length === h && g.every((row) => row.length === w);
+  if (!fits(cells, rows, cols)) throw new Error("Invalid icebarn: rows of cells differ in length");
+  if (!fits(arrows.h, rows, cols - 1) || !fits(arrows.v, rows - 1, cols)) {
+    throw new Error(`Invalid icebarn: arrows don't match the ${cols}x${rows} grid`);
+  }
+  for (const key of ["in", "out"] as const) {
+    const { side, index } = data[key];
+    if (index >= (side === "top" || side === "bottom" ? cols : rows)) {
+      throw new Error(`Invalid icebarn: ${key.toUpperCase()} is off the board`);
+    }
+  }
+  if (data.in.side === data.out.side && data.in.index === data.out.index) {
+    throw new Error("Invalid icebarn: IN and OUT are at the same place");
   }
 }
 

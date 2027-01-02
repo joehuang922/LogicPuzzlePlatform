@@ -478,6 +478,14 @@ describe("matchesSolution", () => {
     expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
   });
 
+  it("icebarn: segments and marks against the stored line", () => {
+    const canon = { cells: [[0, 1, 0], [0, 0, 0]], arrows: { h: [[0, 0], [0, 0]], v: [[0, 0, 0]] }, in: { side: "left", index: 0 }, out: { side: "right", index: 1 } };
+    const p = puzzle(79, canon, { edges: { h: [[1, 1], [0, 0]], v: [[0, 0, 1]] } });
+    expect(matchesSolution(p, { "h:0,0": 1, "v:0,2": 1, "m:0,1": 2, "m:1,1": 1 })).toBe(true);
+    expect(matchesSolution(p, { "h:1,0": 1 })).toBe(false);
+    expect(matchesSolution(p, { "m:0,1": 1 })).toBe(false);
+  });
+
   it("kinkonkan: mirrors and no-mirror marks against the stored grid", () => {
     const canon = { grids: { h: [[1, 1]], v: [[0], [0]] }, clues: { top: ["", ""], right: ["", ""], bottom: ["", ""], left: ["", ""] } };
     const p = puzzle(78, canon, { mirrors: [[1, 0], [0, 2]] });

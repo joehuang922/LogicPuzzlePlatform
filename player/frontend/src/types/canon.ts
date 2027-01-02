@@ -1283,3 +1283,24 @@ export interface KinkonkanAnswer {
   // height x width; the player's own marks: 1 = • (no mirror here)
   marks?: number[][];
 }
+
+// Icebarn (type 79). Ice cells, arrows across the lines between cells, IN and OUT on the border.
+export interface IcebarnOpening {
+  side: "top" | "right" | "bottom" | "left";
+  index: number; // the column (top, bottom) or the row (left, right)
+}
+
+export interface IcebarnCanon {
+  // rows x cols; 0 = white, 1 = ice
+  cells: number[][];
+  arrows: {
+    // rows x (cols - 1); between (r, c) and (r, c + 1): 0 none, 1 right, 2 left
+    h: number[][];
+    // (rows - 1) x cols; between (r, c) and (r + 1, c): 0 none, 1 down, 2 up
+    v: number[][];
+  };
+  in: IcebarnOpening;
+  out: IcebarnOpening;
+}
+
+export type IcebarnAnswer = CountryRoadAnswer;

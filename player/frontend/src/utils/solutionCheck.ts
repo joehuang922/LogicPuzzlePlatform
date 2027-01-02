@@ -331,6 +331,7 @@ const CHECKS: Record<number, (canon: Json, solution: Json) => Expect | null> = {
   46: segmentsAndMarks,
   47: segmentsAndMarks,
   77: segmentsAndMarks, // Dotchi Loop
+  79: segmentsAndMarks, // Icebarn
   // Kinkonkan: { mirrors: rows x cols } of 0 none, 1 "/", 2 "\"; "c:row,col" -> the same, or
   // 3 = • (no mirror here).
   78: (canon, s) => {

@@ -1,0 +1,46 @@
+{
+  "title": "Icebarn Canonical Representation",
+  "description": "Rectangle grid with ice cells, arrows across the lines between cells, and an IN and an OUT on the border. Players draw one line from IN to OUT that doesn't turn on ice, crosses itself only there, visits every ice area and follows every arrow.",
+  "type": "object",
+  "required": ["cells", "arrows", "in", "out"],
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "description": "rows x cols: 0 = white, 1 = ice",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 1 } }
+    },
+    "arrows": {
+      "type": "object",
+      "required": ["h", "v"],
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "description": "rows x (cols-1): the arrow between cell[r][c] and cell[r][c+1]. 0 = none, 1 = right, 2 = left",
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 2 } }
+        },
+        "v": {
+          "description": "(rows-1) x cols: the arrow between cell[r][c] and cell[r+1][c]. 0 = none, 1 = down, 2 = up",
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 2 } }
+        }
+      }
+    },
+    "in": { "$ref": "#/definitions/opening" },
+    "out": { "$ref": "#/definitions/opening" }
+  },
+  "definitions": {
+    "opening": {
+      "description": "A place on the border: index is the column for top and bottom, the row for left and right.",
+      "type": "object",
+      "required": ["side", "index"],
+      "additionalProperties": false,
+      "properties": {
+        "side": { "type": "string", "enum": ["top", "right", "bottom", "left"] },
+        "index": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

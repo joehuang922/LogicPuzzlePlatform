@@ -130,6 +130,7 @@ import com.puzzleplatform.player.ui.board.KuralinBoard
 import com.puzzleplatform.player.ui.board.MiddleLoopBoard
 import com.puzzleplatform.player.ui.board.DotchiLoopBoard
 import com.puzzleplatform.player.ui.board.KinkonkanBoard
+import com.puzzleplatform.player.ui.board.IcebarnBoard
 import com.puzzleplatform.player.ui.board.CountryRoadBoard
 import com.puzzleplatform.player.ui.board.DumbbellBoard
 import com.puzzleplatform.player.ui.board.OreDangoBoard
@@ -307,6 +308,8 @@ fun PlayScreen(
                 }
                 // Kinkonkan: every clue's light drawn through the mirrors, from the Options menu.
                 var kinkonkanLight by remember(puzzle.id) { mutableStateOf(false) }
+                // Icebarn: arrowheads where the line's direction is known, from the Options menu.
+                var icebarnDirection by remember(puzzle.id) { mutableStateOf(false) }
                 // Nonogram: the clue line tapped on a band, shown whole in a readout under
                 // the board (in landscape, at the foot of the header pane, where there's room).
                 var nonogramClue by remember(puzzle.id) { mutableStateOf<NonogramHinter.Line?>(null) }
@@ -391,6 +394,9 @@ fun PlayScreen(
                                 }
                                 if (puzzle.puzzleType == 78) {
                                     add(PlayOption("Show light", kinkonkanLight) { kinkonkanLight = !kinkonkanLight })
+                                }
+                                if (puzzle.puzzleType == 79) {
+                                    add(PlayOption("Show direction", icebarnDirection) { icebarnDirection = !icebarnDirection })
                                 }
                             },
                             modifier = Modifier.align(Alignment.CenterVertically),
@@ -1041,6 +1047,16 @@ fun PlayScreen(
                                     userValues = state.userValues,
                                     onSetCell = vm::putUserValue,
                                     showLight = kinkonkanLight,
+                                    liveValidate = state.liveValidate,
+                                )
+                                // Icebarn: drag draws the line; a tap cycles a cell's mark (none -> × -> •)
+                                // through the shared shade/mark cycle.
+                                79 -> IcebarnBoard(
+                                    puzzle = puzzle,
+                                    userValues = state.userValues,
+                                    onTapCell = vm::tapShadeCell,
+                                    onApplyChanges = vm::putUserValues,
+                                    showDirection = icebarnDirection,
                                     liveValidate = state.liveValidate,
                                 )
                                 // Sukoro: tap a cell without a given; the DigitBar has 1-4, ○ and ×.

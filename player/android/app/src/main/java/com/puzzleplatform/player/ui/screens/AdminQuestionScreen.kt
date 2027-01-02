@@ -424,6 +424,10 @@ fun AdminQuestionScreen(
                                     "Tap a tile to review its photo and grid side by side, fix mis-read " +
                                         "clues or walls, and set its title. A red tile has a wall that ends inside " +
                                         "a room, a letter without its twin, or a letter with two numbers."
+                                AuthoringType.ICEBARN ->
+                                    "Tap a tile to review its photo and grid side by side, fix mis-read " +
+                                        "ice, arrows or the IN and OUT tags, and set its title. A red tile has no " +
+                                        "ice or arrows, IN and OUT at one place, or two arrows that clash."
                                 AuthoringType.HEYAMARU ->
                                     "Tap a tile to review its photo and rooms side by side, fix mis-read " +
                                         "clues, walls or phantom lines, and set its title. A red tile has " +
@@ -839,6 +843,10 @@ private fun ReviewScreen(
                         "Compare the photo with the grid — pinch to zoom the photo. In Clues, tap beside " +
                             "the border to type a clue; in Walls, tap a line between two cells to toggle " +
                             "its wall. Add or remove a row or column at the edge."
+                    AuthoringType.ICEBARN ->
+                        "Compare the photo with the grid — pinch to zoom the photo. In Ice, tap a cell to " +
+                            "toggle it; in Arrows, tap a line between two cells to cycle its arrow; in IN and " +
+                            "OUT, tap at the border to move the tag. Add or remove a row or column at the edge."
                     AuthoringType.NORINORI ->
                         "Compare the photo with the rooms — pinch to zoom the photo, tap a cell to fix " +
                             "its walls, delete a phantom line, or add a missed one."

@@ -125,6 +125,7 @@ object PuzzleEngines {
         MiddleLoopEngine,
         DotchiLoopEngine,
         KinkonkanEngine,
+        IcebarnEngine,
         NikuzukeEngine,
         HeyamaruEngine,
         ThreeWayRoadEngine,

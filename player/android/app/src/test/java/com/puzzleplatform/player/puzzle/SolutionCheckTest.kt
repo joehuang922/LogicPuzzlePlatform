@@ -386,6 +386,15 @@ class SolutionCheckTest {
     }
 
     @Test
+    fun `icebarn segments and marks against the stored line`() {
+        val canon = """{"cells":[[0,1,0],[0,0,0]],"arrows":{"h":[[0,0],[0,0]],"v":[[0,0,0]]},"in":{"side":"left","index":0},"out":{"side":"right","index":1}}"""
+        val p = puzzle(79, canon, """{"edges":{"h":[[1,1],[0,0]],"v":[[0,0,1]]}}""")
+        assertEquals(true, IcebarnEngine.matchesSolution(p, mapOf("h:0,0" to 1, "v:0,2" to 1, "m:0,1" to 2, "m:1,1" to 1)))
+        assertEquals(false, IcebarnEngine.matchesSolution(p, mapOf("h:1,0" to 1)))
+        assertEquals(false, IcebarnEngine.matchesSolution(p, mapOf("m:0,1" to 1)))
+    }
+
+    @Test
     fun `dotchi loop segments and marks against the stored loop`() {
         val canon = """{"cells":[[1,0,2],[0,0,0]],"grids":{"h":[[0,0,0]],"v":[[0,1],[0,1]]}}"""
         val p = puzzle(77, canon, """{"edges":{"h":[[1,0],[1,0]],"v":[[1,1,0]]}}""")
